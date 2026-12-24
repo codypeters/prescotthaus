@@ -30,6 +30,10 @@ def published_id():
     try: return urllib.request.urlopen(f"{LIVE}/wall/state.txt?t={int(time.time())}",timeout=15).read().decode().split("|")[0].strip()
     except Exception: return None
 def build(event):
+    # A watcher runs for up to 20 minutes; pick up any page changes pushed since it started, so a deploy never puts an older page back.
+    if os.environ.get("GITHUB_ACTIONS"):
+        try: subprocess.run(["git","-C",os.path.dirname(HERE),"pull","--ff-only","--quiet","origin","main"],timeout=60,capture_output=True)
+        except Exception: pass
     env={k:v for k,v in os.environ.items() if k!="GITHUB_OUTPUT"}; env["EVENT"]=event
     r=subprocess.run([sys.executable,os.path.join(HERE,"build.py")],env=env,capture_output=True,text=True,timeout=400)
     print(r.stdout.strip()); 

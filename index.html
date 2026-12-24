@@ -168,6 +168,31 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 .marks{height:18px;color:var(--ink);display:block}
 .cnt{font:400 12.5px/1 var(--mono);color:var(--muted)}
 .entry.playing .nm{color:var(--jay)}
+.entry[aria-expanded] .cnt::after{content:" \25BE"}
+.entry[aria-expanded="true"] .cnt::after{content:" \25B4"}
+/* every song of one bird, opened under wherever the bird was tapped */
+.takes{grid-column:1/-1;padding:0 0 16px;color:var(--ink)}
+.takes-head{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;padding:2px 0 12px}
+.takes-head p{margin:0;font:400 12.5px/1.4 var(--mono);color:var(--muted)}
+.takes-sort{display:flex;gap:6px;flex-wrap:wrap}
+.takes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.takes.dated .takes-grid{grid-template-columns:repeat(auto-fill,minmax(232px,1fr))}
+.takes-day{grid-column:1/-1;margin:10px 0 2px;font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.takes-day:first-child{margin-top:0}
+.take{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;background:none;border:1px solid var(--rule);border-radius:4px;padding:0 11px;cursor:pointer;font:400 13px/1 var(--mono);color:var(--ink);font-variant-numeric:tabular-nums}
+.take small{font-size:12px;color:var(--muted)}
+.take.playing{background:var(--jay);border-color:var(--jay);color:var(--on-jay)}
+.take.playing small{color:inherit}
+.takes-more{margin-top:10px}
+.album{grid-auto-flow:dense}
+.album .takes{padding:6px 0 14px}
+.takes-slot .takes{padding:16px 0 0}
+.rank .takes{padding:8px 0 4px}
+button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text-align:left;cursor:pointer}
+.rank button.nm{display:block;width:100%;min-height:24px}
+.rowbtn{font:inherit;display:block;width:100%;min-height:26px}
+button.nm[aria-expanded="true"],.rowbtn[aria-expanded="true"]{color:var(--jay)}
+.plate:has(.mini[aria-expanded="true"]){outline:4px solid var(--ink);outline-offset:-4px}
 
 /* log */
 .log{list-style:none;margin:14px 0 0;padding:0 0 0 18px;border-left:2px solid var(--rule)}
@@ -233,7 +258,7 @@ footer a{color:inherit}
 
 <section class="sec">
   <h3>Today's sheet</h3>
-  <p class="note" id="todayNote">One mark for every song. Tap a photo to learn about the bird, or its name to hear it.</p>
+  <p class="note" id="todayNote">One mark for every song. Tap a photo to learn about the bird, or its name to hear every song it sang today.</p>
   <ul class="ledger" id="today"></ul>
 </section>
 
@@ -252,7 +277,7 @@ footer a{color:inherit}
 
 <div class="view" id="v-day" hidden>
   <h2 class="title">A day at the Haus</h2>
-  <p class="lede">Each row is a bird, each box is an hour. The darker the box, the more it sang.</p>
+  <p class="lede">Each row is a bird, each box is an hour. The darker the box, the more it sang. Tap a bird’s name to hear its songs from that day.</p>
   <div class="controls">
     <button class="pill" id="dayPrev" type="button" aria-label="Previous day">Earlier</button>
     <span class="daylabel" id="dayLabel"></span>
@@ -264,7 +289,7 @@ footer a{color:inherit}
 
 <div class="view" id="v-summary" hidden>
   <h2 class="title">The tally so far</h2>
-  <p class="lede">Who sings the most, and how busy each day has been.</p>
+  <p class="lede">Who sings the most, and how busy each day has been. Tap a bird’s name to hear its songs.</p>
   <div class="controls" data-range></div>
   <ul class="facts" id="sumFacts"></ul>
   <div class="chart"><h4>Songs by bird</h4><ol class="rank" id="sumRank"></ol></div>
@@ -274,7 +299,7 @@ footer a{color:inherit}
 
 <div class="view" id="v-patterns" hidden>
   <h2 class="title">When the Haus sings</h2>
-  <p class="lede">The hours of the day, added up. Most birds are loudest just after sunrise, which birders call the dawn chorus.</p>
+  <p class="lede">The hours of the day, added up. Most birds are loudest just after sunrise, which birders call the dawn chorus. Tap a bird’s name in the grid to hear its songs.</p>
   <div class="controls" data-range></div>
   <div class="chart"><h4>Songs by hour of the day</h4><div id="patHours"></div><p class="caption" id="patNote"></p></div>
   <div class="chart"><h4>Each bird's hours</h4><div id="patGrid"></div></div>
@@ -286,7 +311,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-24.11";
+const VERSION="2026-12-24.12";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -307,7 +332,7 @@ const Q=`query($id:ID!){station(id:$id){latestDetectionAt
  today:topSpecies(limit:100,period:{count:1,unit:"day"}){count species{id commonName scientificName imageUrl thumbnailUrl ebirdUrl wikipediaUrl}}
  life:topSpecies(limit:300){count species{id commonName scientificName imageUrl thumbnailUrl ebirdUrl wikipediaUrl}} ${DOUBT}}}`;
 const $=id=>document.getElementById(id), player=$("player");
-let lastId=null, stopAt=null, playingEl=null, latest={};
+let lastId=null, stopAt=null, playingEl=null, playingId=null, latest={};
 
 const ago=ts=>{const s=(Date.now()-new Date(ts))/1000;return s<90?"just now":s<3600?Math.round(s/60)+" min ago":s<86400?Math.round(s/3600)+" hr ago":Math.round(s/86400)+" days ago"};
 const clock=ts=>new Date(ts).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
@@ -373,18 +398,101 @@ function marks(n){
 function play(det, el){
   if(!det||!det.soundscape||!det.soundscape.url) return;
   if(playingEl===el && !player.paused){player.pause(); return;}
-  stopAll(); playingEl=el; el.classList.add("playing");
+  stopAll(); playingEl=el; playingId=det.id; el.classList.add("playing");
   if(el.id==="hPlay") $("hPlayText").textContent="Playing";
   const s=det.soundscape; stopAt=s.endTime>s.startTime?s.endTime:null;
   player.src=s.url;
   player.onloadedmetadata=()=>{try{player.currentTime=s.startTime||0}catch(e){}};
   player.play().catch(stopAll);
 }
-function stopAll(){document.querySelectorAll(".playing").forEach(e=>e.classList.remove("playing")); $("hPlayText").textContent="Hear the recording"; playingEl=null;}
+function stopAll(){document.querySelectorAll(".playing").forEach(e=>e.classList.remove("playing")); $("hPlayText").textContent="Hear the recording"; playingEl=null; playingId=null;}
 player.addEventListener("timeupdate",()=>{if(stopAt&&player.currentTime>=stopAt+.4)player.pause()});
 player.addEventListener("pause",stopAll); player.addEventListener("ended",stopAll);
 
 const CACHE="haus-station-1"; let retry;
+/* Every song of one bird. Any element with data-takes opens the list underneath it: a row on today's sheet, a plate on
+   the Haus list, a name in the Summary ranking, or a name in a Day or Patterns grid. */
+const TAKES=24, TK={}; let takes=null;
+const clockS=ts=>new Date(ts).toLocaleTimeString([], {hour:"numeric",minute:"2-digit",second:"2-digit"});
+const shortDay=ts=>new Date(ts.slice(0,10)+"T12:00:00").toLocaleDateString([], {month:"short",day:"numeric"});
+function takesKey(prefix,sp,o){
+  const key=`${prefix}-${sp.id}-${(o.period||"all").replace(/[^0-9a-z]/gi,"")}`;
+  TK[key]={period:"",...o,key,id:sp.id,name:sp.commonName}; return key;
+}
+function placeTakes(tr,el){
+  const li=tr.closest("li"), plate=tr.closest(".plate"), root=tr.closest("[data-takes-root]");
+  if(li) li.appendChild(el); else if(plate) plate.after(el); else if(root) root.querySelector(".takes-slot").appendChild(el);
+}
+function closeTakes(){
+  if(!takes) return;
+  if(playingEl&&(takes.el.contains(playingEl)||playingEl===takes.playEl)&&!player.paused) player.pause();
+  const tr=document.querySelector(`[data-takes="${takes.key}"]`); if(tr) tr.setAttribute("aria-expanded","false");
+  takes.el.remove(); takes=null;
+}
+function toggleTakes(tr){
+  const o=TK[tr.dataset.takes]; if(!o) return;
+  if(takes&&takes.key===o.key){closeTakes(); return;}
+  closeTakes();
+  const el=document.createElement("div"); el.className="takes";
+  el.innerHTML='<div class="takes-head"><p>Fetching its songs.</p></div>';
+  const playEl=tr.closest(".plate")||tr, first=latest[o.id];
+  takes={...o,el,playEl,named:!tr.closest("li"),sort:"new",nodes:[],cursor:null,total:0,count:+tr.dataset.count||0};
+  placeTakes(tr,el); tr.setAttribute("aria-expanded","true");
+  if(o.autoplay&&first) play(first,playEl);          /* straight from the tap, so phones allow the sound */
+  fetchTakes(takes);
+}
+document.addEventListener("click",e=>{const tr=e.target.closest("[data-takes]"); if(tr) toggleTakes(tr);});
+/* Lists are redrawn (the Now tab every half minute): put an open list back under its bird, and refresh it if the bird sang again. */
+function reattachTakes(){
+  if(!takes) return;
+  const tr=document.querySelector(`[data-takes="${takes.key}"]`);
+  if(!tr){ if(playingEl&&takes.el.contains(playingEl)&&!player.paused) player.pause(); takes.el.remove(); takes=null; return; }
+  placeTakes(tr,takes.el); tr.setAttribute("aria-expanded","true");
+  const playEl=tr.closest(".plate")||tr;
+  if(playingEl===takes.playEl&&playingEl!==playEl&&!player.paused){playEl.classList.add("playing"); playingEl=playEl;}
+  takes.playEl=playEl;
+  const c=+tr.dataset.count||0;
+  if(c&&c!==takes.count&&!takes.el.contains(playingEl)){takes.count=c; takes.cursor=null; fetchTakes(takes);}
+}
+async function fetchTakes(tk,more){
+  try{
+    const args=[`first:${TAKES}`,`speciesId:"${tk.id}"`,tk.period,tk.sort==="clear"?'sortBy:"score"':"",more&&tk.cursor?`after:"${tk.cursor}"`:""].filter(Boolean).join(",");
+    const st=await gql(`detections(${args}){totalCount pageInfo{hasNextPage endCursor} nodes{id timestamp confidence soundscape{url startTime endTime}}}`);
+    if(takes!==tk) return;
+    const d=st.detections; tk.nodes=more?tk.nodes.concat(d.nodes):d.nodes; tk.total=d.totalCount; tk.cursor=d.pageInfo.hasNextPage?d.pageInfo.endCursor:null;
+    drawTakes(tk);
+  }catch(e){ if(takes===tk&&!tk.nodes.length) tk.el.innerHTML='<div class="takes-head"><p>Could not fetch its songs just now. Tap the bird to try again.</p></div>'; }
+}
+function drawTakes(tk){
+  const el=tk.el, left=tk.total-tk.nodes.length, dated=tk.multi&&tk.sort==="clear", pill=(label,on)=>{const p=document.createElement("button"); p.type="button"; p.className="pill"; p.textContent=label; if(on!==undefined)p.setAttribute("aria-pressed",String(on)); return p;};
+  el.innerHTML=""; el.classList.toggle("dated",dated);
+  const head=document.createElement("div"); head.className="takes-head";
+  head.innerHTML=`<p>${tk.total} ${tk.named?esc(tk.name)+" ":""}${tk.total===1?"song":"songs"} ${esc(tk.words)}. Tap a time to hear ${tk.total===1?"it":"that one"}.</p>`;
+  const sort=document.createElement("div"); sort.className="takes-sort";
+  if(tk.total>1) [["new","Newest"],["clear","Clearest"]].forEach(([k,label])=>{
+    const p=pill(label,tk.sort===k);
+    p.onclick=()=>{if(tk.sort===k)return; tk.sort=k; tk.cursor=null; sort.querySelectorAll("[aria-pressed]").forEach(x=>x.setAttribute("aria-pressed",String(x===p))); fetchTakes(tk);};
+    sort.appendChild(p);
+  });
+  const x=pill("Close"); x.onclick=e=>{e.stopPropagation(); closeTakes()}; sort.appendChild(x);
+  head.appendChild(sort); el.appendChild(head);
+  const grid=document.createElement("div"); grid.className="takes-grid"; let day="";
+  tk.nodes.forEach(n=>{
+    if(tk.multi&&!dated&&n.timestamp.slice(0,10)!==day){day=n.timestamp.slice(0,10); const h=document.createElement("p"); h.className="takes-day"; h.textContent=niceDay(day); grid.appendChild(h);}
+    const b=document.createElement("button"); b.type="button"; b.className="take"; const pct=Math.round(n.confidence*100), when=(dated?shortDay(n.timestamp)+" · ":"")+clockS(n.timestamp);
+    b.setAttribute("aria-label",`Play the ${tk.name} song from ${tk.multi?niceDay(n.timestamp.slice(0,10))+", ":""}${clockS(n.timestamp)}, ${pct}% sure`);
+    b.innerHTML=`<span>${when}</span><small>${pct}%</small>`;
+    if(!n.soundscape||!n.soundscape.url) b.disabled=true;
+    if(playingId===n.id&&!player.paused&&(!playingEl||!playingEl.isConnected)){b.classList.add("playing"); playingEl=b;}
+    b.onclick=()=>play(n,b); grid.appendChild(b);
+  });
+  el.appendChild(grid);
+  if(tk.cursor&&left>0){
+    const m=pill(`Show ${Math.min(TAKES,left)} more (${left} left)`); m.classList.add("takes-more");
+    m.onclick=()=>{m.disabled=true; fetchTakes(tk,true)}; el.appendChild(m);
+  }
+}
+
 async function load(){
   /* A failed fetch must never blank the page: fall back to the last good answer, and try again shortly. */
   let st, stale=false; clearTimeout(retry);
@@ -407,7 +515,7 @@ async function load(){
   const todayIds=new Set(today.filter(firstToday).map(t=>t.species.id));
   const hasHistory=life.some(t=>!todayIds.has(t.species.id));
   const isLifer=t=>hasHistory && firstToday(t);
-  $("todayNote").textContent=hasHistory?"One mark for every song. Tap a photo to learn about the bird, or its name to hear it.":"Day one at the Haus, so every bird is a first. Tap a photo to learn about the bird, or its name to hear it.";
+  $("todayNote").textContent=hasHistory?"One mark for every song. Tap a photo to learn about the bird, or its name to hear every song it sang today.":"Day one at the Haus, so every bird is a first. Tap a photo to learn about the bird, or its name to hear every song it sang today.";
 
   /* Say what is going on in plain words, so a quiet page never looks broken. */
   const lastAt=(dets[0]||{}).timestamp||st.latestDetectionAt;
@@ -456,7 +564,7 @@ async function load(){
     b.innerHTML=`<span><span class="nm">${esc(t.species.commonName)} ${isLifer(t)?'<span class="stamp">NEW HERE</span>':''}</span>
       <span class="sub" style="display:block">${last?"last at "+clock(last.timestamp):esc(t.species.scientificName)}</span></span>
       <span class="right">${marks(t.count)}<span class="cnt">${t.count} ${t.count===1?"song":"songs"}</span></span>`;
-    b.onclick=()=>last?play(last,b):window.open(learn(t.species));
+    b.dataset.takes=takesKey("today",t.species,{period:`period:{from:"${phx(0)}",to:"${phx(0)}"}`,words:"today",autoplay:true}); b.dataset.count=t.count; b.setAttribute("aria-expanded","false");
     li.appendChild(a);
     li.appendChild(b); tg.appendChild(li);
   });
@@ -469,20 +577,20 @@ async function load(){
   });
 
   const lg=$("life"); lg.innerHTML="";
-  $("lifeNote").textContent=life.length?`${life.length} species heard here so far. Your own life list is the ones you catch yourself.`:"Every species the microphone has ever heard here.";
+  $("lifeNote").textContent=life.length?`${life.length} species heard here so far. Press play on a bird to hear every song it has sung here. Your own life list is the ones you catch yourself.`:"Every species the microphone has ever heard here.";
   life.forEach(t=>{
     const b=document.createElement("div"); b.className="plate";
     b.style.backgroundImage=`url("${t.species.thumbnailUrl||t.species.imageUrl}")`;
     b.innerHTML=`<a class="cover" href="${esc(learn(t.species))}" target="_blank" rel="noopener" aria-label="Learn about the ${esc(t.species.commonName)}"></a>
       <span class="n">${t.count}×</span><span class="nm">${esc(t.species.commonName)}</span>`;
-    if(latest[t.species.id]){
-      const pb=document.createElement("button"); pb.className="mini"; pb.type="button"; pb.setAttribute("aria-label","Hear the "+t.species.commonName);
-      pb.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg>';
-      pb.onclick=()=>play(latest[t.species.id],b); b.appendChild(pb);
-    }
+    const pb=document.createElement("button"); pb.className="mini"; pb.type="button"; pb.setAttribute("aria-label","Hear every "+t.species.commonName+" song");
+    pb.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg>';
+    pb.dataset.takes=takesKey("life",t.species,{words:"since the microphone went up",multi:true,autoplay:true}); pb.dataset.count=t.count; pb.setAttribute("aria-expanded","false");
+    b.appendChild(pb);
     lg.appendChild(b);
   });
   const slot=document.createElement("div"); slot.className="slot"; slot.textContent="saved for whoever sings next"; lg.appendChild(slot);
+  reattachTakes();
 }
 /* A home-screen web app has no reload button, so the page refreshes itself:
    new songs every 30 seconds, and a newer version of the page whenever one is published. */
@@ -516,19 +624,21 @@ function sunHours(iso){
 function byHour(list){
   return list.map(t=>{const h=Array(24).fill(0); let first=99;
     t.bins.forEach(b=>{h[Math.floor(b.key)%24]+=b.count; if(b.count&&b.key<first)first=b.key});
-    return {name:t.species.commonName,count:t.count,hours:h,first};
+    return {id:t.species.id,name:t.species.commonName,count:t.count,hours:h,first};
   }).sort((a,b)=>b.count-a.count);
 }
-function grid(el, rows, sun){
-  if(!rows.length){el.innerHTML='<p class="empty">No songs in this stretch yet.</p>';return}
+function grid(el, rows, sun, tk){
+  el.dataset.takesRoot="";
+  if(!rows.length){el.innerHTML='<p class="empty">No songs in this stretch yet.</p>';reattachTakes();return}
   let lo=5,hi=19,max=1;
   rows.forEach(r=>r.hours.forEach((c,h)=>{if(c){lo=Math.min(lo,h);hi=Math.max(hi,h);max=Math.max(max,c)}}));
   const hrs=[];for(let h=lo;h<=hi;h++)hrs.push(h);
   const step=c=>c?Math.min(5,Math.max(1,Math.ceil(5*c/max))):0;
   el.innerHTML=`<div class="gridwrap"><table class="grid"><thead><tr><th scope="col"></th>${hrs.map(h=>`<th scope="col">${hourShort(h)}</th>`).join("")}<th scope="col">all</th></tr></thead><tbody>`+
-    rows.map(r=>`<tr><th scope="row">${esc(r.name)}</th>${hrs.map(h=>{const c=r.hours[h],dark=h<Math.floor(sun.rise)||h>Math.floor(sun.set);
+    rows.map(r=>`<tr><th scope="row">${tk?`<button type="button" class="rowbtn" data-takes="${takesKey(tk.prefix,{id:r.id,commonName:r.name},tk)}" data-count="${r.count}" aria-expanded="false">${esc(r.name)}</button>`:esc(r.name)}</th>${hrs.map(h=>{const c=r.hours[h],dark=h<Math.floor(sun.rise)||h>Math.floor(sun.set);
       return c?`<td data-s="${step(c)}" data-tip="${esc(r.name)} · ${hourName(h)} · ${plural(c,"song")}">${c}</td>`:`<td${dark?' class="dark"':''}></td>`}).join("")}<td class="sum">${r.count}</td></tr>`).join("")+
-    `</tbody></table></div><div class="key"><span>fewer</span>${[1,2,3,4,5].map(i=>`<i style="background:var(--s${i})"></i>`).join("")}<span>more songs</span></div>`;
+    `</tbody></table></div><div class="key"><span>fewer</span>${[1,2,3,4,5].map(i=>`<i style="background:var(--s${i})"></i>`).join("")}<span>more songs</span></div><div class="takes-slot"></div>`;
+  reattachTakes();
 }
 function columns(el, items, opt={}){
   const max=Math.max(1,...items.map(i=>i.v));
@@ -543,20 +653,20 @@ const rangeWords=()=>({today:"today",7:"in the last 7 days",30:"in the last 30 d
 
 async function showDay(){
   const D=phx(dayOff), mine=++seq; $("dayLabel").textContent=dayOff===0?"Today":niceDay(D); $("dayNext").disabled=dayOff>=0;
-  const st=await gql(`t:timeOfDayDetectionCounts(period:{from:"${D}",to:"${D}"}){count species{commonName} bins{key count}} c:counts(period:{from:"${D}",to:"${D}"}){detections species}`);
+  const st=await gql(`t:timeOfDayDetectionCounts(period:{from:"${D}",to:"${D}"}){count species{id commonName} bins{key count}} c:counts(period:{from:"${D}",to:"${D}"}){detections species}`);
   if(mine!==seq)return; await unsureReady; dropUnsure(st);
   const rows=byHour(st.t), sun=sunHours(D), early=[...rows].sort((a,b)=>a.first-b.first)[0];
   const perHour=Array(24).fill(0); rows.forEach(r=>r.hours.forEach((c,h)=>perHour[h]+=c)); const busy=perHour.indexOf(Math.max(...perHour));
   $("dayFacts").innerHTML=rows.length?`<li><span>Songs</span><b>${st.c.detections}</b></li><li><span>Different birds</span><b>${st.c.species}</b></li>
     <li><span>First to sing</span><b>${esc(early.name)}, about ${hourName(Math.floor(early.first))}</b></li><li><span>Busiest hour</span><b>${hourName(busy)}</b></li>`:"";
-  grid($("dayGrid"),rows,sun);
+  grid($("dayGrid"),rows,sun,{prefix:"day",period:`period:{from:"${D}",to:"${D}"}`,words:dayOff===0?"today":"on "+niceDay(D)});
 }
 async function showSummary(){
   const mine=++seq, p=period(), days=[...Array(14)].map((_,i)=>phx(i-13));
   await unsureReady;
   /* The 14 daily totals have no species in them, so fetch the unsure birds' own detections to take them back out. */
   const mine14=UNSURE.ids.size?`x:detections(first:100,speciesIds:[${[...UNSURE.ids].map(i=>`"${i}"`).join(",")}],period:{from:"${days[0]}",to:"${days[13]}"}){nodes{timestamp species{id}}} `:"";
-  const st=await gql(mine14+`top:topSpecies${arg("limit:40",p)}{count species{id commonName thumbnailUrl imageUrl ebirdUrl wikipediaUrl}} c:counts${arg(p)}{detections species} t:timeOfDayDetectionCounts${arg(p)}{count species{commonName} bins{key count}} `+
+  const st=await gql(mine14+`top:topSpecies${arg("limit:40",p)}{count species{id commonName thumbnailUrl imageUrl ebirdUrl wikipediaUrl}} c:counts${arg(p)}{detections species} t:timeOfDayDetectionCounts${arg(p)}{count species{id commonName} bins{key count}} `+
     days.map((d,i)=>`d${i}:counts(period:{from:"${d}",to:"${d}"}){detections species}`).join(" "));
   if(mine!==seq)return; await unsureReady; dropUnsure(st);
   const off={}; ((st.x||{}).nodes||[]).forEach(x=>{const e=off[x.timestamp.slice(0,10)]??={dets:0,species:new Set()}; e.dets++; e.species.add(x.species.id);});
@@ -568,21 +678,22 @@ async function showSummary(){
     <li><span>Earliest riser</span><b>${esc(early.name)}, about ${hourName(Math.floor(early.first))}</b></li>`:"";
   const max=Math.max(1,...st.top.map(t=>t.count));
   $("sumRank").innerHTML=st.top.length?st.top.map(t=>`<li><a class="ph" href="${esc(learn(t.species))}" target="_blank" rel="noopener" aria-label="Learn about the ${esc(t.species.commonName)}"><img loading="lazy" src="${esc(t.species.thumbnailUrl||t.species.imageUrl)}" alt=""></a>
-    <span class="nm">${esc(t.species.commonName)}</span><span class="v">${t.count}</span><span class="track"><i style="width:${100*t.count/max}%"></i></span></li>`).join(""):'<li class="empty" style="display:block">No songs in this stretch yet.</li>';
+    <button type="button" class="nm" data-takes="${takesKey("sum",t.species,{period:p,words:rangeWords(),multi:range!=="today"})}" data-count="${t.count}" aria-expanded="false">${esc(t.species.commonName)}</button><span class="v">${t.count}</span><span class="track"><i style="width:${100*t.count/max}%"></i></span></li>`).join(""):'<li class="empty" style="display:block">No songs in this stretch yet.</li>';
   const tick=(d,i)=>i%2===1?"":new Date(d+"T12:00:00").toLocaleDateString([], {month:"numeric",day:"numeric"});
+  reattachTakes();
   columns($("sumDays"),days.map((d,i)=>({v:st["d"+i].detections,tick:tick(d,i),tip:`${niceDay(d)} · ${plural(st["d"+i].detections,"song")}`})),{label:"Songs each day"});
   columns($("sumSpecies"),days.map((d,i)=>({v:st["d"+i].species,tick:tick(d,i),tip:`${niceDay(d)} · ${plural(st["d"+i].species,"bird")}`})),{label:"Different birds each day"});
 }
 async function showPatterns(){
   const mine=++seq, p=period();
-  const st=await gql(`t:timeOfDayDetectionCounts${arg(p)}{count species{commonName} bins{key count}}`);
+  const st=await gql(`t:timeOfDayDetectionCounts${arg(p)}{count species{id commonName} bins{key count}}`);
   if(mine!==seq)return; await unsureReady; dropUnsure(st);
   const rows=byHour(st.t), sun=sunHours(phx(0)), perHour=Array(24).fill(0); rows.forEach(r=>r.hours.forEach((c,h)=>perHour[h]+=c));
   const total=perHour.reduce((a,b)=>a+b,0);
   columns($("patHours"),perHour.map((v,h)=>({v,dim:h<Math.floor(sun.rise)||h>Math.floor(sun.set),tick:h%3===0?hourShort(h):"",tip:`${hourName(h)} · ${plural(v,"song")}`})),{label:"Songs by hour of the day"});
   const morning=perHour.slice(0,10).reduce((a,b)=>a+b,0);
   $("patNote").textContent=total?`${Math.round(100*morning/total)}% of the songs ${rangeWords()} came before 10 am. Paler bars are hours of darkness.`:"No songs in this stretch yet.";
-  grid($("patGrid"),rows,sun);
+  grid($("patGrid"),rows,sun,{prefix:"pat",period:p,words:rangeWords(),multi:range!=="today"});
 }
 /* Take unsure birds out of a tab's data, and out of its totals. */
 function dropUnsure(st){
