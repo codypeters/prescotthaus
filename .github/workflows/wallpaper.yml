@@ -1,0 +1,51 @@
+name: Site and wallpaper
+
+# Publishes the site. Every few minutes it checks the station and, when the latest bird has changed,
+# re-renders the lock-screen wallpaper and republishes. Nothing is committed, so the repository does not grow.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Render the wallpaper if it would change
+        id: build
+        env:
+          EVENT: ${{ github.event_name }}
+        run: python3 wall/build.py
+      - if: steps.build.outputs.deploy == 'yes'
+        uses: actions/configure-pages@v6
+      - if: steps.build.outputs.deploy == 'yes'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - if: steps.build.outputs.deploy == 'yes'
+        id: deploy
+        uses: actions/deploy-pages@v5
+      - name: Keep the scheduled jobs from being switched off after 60 quiet days
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X PUT "repos/${{ github.repository }}/actions/workflows/wallpaper.yml/enable" || true
+          gh api -X PUT "repos/${{ github.repository }}/actions/workflows/station-check.yml/enable" || true
