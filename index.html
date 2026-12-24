@@ -285,7 +285,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-24.8";
+const VERSION="2026-12-24.9";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 const Q=`query($id:ID!){station(id:$id){latestDetectionAt
  detections(first:40){nodes{id timestamp confidence species{id commonName scientificName imageUrl thumbnailUrl wikipediaSummary ebirdUrl wikipediaUrl} soundscape{url startTime endTime}}}
@@ -307,6 +307,43 @@ function isNight(){
   const half=Math.acos(-Math.tan(lat)*Math.tan(decl))*12/Math.PI, hour=(parts.hour%24)+parts.minute/60;
   return hour<12.5-half-0.4 || hour>12.5+half+0.4;
 }
+
+/* Photo fallback. A hero photo is never taken on trust: each source is tried in turn, must actually load,
+   and must be provably the same species. Anything that can't be matched by name is skipped, not guessed.
+   1 the species' own Wikipedia article (the link the station supplies)  2 Wikipedia by scientific name, only if that
+   lands on an article titled with this bird's common name  3 iNaturalist, exact scientific name, or exact common name
+   plus the same species epithet (covers birds whose genus was renamed)  4 the station's own photo. */
+const PH={};
+const okImg=(src,min=300)=>new Promise(res=>{if(!src) return res(false); const im=new Image(); im.onload=()=>res(im.naturalWidth>=min); im.onerror=()=>res(false); im.src=src;});
+const nameKey=x=>(x||"").toLowerCase().replace(/[’`]/g,"'").replace(/[-_]/g," ").replace(/\s+/g," ").trim();
+async function wikiPhoto(title,mustBe){
+  if(!title) return null;
+  try{const r=await fetch("https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=1600&titles="+encodeURIComponent(title));
+    const p=(await r.json()).query.pages, pg=p[Object.keys(p)[0]];
+    if(!pg||!pg.thumbnail||pg.thumbnail.width<500) return null;
+    if(mustBe && nameKey(pg.title)!==nameKey(mustBe)) return null;
+    return pg.thumbnail.source;}catch(e){return null;}
+}
+async function inatPhoto(sp){
+  const sci=nameKey(sp.scientificName), com=nameKey(sp.commonName), stem=s=>(nameKey(s).split(" ")[1]||"").slice(0,5);
+  for(const q of [sp.scientificName,sp.commonName]){
+    if(!q) continue;
+    try{const r=await fetch("https://api.inaturalist.org/v1/taxa?taxon_id=3&rank=species&per_page=8&q="+encodeURIComponent(q));
+      const t=((await r.json()).results||[]).find(x=>(sci&&nameKey(x.name)===sci)||(com&&sci&&nameKey(x.preferred_common_name)===com&&stem(x.name)&&stem(x.name)===stem(sci))), p=t&&t.default_photo;
+      if(p&&p.medium_url) return p.medium_url.replace("/medium.","/large.");}catch(e){}
+  }
+  return null;
+}
+async function heroPhoto(sp,skip=0){
+  const key=sp.id+":"+skip; if(PH[key]!==undefined) return PH[key];
+  const title=decodeURIComponent((sp.wikipediaUrl||"").split("/wiki/")[1]||"").replace(/_/g," ");
+  const tries=[()=>wikiPhoto(title),()=>wikiPhoto(sp.scientificName,sp.commonName),()=>inatPhoto(sp),()=>sp.imageUrl,()=>sp.thumbnailUrl].slice(skip);
+  for(const t of tries){const u=await t(); if(u && await okImg(u)) return PH[key]=u;}
+  return PH[key]=null;
+}
+/* A small photo that fails to load is replaced from the same fallback chain. */
+const SP={};
+function fixThumb(img,id){img.onerror=null; const sp=SP[id]; if(!sp){img.style.visibility="hidden"; return;} heroPhoto(sp,0).then(u=>{if(u) img.src=u; else img.style.visibility="hidden";});}
 
 /* tally marks: four strokes and a slash for every five */
 function marks(n){
@@ -367,6 +404,7 @@ async function load(){
     if(d.id!==lastId){
       if(lastId){box.classList.remove("arrive"); void box.offsetWidth; box.classList.add("arrive");}
       $("hPic").style.backgroundImage=`url("${d.species.imageUrl||d.species.thumbnailUrl}")`;
+      {const want=d.id; heroPhoto(d.species).then(u=>{if(u && lastId===want) $("hPic").style.backgroundImage=`url("${u}")`;});}
       $("hPic").setAttribute("aria-label","Learn about the "+d.species.commonName);
       $("hPic").href=$("hMore").href=learn(d.species);
       $("hMore").textContent="Learn about the "+d.species.commonName;
@@ -388,7 +426,7 @@ async function load(){
     b.className="entry"; b.type="button";
     const a=document.createElement("a"); a.className="thumb"; a.href=learn(t.species); a.target="_blank"; a.rel="noopener";
     a.setAttribute("aria-label","Learn about the "+t.species.commonName);
-    a.innerHTML=`<img loading="lazy" src="${esc(t.species.thumbnailUrl||t.species.imageUrl)}" alt="">`;
+    SP[t.species.id]=t.species; a.innerHTML=`<img loading="lazy" src="${esc(t.species.thumbnailUrl||t.species.imageUrl)}" alt="" onerror="fixThumb(this,'${esc(t.species.id)}')">`;
     b.innerHTML=`<span><span class="nm">${esc(t.species.commonName)} ${isLifer(t)?'<span class="stamp">NEW HERE</span>':''}</span>
       <span class="sub" style="display:block">${last?"last at "+clock(last.timestamp):esc(t.species.scientificName)}</span></span>
       <span class="right">${marks(t.count)}<span class="cnt">${t.count} ${t.count===1?"song":"songs"}</span></span>`;
