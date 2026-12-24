@@ -183,7 +183,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-24.5";
+const VERSION="2026-12-24.6";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 const Q=`query($id:ID!){station(id:$id){latestDetectionAt
  detections(first:40){nodes{id timestamp confidence species{id commonName scientificName imageUrl thumbnailUrl wikipediaSummary ebirdUrl wikipediaUrl} soundscape{url startTime endTime}}}
@@ -196,6 +196,15 @@ const ago=ts=>{const s=(Date.now()-new Date(ts))/1000;return s<90?"just now":s<3
 const clock=ts=>new Date(ts).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
 const learn=sp=>sp.ebirdUrl||sp.wikipediaUrl||("https://app.birdweather.com/species/"+sp.id);
 const esc=s=>(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* Rough sunrise and sunset at the Haus (34.5 N), from the day of the year. Good to about 20 minutes. */
+function isNight(){
+  const parts=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"America/Phoenix",hour:"numeric",minute:"numeric",month:"numeric",day:"numeric",hour12:false}).formatToParts(new Date()).map(p=>[p.type,+p.value]));
+  const doy=Math.floor((Date.UTC(2001,parts.month-1,parts.day)-Date.UTC(2001,0,0))/864e5);
+  const decl=-23.44*Math.cos(2*Math.PI*(doy+10)/365)*Math.PI/180, lat=34.54*Math.PI/180;
+  const half=Math.acos(-Math.tan(lat)*Math.tan(decl))*12/Math.PI, hour=(parts.hour%24)+parts.minute/60;
+  return hour<12.5-half-0.4 || hour>12.5+half+0.4;
+}
 
 /* tally marks: four strokes and a slash for every five */
 function marks(n){
@@ -237,9 +246,15 @@ async function load(){
   const isLifer=t=>hasHistory && firstToday(t);
   $("todayNote").textContent=hasHistory?"One mark for every song. Tap a photo to learn about the bird, or its name to hear it.":"Day one at the Haus, so every bird is a first. Tap a photo to learn about the bird, or its name to hear it.";
 
-  const fresh=st.latestDetectionAt && Date.now()-new Date(st.latestDetectionAt)<45*60*1000;
-  $("status").classList.toggle("on",!!fresh);
-  $("statusText").textContent=st.latestDetectionAt?"Last song "+ago(st.latestDetectionAt):"Listening";
+  /* Say what is going on in plain words, so a quiet page never looks broken. */
+  const age=st.latestDetectionAt?(Date.now()-new Date(st.latestDetectionAt))/36e5:null, night=isNight();
+  $("status").classList.toggle("on",age!==null&&age<0.75);
+  $("statusText").textContent=
+    age===null?"Listening":
+    age<0.75?"Last song "+ago(st.latestDetectionAt):
+    night?"The birds are asleep. Back at dawn.":
+    age<4?"Quiet just now. Last song "+ago(st.latestDetectionAt):
+    "The station may be offline. Last song "+ago(st.latestDetectionAt);
   $("sToday").textContent=today.reduce((a,t)=>a+t.count,0);
   $("sSpecies").textContent=today.length;
   $("sLife").textContent=life.length;
