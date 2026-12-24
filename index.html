@@ -197,6 +197,7 @@ footer a{color:inherit}
 .arrive{animation:arrive .5s ease-out}
 @keyframes arrive{from{opacity:.2;transform:translateY(8px)}}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+.latest[hidden],[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -280,23 +281,25 @@ footer a{color:inherit}
 </div>
 <div id="tip" role="status"></div>
 
-<footer>Heard by a thumb-sized microphone at the Haus and named by BirdNET. A bird that is rare for this area is only listed once the microphone is at least 90% sure of it. Data from <a href="https://app.birdweather.com/stations/33206">BirdWeather station 33206</a>. Photos from BirdWeather and Wikimedia Commons contributors.</footer>
+<footer>Heard by a thumb-sized microphone at the Haus and named by BirdNET. The less likely a bird is in this area, the surer the microphone must be before it is listed. Data from <a href="https://app.birdweather.com/stations/33206">BirdWeather station 33206</a>. Photos from BirdWeather and Wikimedia Commons contributors.</footer>
 </div>
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-24.10";
+const VERSION="2026-12-24.11";
 const STATION="33206", API="https://app.birdweather.com/graphql";
-/* Unsure birds. A species that is rare for this area (under 5% likely here, by BirdWeather's range data) only counts once
-   the microphone has been at least 90% sure of it. Until then it stays off every list, the feed, and the wallpaper. */
-const RARE=0.05, SURE=0.9, DOUBT=`doubt:detections(first:250,probabilityLt:${RARE},confidenceLt:${SURE}){nodes{id timestamp species{id commonName}}}`;
-let UNSURE={ids:new Set(),names:new Set(),dets:new Set(),day:{}};
-function setUnsure(doubt,life){
-  const n={},nm={}; doubt.forEach(x=>{n[x.species.id]=(n[x.species.id]||0)+1; nm[x.species.id]=x.species.commonName;});
+/* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
+   the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
+   it stays off every list, the feed, and the wallpaper. BirdWeather allows three detection fields a request, so this uses two. */
+const LADDER=[[0.05,0.90],[0.20,0.80]];   /* under 5% likely here needs 90% confidence; 5 to 20% needs 80%; likelier birds, the station's own 70% */
+const DOUBT=LADDER.map(([p,c],i)=>`u${i}:timeOfDayDetectionCounts(${i?`probabilityGte:${LADDER[i-1][0]},`:""}probabilityLt:${p},confidenceLt:${c}){count species{id commonName}}`).join(" ");
+let UNSURE={ids:new Set(),names:new Set()};
+function setUnsure(st,life){
+  const n={},nm={};
+  LADDER.forEach((_,i)=>(st["u"+i]||[]).forEach(x=>{n[x.species.id]=(n[x.species.id]||0)+x.count; nm[x.species.id]=x.species.commonName;}));
   const total=Object.fromEntries(life.map(t=>[t.species.id,t.count]));
-  const ids=new Set(Object.keys(n).filter(id=>n[id]>=(total[id]||0))), day={};
-  doubt.filter(x=>ids.has(x.species.id)).forEach(x=>{const k=x.timestamp.slice(0,10), e=day[k]??={dets:0,species:new Set()}; e.dets++; e.species.add(x.species.id);});
-  UNSURE={ids,names:new Set([...ids].map(id=>nm[id])),dets:new Set(doubt.map(x=>x.id)),day};
+  const ids=new Set(Object.keys(n).filter(id=>n[id]>=(total[id]||0)));     /* every detection of it fell short */
+  UNSURE={ids,names:new Set([...ids].map(id=>nm[id]))};
 }
 let unsureDone; const unsureReady=new Promise(r=>unsureDone=r);
 const Q=`query($id:ID!){station(id:$id){latestDetectionAt
@@ -381,15 +384,22 @@ function stopAll(){document.querySelectorAll(".playing").forEach(e=>e.classList.
 player.addEventListener("timeupdate",()=>{if(stopAt&&player.currentTime>=stopAt+.4)player.pause()});
 player.addEventListener("pause",stopAll); player.addEventListener("ended",stopAll);
 
+const CACHE="haus-station-1"; let retry;
 async function load(){
-  let st;
+  /* A failed fetch must never blank the page: fall back to the last good answer, and try again shortly. */
+  let st, stale=false; clearTimeout(retry);
   try{
     const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:Q,variables:{id:STATION}})});
-    st=(await r.json()).data.station;
-  }catch(e){unsureDone(); $("status").classList.remove("on"); $("statusText").textContent="Can't reach the station. Trying again."; return;}
-  setUnsure((st.doubt||{nodes:[]}).nodes,st.life||[]); unsureDone();
+    st=(await r.json()).data.station; if(!st) throw new Error("no station");
+    try{localStorage.setItem(CACHE,JSON.stringify(st))}catch(e){}
+  }catch(e){
+    stale=true; retry=setTimeout(load,8000);
+    try{st=JSON.parse(localStorage.getItem(CACHE))}catch(_){}
+    if(!st){unsureDone(); $("status").classList.remove("on"); $("statusText").textContent="Checking in with the station. One moment."; return;}
+  }
+  setUnsure(st,st.life||[]); unsureDone();
   const keep=t=>!UNSURE.ids.has(t.species.id);
-  const dets=st.detections.nodes.filter(d=>keep(d)&&!UNSURE.dets.has(d.id)), today=(st.today||[]).filter(keep), life=(st.life||[]).filter(keep);
+  const dets=st.detections.nodes.filter(keep), today=(st.today||[]).filter(keep), life=(st.life||[]).filter(keep);
   latest={}; dets.forEach(d=>{latest[d.species.id]??=d});
   const lifeCount=Object.fromEntries(life.map(t=>[t.species.id,t.count]));
   const firstToday=t=>lifeCount[t.species.id]!==undefined && lifeCount[t.species.id]<=t.count;
@@ -400,14 +410,16 @@ async function load(){
   $("todayNote").textContent=hasHistory?"One mark for every song. Tap a photo to learn about the bird, or its name to hear it.":"Day one at the Haus, so every bird is a first. Tap a photo to learn about the bird, or its name to hear it.";
 
   /* Say what is going on in plain words, so a quiet page never looks broken. */
+  const lastAt=(dets[0]||{}).timestamp||st.latestDetectionAt;
   const age=st.latestDetectionAt?(Date.now()-new Date(st.latestDetectionAt))/36e5:null, night=isNight();
   $("status").classList.toggle("on",age!==null&&age<0.75);
   $("statusText").textContent=
     age===null?"Listening":
-    age<0.75?"Last song "+ago(st.latestDetectionAt):
+    age<0.75?"Last song "+ago(lastAt):
     night?"The birds are asleep. Back at dawn.":
-    age<4?"Quiet just now. Last song "+ago(st.latestDetectionAt):
-    "The station may be offline. Last song "+ago(st.latestDetectionAt);
+    age<4?"Quiet just now. Last song "+ago(lastAt):
+    "The station may be offline. Last song "+ago(lastAt);
+  if(stale){$("status").classList.remove("on"); $("statusText").textContent="Last song "+ago(lastAt)+". Checking for newer ones.";}
   $("sToday").textContent=today.reduce((a,t)=>a+t.count,0);
   $("sSpecies").textContent=today.length;
   $("sLife").textContent=life.length;
@@ -541,10 +553,14 @@ async function showDay(){
 }
 async function showSummary(){
   const mine=++seq, p=period(), days=[...Array(14)].map((_,i)=>phx(i-13));
-  const st=await gql(`top:topSpecies${arg("limit:40",p)}{count species{id commonName thumbnailUrl imageUrl ebirdUrl wikipediaUrl}} c:counts${arg(p)}{detections species} t:timeOfDayDetectionCounts${arg(p)}{count species{commonName} bins{key count}} `+
+  await unsureReady;
+  /* The 14 daily totals have no species in them, so fetch the unsure birds' own detections to take them back out. */
+  const mine14=UNSURE.ids.size?`x:detections(first:100,speciesIds:[${[...UNSURE.ids].map(i=>`"${i}"`).join(",")}],period:{from:"${days[0]}",to:"${days[13]}"}){nodes{timestamp species{id}}} `:"";
+  const st=await gql(mine14+`top:topSpecies${arg("limit:40",p)}{count species{id commonName thumbnailUrl imageUrl ebirdUrl wikipediaUrl}} c:counts${arg(p)}{detections species} t:timeOfDayDetectionCounts${arg(p)}{count species{commonName} bins{key count}} `+
     days.map((d,i)=>`d${i}:counts(period:{from:"${d}",to:"${d}"}){detections species}`).join(" "));
   if(mine!==seq)return; await unsureReady; dropUnsure(st);
-  days.forEach((d,i)=>{const u=UNSURE.day[d]; if(u) st["d"+i]={detections:st["d"+i].detections-u.dets,species:st["d"+i].species-u.species.size};});
+  const off={}; ((st.x||{}).nodes||[]).forEach(x=>{const e=off[x.timestamp.slice(0,10)]??={dets:0,species:new Set()}; e.dets++; e.species.add(x.species.id);});
+  days.forEach((d,i)=>{const u=off[d]; if(u) st["d"+i]={detections:Math.max(0,st["d"+i].detections-u.dets),species:Math.max(0,st["d"+i].species-u.species.size)};});
   const rows=byHour(st.t), perHour=Array(24).fill(0); rows.forEach(r=>r.hours.forEach((c,h)=>perHour[h]+=c));
   const busy=perHour.indexOf(Math.max(...perHour)), top=st.top[0], early=[...rows].sort((a,b)=>a.first-b.first)[0];
   $("sumFacts").innerHTML=st.c.detections?`<li><span>Songs ${rangeWords()}</span><b>${st.c.detections}</b></li><li><span>Different birds</span><b>${st.c.species}</b></li>
