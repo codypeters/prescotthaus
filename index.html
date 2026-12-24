@@ -152,7 +152,7 @@ footer a{color:inherit}
 
 <section class="sec">
   <h3>Today's sheet</h3>
-  <p class="note">One mark for every song. Tap a bird to hear its latest.</p>
+  <p class="note" id="todayNote">One mark for every song. Tap a bird to hear its latest.</p>
   <ul class="ledger" id="today"></ul>
 </section>
 
@@ -218,7 +218,12 @@ async function load(){
   const dets=st.detections.nodes, today=st.today||[], life=st.life||[];
   latest={}; dets.forEach(d=>{latest[d.species.id]??=d});
   const lifeCount=Object.fromEntries(life.map(t=>[t.species.id,t.count]));
-  const isLifer=t=>lifeCount[t.species.id]!==undefined && lifeCount[t.species.id]<=t.count;
+  const firstToday=t=>lifeCount[t.species.id]!==undefined && lifeCount[t.species.id]<=t.count;
+  /* A lifer only means something once the Haus has history: at least one species heard before today. */
+  const todayIds=new Set(today.filter(firstToday).map(t=>t.species.id));
+  const hasHistory=life.some(t=>!todayIds.has(t.species.id));
+  const isLifer=t=>hasHistory && firstToday(t);
+  $("todayNote").textContent=hasHistory?"One mark for every song. Tap a bird to hear its latest.":"Day one at the Haus, so every bird is a first. Tap one to hear its latest.";
 
   const fresh=st.latestDetectionAt && Date.now()-new Date(st.latestDetectionAt)<45*60*1000;
   $("status").classList.toggle("on",!!fresh);
