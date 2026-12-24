@@ -26,12 +26,17 @@
   --jay:#2467ad;        /* scrub-jay blue, the first bird heard here */
   --lifer:#f0ae17;      /* goldfinch yellow, reserved for species new to the Haus list */
   --on-jay:#ffffff;
+  /* how-many ramp: one hue, pale to deep, with the ink each step carries */
+  --s1:#d5e3f1;--s2:#a8c6e4;--s3:#6f9fd2;--s4:#3d7abb;--s5:#1b5391;
+  --s1t:#13222b;--s2t:#13222b;--s3t:#0c1a24;--s4t:#ffffff;--s5t:#ffffff;
   --display:"Bricolage Grotesque","Arial Narrow",system-ui,sans-serif;
   --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"Spline Sans Mono",ui-monospace,"SF Mono",Menlo,monospace;
 }
 @media (prefers-color-scheme: dark){
-  :root{--paper:#0e1920;--sheet:#16252e;--ink:#e7eff2;--muted:#8da1ac;--rule:#2b3d48;--jay:#74b4f0;--lifer:#f6c343;--on-jay:#0b1a24;color-scheme:dark}
+  :root{--paper:#0e1920;--sheet:#16252e;--ink:#e7eff2;--muted:#8da1ac;--rule:#2b3d48;--jay:#74b4f0;--lifer:#f6c343;--on-jay:#0b1a24;color-scheme:dark;
+    --s1:#1b3145;--s2:#244d75;--s3:#2f6ba6;--s4:#5a9bd8;--s5:#a3cdf4;
+    --s1t:#e7eff2;--s2t:#e7eff2;--s3t:#ffffff;--s4t:#0b1a24;--s5t:#0b1a24}
 }
 *{box-sizing:border-box}
 html{background:var(--paper)}
@@ -54,6 +59,66 @@ button{font:inherit;color:inherit}
 @keyframes beat{50%{transform:scale(1.7);opacity:.45}}
 .tally-line{font:400 13.5px/1.5 var(--mono);color:var(--muted);margin:14px 0 18px;padding:10px 0;border-block:1px solid var(--rule);display:flex;gap:6px 22px;flex-wrap:wrap}
 .tally-line b{color:var(--ink);font-weight:600}
+
+/* views */
+.tabs{display:flex;gap:4px 22px;flex-wrap:wrap;border-bottom:2px solid var(--ink);margin:0 0 22px}
+.tabs a{font:600 12.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-decoration:none;padding:12px 0 11px;border-bottom:4px solid transparent;margin-bottom:-2px}
+.tabs a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--jay)}
+.view[hidden]{display:none}
+.view h2.title{font:800 clamp(30px,8vw,44px)/1 var(--display);letter-spacing:-.03em;margin:0;text-wrap:balance}
+.lede{color:var(--muted);max-width:60ch;margin:8px 0 0;font-size:15.5px}
+.facts{list-style:none;margin:18px 0 0;padding:0;border-top:1px solid var(--rule)}
+.facts li{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.facts span{color:var(--muted)}
+.facts b{font-weight:600;text-align:right}
+.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:18px 0 0}
+.pill{font:600 12.5px/1 var(--mono);letter-spacing:.04em;color:var(--muted);background:none;border:1px solid var(--rule);border-radius:999px;padding:10px 14px;cursor:pointer;min-height:40px}
+.pill[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.pill:disabled{opacity:.35;cursor:default}
+.daylabel{font:800 20px/1 var(--display);letter-spacing:-.02em;margin:0 6px;min-width:9ch;text-align:center}
+.chart{margin-top:16px}
+.chart h4{font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+
+/* species by hour grid */
+.gridwrap{overflow-x:auto;margin:0 -20px;padding:0 20px 6px}
+table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mono);font-variant-numeric:tabular-nums}
+.grid th{font-weight:400;color:var(--muted);padding:0}
+.grid thead th{height:22px;vertical-align:bottom;padding-bottom:4px}
+.grid tbody th{position:sticky;left:-20px;z-index:1;background:var(--paper);text-align:left;font:600 13.5px/1.15 var(--body);color:var(--ink);padding:0 10px 0 20px;min-width:128px;max-width:150px}
+.grid td{width:26px;min-width:26px;height:26px;text-align:center;border-radius:3px;background:color-mix(in srgb,var(--rule) 38%,transparent);color:transparent;padding:0}
+.grid td.dark{background:color-mix(in srgb,var(--rule) 16%,transparent)}
+.grid td[data-s="1"]{background:var(--s1);color:var(--s1t)}.grid td[data-s="2"]{background:var(--s2);color:var(--s2t)}
+.grid td[data-s="3"]{background:var(--s3);color:var(--s3t)}.grid td[data-s="4"]{background:var(--s4);color:var(--s4t)}
+.grid td[data-s="5"]{background:var(--s5);color:var(--s5t)}
+.grid td.sum{background:none;color:var(--ink);font-weight:600;width:auto;padding:0 2px 0 8px;text-align:right}
+.grid td[data-tip]{cursor:pointer}
+.key{display:flex;align-items:center;gap:6px;font:400 12px/1 var(--mono);color:var(--muted);margin-top:10px}
+.key i{width:16px;height:16px;border-radius:3px;display:block}
+
+/* columns: songs per hour, songs per day */
+.cols{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;align-items:end;height:150px;border-bottom:1px solid var(--muted);position:relative;
+  background:linear-gradient(var(--rule),var(--rule)) 0 0/100% 1px no-repeat,linear-gradient(var(--rule),var(--rule)) 0 50%/100% 1px no-repeat}
+.cols .col{height:100%;display:flex;align-items:flex-end;cursor:pointer;position:relative}
+.cols .col i{display:block;width:100%;background:var(--s4);border-radius:4px 4px 0 0;min-height:0}
+.cols .col.night i{background:var(--s3)}
+.cols .col:hover i,.cols .col.hot i{background:var(--s5)}
+.cols .max{position:absolute;right:0;top:3px;font:400 11px/1 var(--mono);color:var(--muted);background:var(--paper);padding-left:4px}
+.axis{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;font:400 11px/1 var(--mono);color:var(--muted);margin-top:6px}
+.axis span{text-align:center;white-space:nowrap;overflow:visible}
+.caption{color:var(--muted);font-size:13.5px;margin:10px 0 0}
+
+/* ranked bars */
+.rank{list-style:none;margin:0;padding:0}
+.rank li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule)}
+.rank a.ph{display:block;line-height:0;grid-row:span 2}
+.rank img{width:36px;height:36px;object-fit:cover;background:var(--rule)}
+.rank .nm{font:600 15px/1.2 var(--body);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank .v{font:600 13px/1 var(--mono);font-variant-numeric:tabular-nums}
+.rank .track{grid-column:2/4;height:8px}
+.rank .track i{display:block;height:8px;background:var(--s4);border-radius:0 4px 4px 0;min-width:3px}
+
+#tip{position:fixed;z-index:20;background:var(--ink);color:var(--paper);font:400 12.5px/1.35 var(--mono);padding:8px 10px;border-radius:6px;pointer-events:none;max-width:240px;opacity:0;transition:opacity .12s}
+#tip.show{opacity:1}
 
 /* latest visitor */
 .latest{display:grid;gap:0}
@@ -143,6 +208,11 @@ footer a{color:inherit}
 </header>
 <p class="tally-line"><span><b id="sToday">0</b> songs today</span><span><b id="sSpecies">0</b> species today</span><span><b id="sLife">0</b> on the Haus list</span></p>
 
+<nav class="tabs" aria-label="Views">
+  <a href="#now">Now</a><a href="#day">Day</a><a href="#summary">Summary</a><a href="#patterns">Patterns</a>
+</nav>
+
+<div class="view" id="v-now">
 <section class="latest" id="latest" hidden>
   <a class="photo" id="hPic" href="#" target="_blank" rel="noopener" aria-label=""></a>
   <div class="words">
@@ -177,13 +247,45 @@ footer a{color:inherit}
   <p class="note" id="lifeNote">Every species the microphone has ever heard here. Your own life list is the ones you catch yourself.</p>
   <div class="album" id="life"></div>
 </section>
+</div>
+
+<div class="view" id="v-day" hidden>
+  <h2 class="title">A day at the Haus</h2>
+  <p class="lede">Each row is a bird, each box is an hour. The darker the box, the more it sang.</p>
+  <div class="controls">
+    <button class="pill" id="dayPrev" type="button" aria-label="Previous day">Earlier</button>
+    <span class="daylabel" id="dayLabel"></span>
+    <button class="pill" id="dayNext" type="button" aria-label="Next day">Later</button>
+  </div>
+  <ul class="facts" id="dayFacts"></ul>
+  <div class="chart"><h4>Songs by bird and hour</h4><div id="dayGrid"></div></div>
+</div>
+
+<div class="view" id="v-summary" hidden>
+  <h2 class="title">The tally so far</h2>
+  <p class="lede">Who sings the most, and how busy each day has been.</p>
+  <div class="controls" data-range></div>
+  <ul class="facts" id="sumFacts"></ul>
+  <div class="chart"><h4>Songs by bird</h4><ol class="rank" id="sumRank"></ol></div>
+  <div class="chart"><h4>Songs each day, last two weeks</h4><div id="sumDays"></div></div>
+  <div class="chart"><h4>Different birds each day</h4><div id="sumSpecies"></div></div>
+</div>
+
+<div class="view" id="v-patterns" hidden>
+  <h2 class="title">When the Haus sings</h2>
+  <p class="lede">The hours of the day, added up. Most birds are loudest just after sunrise, which birders call the dawn chorus.</p>
+  <div class="controls" data-range></div>
+  <div class="chart"><h4>Songs by hour of the day</h4><div id="patHours"></div><p class="caption" id="patNote"></p></div>
+  <div class="chart"><h4>Each bird's hours</h4><div id="patGrid"></div></div>
+</div>
+<div id="tip" role="status"></div>
 
 <footer>Heard by a thumb-sized microphone at the Haus and named by BirdNET. Data from <a href="https://app.birdweather.com/stations/33206">BirdWeather station 33206</a>. Photos from BirdWeather and Wikimedia Commons contributors.</footer>
 </div>
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-24.6";
+const VERSION="2026-12-24.7";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 const Q=`query($id:ID!){station(id:$id){latestDetectionAt
  detections(first:40){nodes{id timestamp confidence species{id commonName scientificName imageUrl thumbnailUrl wikipediaSummary ebirdUrl wikipediaUrl} soundscape{url startTime endTime}}}
@@ -329,8 +431,119 @@ async function checkVersion(){
 }
 $("status").onclick=async()=>{
   const b=$("status"); b.classList.add("busy"); $("statusText").textContent="Checking";
-  await load(); await checkVersion(); b.classList.remove("busy");
+  await load(); if(current()!=="now")route(); await checkVersion(); b.classList.remove("busy");
 };
+/* ---------- Day, Summary and Patterns views ---------- */
+const hourName=h=>{h=((h%24)+24)%24; return (h%12||12)+(h<12?" am":" pm")};
+const hourShort=h=>(h%12||12)+(h<12?"a":"p");
+const phx=off=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Phoenix"}).format(new Date(Date.now()+off*864e5));
+const niceDay=iso=>new Date(iso+"T12:00:00").toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"});
+const plural=(n,w)=>n+" "+w+(n===1?"":"s");
+async function gql(body){
+  const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:`{station(id:"${STATION}"){${body}}}`})});
+  const j=await r.json(); if(j.errors) throw new Error(j.errors[0].message); return j.data.station;
+}
+function sunHours(iso){
+  const d=new Date(iso+"T12:00:00Z"), doy=Math.floor((d-Date.UTC(d.getUTCFullYear(),0,0))/864e5);
+  const decl=-23.44*Math.cos(2*Math.PI*(doy+10)/365)*Math.PI/180, lat=34.54*Math.PI/180;
+  const half=Math.acos(-Math.tan(lat)*Math.tan(decl))*12/Math.PI; return {rise:12.5-half,set:12.5+half};
+}
+/* half-hour bins from the station, folded into whole hours per bird */
+function byHour(list){
+  return list.map(t=>{const h=Array(24).fill(0); let first=99;
+    t.bins.forEach(b=>{h[Math.floor(b.key)%24]+=b.count; if(b.count&&b.key<first)first=b.key});
+    return {name:t.species.commonName,count:t.count,hours:h,first};
+  }).sort((a,b)=>b.count-a.count);
+}
+function grid(el, rows, sun){
+  if(!rows.length){el.innerHTML='<p class="empty">No songs in this stretch yet.</p>';return}
+  let lo=5,hi=19,max=1;
+  rows.forEach(r=>r.hours.forEach((c,h)=>{if(c){lo=Math.min(lo,h);hi=Math.max(hi,h);max=Math.max(max,c)}}));
+  const hrs=[];for(let h=lo;h<=hi;h++)hrs.push(h);
+  const step=c=>c?Math.min(5,Math.max(1,Math.ceil(5*c/max))):0;
+  el.innerHTML=`<div class="gridwrap"><table class="grid"><thead><tr><th scope="col"></th>${hrs.map(h=>`<th scope="col">${hourShort(h)}</th>`).join("")}<th scope="col">all</th></tr></thead><tbody>`+
+    rows.map(r=>`<tr><th scope="row">${esc(r.name)}</th>${hrs.map(h=>{const c=r.hours[h],dark=h<Math.floor(sun.rise)||h>Math.floor(sun.set);
+      return c?`<td data-s="${step(c)}" data-tip="${esc(r.name)} · ${hourName(h)} · ${plural(c,"song")}">${c}</td>`:`<td${dark?' class="dark"':''}></td>`}).join("")}<td class="sum">${r.count}</td></tr>`).join("")+
+    `</tbody></table></div><div class="key"><span>fewer</span>${[1,2,3,4,5].map(i=>`<i style="background:var(--s${i})"></i>`).join("")}<span>more songs</span></div>`;
+}
+function columns(el, items, opt={}){
+  const max=Math.max(1,...items.map(i=>i.v));
+  el.innerHTML=`<div class="cols" role="img" aria-label="${esc(opt.label||"")}"><span class="max">${max}</span>${items.map(i=>`<div class="col${i.dim?" night":""}" data-tip="${esc(i.tip)}"><i style="height:${i.v?Math.max(3,100*i.v/max):0}%"></i></div>`).join("")}</div>
+    <div class="axis">${items.map(i=>`<span>${i.tick||""}</span>`).join("")}</div>`;
+}
+
+let dayOff=0, range="7", seq=0;
+const period=()=>{const D=phx(0); return range==="all"?"":range==="today"?`period:{from:"${D}",to:"${D}"}`:`period:{from:"${phx(-(+range-1))}",to:"${D}"}`};
+const arg=(...a)=>{a=a.filter(Boolean);return a.length?"("+a.join(",")+")":""};
+const rangeWords=()=>({today:"today",7:"in the last 7 days",30:"in the last 30 days",all:"since the microphone went up"}[range]);
+
+async function showDay(){
+  const D=phx(dayOff), mine=++seq; $("dayLabel").textContent=dayOff===0?"Today":niceDay(D); $("dayNext").disabled=dayOff>=0;
+  const st=await gql(`t:timeOfDayDetectionCounts(period:{from:"${D}",to:"${D}"}){count species{commonName} bins{key count}} c:counts(period:{from:"${D}",to:"${D}"}){detections species}`);
+  if(mine!==seq)return;
+  const rows=byHour(st.t), sun=sunHours(D), early=[...rows].sort((a,b)=>a.first-b.first)[0];
+  const perHour=Array(24).fill(0); rows.forEach(r=>r.hours.forEach((c,h)=>perHour[h]+=c)); const busy=perHour.indexOf(Math.max(...perHour));
+  $("dayFacts").innerHTML=rows.length?`<li><span>Songs</span><b>${st.c.detections}</b></li><li><span>Different birds</span><b>${st.c.species}</b></li>
+    <li><span>First to sing</span><b>${esc(early.name)}, about ${hourName(Math.floor(early.first))}</b></li><li><span>Busiest hour</span><b>${hourName(busy)}</b></li>`:"";
+  grid($("dayGrid"),rows,sun);
+}
+async function showSummary(){
+  const mine=++seq, p=period(), days=[...Array(14)].map((_,i)=>phx(i-13));
+  const st=await gql(`top:topSpecies${arg("limit:40",p)}{count species{id commonName thumbnailUrl imageUrl ebirdUrl wikipediaUrl}} c:counts${arg(p)}{detections species} t:timeOfDayDetectionCounts${arg(p)}{count species{commonName} bins{key count}} `+
+    days.map((d,i)=>`d${i}:counts(period:{from:"${d}",to:"${d}"}){detections species}`).join(" "));
+  if(mine!==seq)return;
+  const rows=byHour(st.t), perHour=Array(24).fill(0); rows.forEach(r=>r.hours.forEach((c,h)=>perHour[h]+=c));
+  const busy=perHour.indexOf(Math.max(...perHour)), top=st.top[0], early=[...rows].sort((a,b)=>a.first-b.first)[0];
+  $("sumFacts").innerHTML=st.c.detections?`<li><span>Songs ${rangeWords()}</span><b>${st.c.detections}</b></li><li><span>Different birds</span><b>${st.c.species}</b></li>
+    <li><span>Chattiest</span><b>${esc(top.species.commonName)}, ${plural(top.count,"song")}</b></li><li><span>Busiest hour</span><b>${hourName(busy)}</b></li>
+    <li><span>Earliest riser</span><b>${esc(early.name)}, about ${hourName(Math.floor(early.first))}</b></li>`:"";
+  const max=Math.max(1,...st.top.map(t=>t.count));
+  $("sumRank").innerHTML=st.top.length?st.top.map(t=>`<li><a class="ph" href="${esc(learn(t.species))}" target="_blank" rel="noopener" aria-label="Learn about the ${esc(t.species.commonName)}"><img loading="lazy" src="${esc(t.species.thumbnailUrl||t.species.imageUrl)}" alt=""></a>
+    <span class="nm">${esc(t.species.commonName)}</span><span class="v">${t.count}</span><span class="track"><i style="width:${100*t.count/max}%"></i></span></li>`).join(""):'<li class="empty" style="display:block">No songs in this stretch yet.</li>';
+  const tick=(d,i)=>i%2===1?"":new Date(d+"T12:00:00").toLocaleDateString([], {month:"numeric",day:"numeric"});
+  columns($("sumDays"),days.map((d,i)=>({v:st["d"+i].detections,tick:tick(d,i),tip:`${niceDay(d)} · ${plural(st["d"+i].detections,"song")}`})),{label:"Songs each day"});
+  columns($("sumSpecies"),days.map((d,i)=>({v:st["d"+i].species,tick:tick(d,i),tip:`${niceDay(d)} · ${plural(st["d"+i].species,"bird")}`})),{label:"Different birds each day"});
+}
+async function showPatterns(){
+  const mine=++seq, p=period();
+  const st=await gql(`t:timeOfDayDetectionCounts${arg(p)}{count species{commonName} bins{key count}}`);
+  if(mine!==seq)return;
+  const rows=byHour(st.t), sun=sunHours(phx(0)), perHour=Array(24).fill(0); rows.forEach(r=>r.hours.forEach((c,h)=>perHour[h]+=c));
+  const total=perHour.reduce((a,b)=>a+b,0);
+  columns($("patHours"),perHour.map((v,h)=>({v,dim:h<Math.floor(sun.rise)||h>Math.floor(sun.set),tick:h%3===0?hourShort(h):"",tip:`${hourName(h)} · ${plural(v,"song")}`})),{label:"Songs by hour of the day"});
+  const morning=perHour.slice(0,10).reduce((a,b)=>a+b,0);
+  $("patNote").textContent=total?`${Math.round(100*morning/total)}% of the songs ${rangeWords()} came before 10 am. Paler bars are hours of darkness.`:"No songs in this stretch yet.";
+  grid($("patGrid"),rows,sun);
+}
+const SHOW={day:showDay,summary:showSummary,patterns:showPatterns};
+function current(){const v=location.hash.slice(1);return SHOW[v]?v:"now"}
+function route(){
+  const v=current();
+  document.querySelectorAll(".view").forEach(e=>e.hidden=e.id!=="v-"+v);
+  document.querySelectorAll(".tabs a").forEach(a=>a.getAttribute("href")==="#"+v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+  if(SHOW[v]) SHOW[v]().catch(()=>{});
+}
+document.querySelectorAll("[data-range]").forEach(box=>{
+  box.innerHTML=[["today","Today"],["7","7 days"],["30","30 days"],["all","All time"]].map(([k,l])=>`<button class="pill" type="button" data-k="${k}">${l}</button>`).join("");
+  box.addEventListener("click",e=>{const k=e.target.dataset.k;if(!k)return;range=k;paintRange();route()});
+});
+function paintRange(){document.querySelectorAll("[data-range] .pill").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===range))}
+paintRange();
+$("dayPrev").onclick=()=>{dayOff--;showDay()}; $("dayNext").onclick=()=>{if(dayOff<0){dayOff++;showDay()}};
+window.addEventListener("hashchange",()=>{route();scrollTo(0,0)});
+
+/* one small tooltip for every chart mark; works on hover and on tap */
+const tipEl=$("tip");
+function tipShow(t){tipEl.textContent=t.dataset.tip;tipEl.classList.add("show");document.querySelectorAll(".hot").forEach(e=>e.classList.remove("hot"));t.classList.add("hot");
+  const r=t.getBoundingClientRect(),w=tipEl.offsetWidth,h=tipEl.offsetHeight;
+  tipEl.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+"px"; tipEl.style.top=(r.top-h-8<8?r.bottom+8:r.top-h-8)+"px";}
+function tipHide(){tipEl.classList.remove("show");document.querySelectorAll(".hot").forEach(e=>e.classList.remove("hot"))}
+document.addEventListener("pointerover",e=>{const t=e.target.closest("[data-tip]");if(t&&e.pointerType==="mouse")tipShow(t)});
+document.addEventListener("pointerout",e=>{if(e.pointerType==="mouse"&&e.target.closest("[data-tip]"))tipHide()});
+document.addEventListener("click",e=>{const t=e.target.closest("[data-tip]");t?tipShow(t):tipHide()});
+addEventListener("scroll",tipHide,{passive:true});
+
+route(); setInterval(()=>{if(!document.hidden&&current()!=="now")route()},120000);
 load(); setInterval(()=>{if(!document.hidden)load()},30000); setInterval(()=>{if(!document.hidden)checkVersion()},600000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){load();checkVersion()}});
 window.addEventListener("pageshow",e=>{if(e.persisted){load();checkVersion()}});
