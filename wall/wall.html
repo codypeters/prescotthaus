@@ -62,8 +62,19 @@ body.plain #plain{display:block}
 <div id="err">Can't reach the station right now.</div>
 <script>
 const STATION="33206", API="https://app.birdweather.com/graphql", P=new URLSearchParams(location.search), DEMO=P.get("demo")||"";
-const Q=`{station(id:"${STATION}"){latestDetectionAt
- detections(first:1){nodes{id timestamp confidence species{id commonName scientificName imageUrl thumbnailUrl wikipediaUrl}}}
+/* Unsure birds. A species that is rare for this area (under 5% likely here, by BirdWeather's range data) only counts once
+   the microphone has been at least 90% sure of it. Until then it stays off every list, the feed, and the wallpaper. */
+const RARE=0.05, SURE=0.9, DOUBT=`doubt:detections(first:250,probabilityLt:${RARE},confidenceLt:${SURE}){nodes{id timestamp species{id commonName}}}`;
+let UNSURE={ids:new Set(),names:new Set(),dets:new Set(),day:{}};
+function setUnsure(doubt,life){
+  const n={},nm={}; doubt.forEach(x=>{n[x.species.id]=(n[x.species.id]||0)+1; nm[x.species.id]=x.species.commonName;});
+  const total=Object.fromEntries(life.map(t=>[t.species.id,t.count]));
+  const ids=new Set(Object.keys(n).filter(id=>n[id]>=(total[id]||0))), day={};
+  doubt.filter(x=>ids.has(x.species.id)).forEach(x=>{const k=x.timestamp.slice(0,10), e=day[k]??={dets:0,species:new Set()}; e.dets++; e.species.add(x.species.id);});
+  UNSURE={ids,names:new Set([...ids].map(id=>nm[id])),dets:new Set(doubt.map(x=>x.id)),day};
+}
+const Q=`{station(id:"${STATION}"){latestDetectionAt ${DOUBT}
+ detections(first:25){nodes{id timestamp confidence species{id commonName scientificName imageUrl thumbnailUrl wikipediaUrl}}}
  today:topSpecies(limit:100,period:{count:1,unit:"day"}){count species{id commonName thumbnailUrl imageUrl}}
  life:topSpecies(limit:300){count species{id}}}}`;
 function isNight(at=new Date()){
@@ -114,8 +125,10 @@ async function tick(){
     const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:Q})});
     st=(await r.json()).data.station; $("err").style.display="none";
   }catch(e){$("err").style.display="block"; document.body.dataset.ready="error"; return;}
-  const d=st.detections.nodes[0]; if(!d){document.body.dataset.ready="empty"; return;}
-  const today=st.today||[], life=st.life||[], lifeCount=Object.fromEntries(life.map(t=>[t.species.id,t.count]));
+  setUnsure((st.doubt||{nodes:[]}).nodes,st.life||[]);
+  const keep=t=>!UNSURE.ids.has(t.species.id);
+  const d=st.detections.nodes.find(x=>keep(x)&&!UNSURE.dets.has(x.id)); if(!d){document.body.dataset.ready="empty"; return;}
+  const today=(st.today||[]).filter(keep), life=(st.life||[]).filter(keep), lifeCount=Object.fromEntries(life.map(t=>[t.species.id,t.count]));
   const firstToday=t=>lifeCount[t.species.id]!==undefined && lifeCount[t.species.id]<=t.count;
   const firstIds=new Set(today.filter(firstToday).map(t=>t.species.id));
   const hasHistory=life.some(t=>!firstIds.has(t.species.id));

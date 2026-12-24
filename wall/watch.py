@@ -49,12 +49,12 @@ if EVENT=="schedule" and older_watcher():          # the chain is alive; this ti
 if not daylight():                                 # night: one full check, no chain
     out(deploy="yes" if build("schedule") else "no",chain="no"); sys.exit(0)
 
-start=time.time(); last_full=0; checked_spare=False; tried=None; tried_at=0; pub=published_id()
+start=time.time(); last_full=0; checked_spare=False; skipped=set(); pub=published_id()
 while time.time()-start<WATCH:
     now=time.time(); cur=latest_id()
-    changed=cur and pub and cur!=pub and not (cur==tried and now-tried_at<90)
+    changed=cur and pub and cur!=pub and cur not in skipped
     if changed or now-last_full>=FULL_EVERY:       # a new bird, or time for the full check that catches dusk and midnight
-        if changed: time.sleep(4); tried,tried_at=cur,now
+        if changed: time.sleep(4); skipped.add(cur)      # an unsure bird changes nothing on the wallpaper: look once, then move on
         last_full=now
         if build("schedule"): out(deploy="yes",chain="yes"); sys.exit(0)
         pub=published_id() or pub
