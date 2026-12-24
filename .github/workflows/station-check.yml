@@ -1,0 +1,87 @@
+name: Haus station check
+
+# Outside watcher for the bird station. Runs on GitHub, so it keeps working when the house
+# loses power or internet. Opens an issue (which emails the owner) when the station has been
+# silent through a daytime stretch or the page is down, and closes it when birds are heard again.
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  actions: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check station and page
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          STATION: "33206"
+          PAGE: "https://codypeters.github.io/prescotthaus/"
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, urllib.request, datetime
+
+          REPO, STATION, PAGE = os.environ["REPO"], os.environ["STATION"], os.environ["PAGE"]
+          TITLE = "The Haus bird station has gone quiet"
+
+          def gh(*args):
+              return subprocess.run(["gh", *args], capture_output=True, text=True)
+
+          # Scheduled workflows are switched off after 60 days without repository activity.
+          gh("api", "-X", "PUT", f"repos/{REPO}/actions/workflows/station-check.yml/enable")
+
+          now = datetime.datetime.now(datetime.timezone.utc)
+          local = now - datetime.timedelta(hours=7)          # Arizona, no daylight saving
+          problems = []
+
+          latest = None
+          try:
+              req = urllib.request.Request(
+                  "https://app.birdweather.com/graphql",
+                  data=json.dumps({"query": '{ station(id: "%s") { latestDetectionAt } }' % STATION}).encode(),
+                  headers={"Content-Type": "application/json", "User-Agent": "prescotthaus-station-check"})
+              latest = json.load(urllib.request.urlopen(req, timeout=30))["data"]["station"]["latestDetectionAt"]
+          except Exception as e:
+              print("BirdWeather could not be reached:", e)   # their outage, not ours: do not alert
+
+          if latest:
+              age_h = (now - datetime.datetime.fromisoformat(latest)).total_seconds() / 3600
+              print(f"Last song {age_h:.1f} hours ago; local time {local:%H:%M}")
+              # Birds sleep at night. Only a silence of 4 hours inside 11:30-17:30 local counts.
+              minutes = local.hour * 60 + local.minute
+              if 11 * 60 + 30 <= minutes <= 17 * 60 + 30 and age_h > 4:
+                  problems.append(f"No bird has been heard for {age_h:.0f} hours during the day (last song {latest}).")
+
+          try:
+              body = urllib.request.urlopen(urllib.request.Request(PAGE, headers={"User-Agent": "prescotthaus-station-check"}), timeout=30).read().decode()
+              if "PrescottHaus" not in body:
+                  problems.append("The bird page loads but its content looks wrong.")
+          except Exception as e:
+              problems.append(f"The bird page did not load: {e}")
+
+          open_issues = json.loads(gh("issue", "list", "-R", REPO, "--state", "open", "--search", f'"{TITLE}" in:title', "--json", "number").stdout or "[]")
+
+          if problems and not open_issues:
+              text = "@" + REPO.split("/")[0] + "\n\n" + "\n".join("- " + p for p in problems) + """
+
+          Things to check at the house, most likely first:
+          1. The little microphone stick: is it still plugged in and powered? Unplug it and plug it back in.
+          2. Wi-Fi and internet at the house.
+          3. The Home Assistant Green: is it powered on? The BirdNET-Go add-on restarts itself every night at 3:30.
+          4. Weather: a long storm can keep birds quiet, and this clears by itself.
+
+          This issue closes by itself when the next bird is heard."""
+              print(gh("issue", "create", "-R", REPO, "--title", TITLE, "--body", text).stdout)
+          elif not problems and open_issues and latest:
+              for i in open_issues:
+                  gh("issue", "close", str(i["number"]), "-R", REPO, "--comment", f"Singing again. Latest song at {latest}.")
+              print("Recovered; issue closed.")
+          else:
+              print("Problems:", problems or "none")
+          PY
