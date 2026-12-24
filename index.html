@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PrescottHaus Birds</title>
+<meta name="theme-color" content="#f4efe4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Haus Birds">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐦</text></svg>">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4efe4;--card:#fffdf8;--ink:#26301f;--soft:#6b7461;--line:#e3dccb;--pine:#2f5d3a;--pine2:#3f7a4d;--sun:#e0962b;--berry:#b8433a;--shadow:0 6px 24px rgba(38,48,31,.10)}
+@media (prefers-color-scheme:dark){:root{--bg:#161c15;--card:#1f271d;--ink:#eef0e6;--soft:#a3ab97;--line:#2e382b;--pine:#7fc08d;--pine2:#9bd3a7;--sun:#f0b354;--berry:#ef8379;--shadow:0 6px 24px rgba(0,0,0,.35)}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{padding:env(safe-area-inset-top) 16px calc(32px + env(safe-area-inset-bottom))}
+.wrap{max-width:760px;margin:0 auto}
+header{padding:22px 0 14px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-family:Fraunces,Georgia,serif;font-weight:700;font-size:clamp(30px,8vw,44px);margin:0;letter-spacing:-.5px;line-height:1}
+h1 span{color:var(--pine)}
+.tag{color:var(--soft);font-size:14px;margin-top:6px}
+.live{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:500;color:var(--soft)}
+.dot{width:9px;height:9px;border-radius:50%;background:#9aa391}
+.live.on .dot{background:#3fae5a;box-shadow:0 0 0 0 rgba(63,174,90,.6);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 9px rgba(63,174,90,0)}100%{box-shadow:0 0 0 0 rgba(63,174,90,0)}}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 18px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 10px;text-align:center}
+.stat b{display:block;font-family:Fraunces,serif;font-size:26px;line-height:1.1;color:var(--pine)}
+.stat small{color:var(--soft);font-size:12px}
+.hero{background:var(--card);border-radius:24px;overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--line)}
+.hero .pic{position:relative;aspect-ratio:4/3;background:#cfd6c4 center/cover no-repeat}
+.hero .pic::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.62))}
+.hero .cap{position:absolute;left:18px;right:18px;bottom:14px;z-index:1;color:#fff}
+.hero .eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;opacity:.92}
+.hero h2{font-family:Fraunces,serif;font-size:clamp(26px,7vw,36px);margin:2px 0 0;line-height:1.05}
+.hero .sci{font-style:italic;opacity:.9;font-size:14px}
+.hero .body{padding:16px 18px 18px}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.play{appearance:none;border:0;background:var(--pine);color:#fff;font:600 15px Inter,sans-serif;border-radius:999px;padding:12px 18px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;min-height:44px}
+@media (prefers-color-scheme:dark){.play{color:#10160f}}
+.play:active{transform:scale(.97)}
+.play.playing{background:var(--sun)}
+.meta{color:var(--soft);font-size:14px}
+.blurb{color:var(--soft);font-size:14.5px;line-height:1.55;margin:12px 0 0}
+.new{display:inline-block;background:var(--berry);color:#fff;font:700 11px Inter,sans-serif;letter-spacing:.08em;border-radius:6px;padding:3px 7px;vertical-align:middle;margin-left:6px}
+h3{font-family:Fraunces,serif;font-size:22px;margin:30px 0 4px}
+.sub{color:var(--soft);font-size:13.5px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.bird{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;cursor:pointer;text-align:left;padding:0;color:inherit;font:inherit;position:relative}
+.bird .p{aspect-ratio:1/1;background:#cfd6c4 center/cover no-repeat}
+.bird .t{padding:10px 12px 12px}
+.bird b{display:block;font-size:15px;line-height:1.2}
+.bird small{color:var(--soft);font-size:12.5px}
+.bird .cnt{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.6);color:#fff;border-radius:999px;font:600 12px Inter,sans-serif;padding:3px 9px}
+.bird .nb{position:absolute;top:8px;left:8px;margin:0}
+.bird.playing{outline:3px solid var(--sun)}
+.feed{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-top:1px solid var(--line);cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;font:inherit;text-align:left}
+.item:first-child{border-top:0}
+.item img{width:46px;height:46px;border-radius:12px;object-fit:cover;background:#cfd6c4;flex:none}
+.item .n{flex:1;min-width:0}
+.item b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item small{color:var(--soft);font-size:12.5px}
+.item .go{color:var(--pine);font-size:18px;flex:none;width:28px;text-align:center}
+.item.playing{background:color-mix(in srgb,var(--sun) 18%,transparent)}
+.empty{color:var(--soft);text-align:center;padding:26px 12px;font-size:14.5px}
+footer{color:var(--soft);font-size:12px;text-align:center;margin-top:34px;line-height:1.6}
+footer a{color:inherit}
+.fade{animation:fade .6s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>Prescott<span>Haus</span></h1><div class="tag">Who is singing at the Haus right now</div></div>
+  <div class="live" id="live"><span class="dot"></span><span id="liveText">Listening…</span></div>
+</header>
+
+<div class="stats">
+  <div class="stat"><b id="sToday">–</b><small>birds today</small></div>
+  <div class="stat"><b id="sSpecies">–</b><small>species today</small></div>
+  <div class="stat"><b id="sLife">–</b><small>life list</small></div>
+</div>
+
+<section class="hero" id="hero" hidden>
+  <div class="pic" id="hPic"><div class="cap"><div class="eyebrow" id="hWhen">Latest visitor</div><h2 id="hName"></h2><div class="sci" id="hSci"></div></div></div>
+  <div class="body">
+    <div class="row"><button class="play" id="hPlay">▶ Hear it</button><span class="meta" id="hMeta"></span></div>
+    <p class="blurb" id="hBlurb"></p>
+  </div>
+</section>
+<div class="empty" id="first">Waiting for the first bird…</div>
+
+<h3>Today's visitors</h3><p class="sub">Tap a bird to hear its latest song.</p>
+<div class="grid" id="today"></div>
+
+<h3>Just heard</h3><p class="sub">The most recent songs, newest first.</p>
+<div class="feed" id="feed"></div>
+
+<h3>Haus life list</h3><p class="sub" id="lifeSub">Every species ever heard here.</p>
+<div class="grid" id="life"></div>
+
+<footer>Listening with a tiny microphone at the Haus · identified by BirdNET · data from <a href="https://app.birdweather.com/stations/33206">BirdWeather station 33206</a><br>Bird photos via BirdWeather and Wikimedia Commons contributors.</footer>
+</div>
+<audio id="player" preload="none"></audio>
+<script>
+const STATION="33206", API="https://app.birdweather.com/graphql";
+const Q=`query($id:ID!){station(id:$id){name latestDetectionAt
+ detections(first:40){nodes{id timestamp confidence species{id commonName scientificName imageUrl thumbnailUrl wikipediaSummary} soundscape{url startTime endTime}}}
+ today:topSpecies(limit:100,period:{count:1,unit:"day"}){count species{id commonName scientificName imageUrl thumbnailUrl}}
+ life:topSpecies(limit:300){count species{id commonName scientificName imageUrl thumbnailUrl}}
+ counts{detections species}}}`;
+const $=id=>document.getElementById(id), player=$("player");
+let lastId=null, stopAt=null, playingEl=null, latestBySpecies={};
+
+function ago(ts){const s=(Date.now()-new Date(ts))/1000; if(s<60)return"just now"; if(s<3600)return Math.round(s/60)+" min ago"; if(s<86400)return Math.round(s/3600)+" hr ago"; return Math.round(s/86400)+" d ago";}
+function clock(ts){return new Date(ts).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});}
+function esc(s){return (s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+
+function play(det, el, btn){
+  if(!det||!det.soundscape||!det.soundscape.url)return;
+  if(playingEl===el && !player.paused){player.pause();return;}
+  clearPlaying(); playingEl=el; el&&el.classList.add("playing");
+  if(btn){btn.textContent="■ Stop";}
+  const s=det.soundscape; stopAt=s.endTime&&s.endTime>s.startTime?s.endTime:null;
+  player.src=s.url; player.currentTime=0;
+  player.onloadedmetadata=()=>{try{player.currentTime=s.startTime||0}catch(e){}};
+  player.play().catch(()=>clearPlaying());
+}
+function clearPlaying(){document.querySelectorAll(".playing").forEach(e=>e.classList.remove("playing")); $("hPlay").textContent="▶ Hear it"; playingEl=null;}
+player.addEventListener("timeupdate",()=>{if(stopAt&&player.currentTime>=stopAt+0.4){player.pause();}});
+player.addEventListener("pause",clearPlaying); player.addEventListener("ended",clearPlaying);
+
+function card(t, isNew, sub){
+  const b=document.createElement("button"); b.className="bird fade";
+  b.innerHTML=`<div class="p" style="background-image:url('${esc(t.species.thumbnailUrl||t.species.imageUrl)}')"></div>
+   <span class="cnt">${t.count}×</span>${isNew?'<span class="new nb">NEW</span>':''}
+   <div class="t"><b>${esc(t.species.commonName)}</b><small>${esc(sub||t.species.scientificName)}</small></div>`;
+  b.onclick=()=>{const d=latestBySpecies[t.species.id]; if(d)play(d,b); else window.open("https://app.birdweather.com/species/"+t.species.id,"_blank");};
+  return b;
+}
+
+async function load(){
+  let st;
+  try{
+    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:Q,variables:{id:STATION}})});
+    st=(await r.json()).data.station;
+  }catch(e){$("liveText").textContent="Offline, retrying…";$("live").classList.remove("on");return;}
+  const dets=st.detections.nodes, today=st.today||[], life=st.life||[];
+  latestBySpecies={}; dets.forEach(d=>{if(!latestBySpecies[d.species.id])latestBySpecies[d.species.id]=d;});
+
+  const fresh=st.latestDetectionAt&&(Date.now()-new Date(st.latestDetectionAt))<45*60*1000;
+  $("live").classList.toggle("on",!!fresh);
+  $("liveText").textContent=st.latestDetectionAt?("Last bird "+ago(st.latestDetectionAt)):"Listening…";
+  $("sToday").textContent=today.reduce((a,t)=>a+t.count,0);
+  $("sSpecies").textContent=today.length;
+  $("sLife").textContent=life.length;
+
+  const lifeCount={}; life.forEach(t=>lifeCount[t.species.id]=t.count);
+  const isNew=t=>lifeCount[t.species.id]!==undefined && lifeCount[t.species.id]<=t.count;
+
+  const d0=dets[0];
+  if(d0){
+    $("first").hidden=true; const h=$("hero"); h.hidden=false;
+    if(d0.id!==lastId){
+      h.classList.remove("fade"); void h.offsetWidth; h.classList.add("fade");
+      $("hPic").style.backgroundImage=`url('${d0.species.imageUrl||d0.species.thumbnailUrl}')`;
+      $("hName").innerHTML=esc(d0.species.commonName)+(today.find(t=>t.species.id===d0.species.id&&isNew(t))?'<span class="new">NEW</span>':'');
+      $("hSci").textContent=d0.species.scientificName;
+      const w=d0.species.wikipediaSummary||""; $("hBlurb").textContent=w.length>420?w.slice(0,w.lastIndexOf(" ",420))+"…":w;
+      $("hPlay").onclick=()=>play(d0,$("hero"),$("hPlay"));
+      lastId=d0.id;
+    }
+    $("hWhen").textContent="Latest visitor · "+ago(d0.timestamp);
+    $("hMeta").textContent=clock(d0.timestamp)+" · "+Math.round(d0.confidence*100)+"% sure";
+  }
+
+  const tg=$("today"); tg.innerHTML="";
+  if(!today.length) tg.innerHTML='<div class="empty" style="grid-column:1/-1">No birds yet today. Dawn is the busy hour.</div>';
+  today.forEach(t=>{const d=latestBySpecies[t.species.id]; tg.appendChild(card(t,isNew(t),d?("last at "+clock(d.timestamp)):null));});
+
+  const fd=$("feed"); fd.innerHTML="";
+  if(!dets.length) fd.innerHTML='<div class="empty">Nothing yet.</div>';
+  dets.slice(0,15).forEach(d=>{
+    const b=document.createElement("button"); b.className="item";
+    b.innerHTML=`<img loading="lazy" src="${esc(d.species.thumbnailUrl||d.species.imageUrl)}" alt=""><div class="n"><b>${esc(d.species.commonName)}</b><small>${clock(d.timestamp)} · ${ago(d.timestamp)} · ${Math.round(d.confidence*100)}% sure</small></div><span class="go">▶</span>`;
+    b.onclick=()=>play(d,b); fd.appendChild(b);
+  });
+
+  const lg=$("life"); lg.innerHTML="";
+  $("lifeSub").textContent=life.length?`${life.length} species heard here so far. How many can the Haus collect?`:"Every species ever heard here.";
+  life.forEach(t=>lg.appendChild(card(t,false,t.species.scientificName)));
+}
+load(); setInterval(()=>{if(!document.hidden)load();},30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)load();});
+</script>
+</body>
+</html>
