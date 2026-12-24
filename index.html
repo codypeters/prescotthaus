@@ -280,17 +280,29 @@ footer a{color:inherit}
 </div>
 <div id="tip" role="status"></div>
 
-<footer>Heard by a thumb-sized microphone at the Haus and named by BirdNET. Data from <a href="https://app.birdweather.com/stations/33206">BirdWeather station 33206</a>. Photos from BirdWeather and Wikimedia Commons contributors.</footer>
+<footer>Heard by a thumb-sized microphone at the Haus and named by BirdNET. A bird that is rare for this area is only listed once the microphone is at least 90% sure of it. Data from <a href="https://app.birdweather.com/stations/33206">BirdWeather station 33206</a>. Photos from BirdWeather and Wikimedia Commons contributors.</footer>
 </div>
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-24.9";
+const VERSION="2026-12-24.10";
 const STATION="33206", API="https://app.birdweather.com/graphql";
+/* Unsure birds. A species that is rare for this area (under 5% likely here, by BirdWeather's range data) only counts once
+   the microphone has been at least 90% sure of it. Until then it stays off every list, the feed, and the wallpaper. */
+const RARE=0.05, SURE=0.9, DOUBT=`doubt:detections(first:250,probabilityLt:${RARE},confidenceLt:${SURE}){nodes{id timestamp species{id commonName}}}`;
+let UNSURE={ids:new Set(),names:new Set(),dets:new Set(),day:{}};
+function setUnsure(doubt,life){
+  const n={},nm={}; doubt.forEach(x=>{n[x.species.id]=(n[x.species.id]||0)+1; nm[x.species.id]=x.species.commonName;});
+  const total=Object.fromEntries(life.map(t=>[t.species.id,t.count]));
+  const ids=new Set(Object.keys(n).filter(id=>n[id]>=(total[id]||0))), day={};
+  doubt.filter(x=>ids.has(x.species.id)).forEach(x=>{const k=x.timestamp.slice(0,10), e=day[k]??={dets:0,species:new Set()}; e.dets++; e.species.add(x.species.id);});
+  UNSURE={ids,names:new Set([...ids].map(id=>nm[id])),dets:new Set(doubt.map(x=>x.id)),day};
+}
+let unsureDone; const unsureReady=new Promise(r=>unsureDone=r);
 const Q=`query($id:ID!){station(id:$id){latestDetectionAt
  detections(first:40){nodes{id timestamp confidence species{id commonName scientificName imageUrl thumbnailUrl wikipediaSummary ebirdUrl wikipediaUrl} soundscape{url startTime endTime}}}
  today:topSpecies(limit:100,period:{count:1,unit:"day"}){count species{id commonName scientificName imageUrl thumbnailUrl ebirdUrl wikipediaUrl}}
- life:topSpecies(limit:300){count species{id commonName scientificName imageUrl thumbnailUrl ebirdUrl wikipediaUrl}}}}`;
+ life:topSpecies(limit:300){count species{id commonName scientificName imageUrl thumbnailUrl ebirdUrl wikipediaUrl}} ${DOUBT}}}`;
 const $=id=>document.getElementById(id), player=$("player");
 let lastId=null, stopAt=null, playingEl=null, latest={};
 
@@ -374,8 +386,10 @@ async function load(){
   try{
     const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:Q,variables:{id:STATION}})});
     st=(await r.json()).data.station;
-  }catch(e){$("status").classList.remove("on"); $("statusText").textContent="Can't reach the station. Trying again."; return;}
-  const dets=st.detections.nodes, today=st.today||[], life=st.life||[];
+  }catch(e){unsureDone(); $("status").classList.remove("on"); $("statusText").textContent="Can't reach the station. Trying again."; return;}
+  setUnsure((st.doubt||{nodes:[]}).nodes,st.life||[]); unsureDone();
+  const keep=t=>!UNSURE.ids.has(t.species.id);
+  const dets=st.detections.nodes.filter(d=>keep(d)&&!UNSURE.dets.has(d.id)), today=(st.today||[]).filter(keep), life=(st.life||[]).filter(keep);
   latest={}; dets.forEach(d=>{latest[d.species.id]??=d});
   const lifeCount=Object.fromEntries(life.map(t=>[t.species.id,t.count]));
   const firstToday=t=>lifeCount[t.species.id]!==undefined && lifeCount[t.species.id]<=t.count;
@@ -518,7 +532,7 @@ const rangeWords=()=>({today:"today",7:"in the last 7 days",30:"in the last 30 d
 async function showDay(){
   const D=phx(dayOff), mine=++seq; $("dayLabel").textContent=dayOff===0?"Today":niceDay(D); $("dayNext").disabled=dayOff>=0;
   const st=await gql(`t:timeOfDayDetectionCounts(period:{from:"${D}",to:"${D}"}){count species{commonName} bins{key count}} c:counts(period:{from:"${D}",to:"${D}"}){detections species}`);
-  if(mine!==seq)return;
+  if(mine!==seq)return; await unsureReady; dropUnsure(st);
   const rows=byHour(st.t), sun=sunHours(D), early=[...rows].sort((a,b)=>a.first-b.first)[0];
   const perHour=Array(24).fill(0); rows.forEach(r=>r.hours.forEach((c,h)=>perHour[h]+=c)); const busy=perHour.indexOf(Math.max(...perHour));
   $("dayFacts").innerHTML=rows.length?`<li><span>Songs</span><b>${st.c.detections}</b></li><li><span>Different birds</span><b>${st.c.species}</b></li>
@@ -529,7 +543,8 @@ async function showSummary(){
   const mine=++seq, p=period(), days=[...Array(14)].map((_,i)=>phx(i-13));
   const st=await gql(`top:topSpecies${arg("limit:40",p)}{count species{id commonName thumbnailUrl imageUrl ebirdUrl wikipediaUrl}} c:counts${arg(p)}{detections species} t:timeOfDayDetectionCounts${arg(p)}{count species{commonName} bins{key count}} `+
     days.map((d,i)=>`d${i}:counts(period:{from:"${d}",to:"${d}"}){detections species}`).join(" "));
-  if(mine!==seq)return;
+  if(mine!==seq)return; await unsureReady; dropUnsure(st);
+  days.forEach((d,i)=>{const u=UNSURE.day[d]; if(u) st["d"+i]={detections:st["d"+i].detections-u.dets,species:st["d"+i].species-u.species.size};});
   const rows=byHour(st.t), perHour=Array(24).fill(0); rows.forEach(r=>r.hours.forEach((c,h)=>perHour[h]+=c));
   const busy=perHour.indexOf(Math.max(...perHour)), top=st.top[0], early=[...rows].sort((a,b)=>a.first-b.first)[0];
   $("sumFacts").innerHTML=st.c.detections?`<li><span>Songs ${rangeWords()}</span><b>${st.c.detections}</b></li><li><span>Different birds</span><b>${st.c.species}</b></li>
@@ -545,13 +560,20 @@ async function showSummary(){
 async function showPatterns(){
   const mine=++seq, p=period();
   const st=await gql(`t:timeOfDayDetectionCounts${arg(p)}{count species{commonName} bins{key count}}`);
-  if(mine!==seq)return;
+  if(mine!==seq)return; await unsureReady; dropUnsure(st);
   const rows=byHour(st.t), sun=sunHours(phx(0)), perHour=Array(24).fill(0); rows.forEach(r=>r.hours.forEach((c,h)=>perHour[h]+=c));
   const total=perHour.reduce((a,b)=>a+b,0);
   columns($("patHours"),perHour.map((v,h)=>({v,dim:h<Math.floor(sun.rise)||h>Math.floor(sun.set),tick:h%3===0?hourShort(h):"",tip:`${hourName(h)} · ${plural(v,"song")}`})),{label:"Songs by hour of the day"});
   const morning=perHour.slice(0,10).reduce((a,b)=>a+b,0);
   $("patNote").textContent=total?`${Math.round(100*morning/total)}% of the songs ${rangeWords()} came before 10 am. Paler bars are hours of darkness.`:"No songs in this stretch yet.";
   grid($("patGrid"),rows,sun);
+}
+/* Take unsure birds out of a tab's data, and out of its totals. */
+function dropUnsure(st){
+  if(st.t){const gone=st.t.filter(x=>UNSURE.names.has(x.species.commonName)); st.t=st.t.filter(x=>!UNSURE.names.has(x.species.commonName));
+    if(st.c) st.c={detections:st.c.detections-gone.reduce((a,x)=>a+x.count,0),species:st.c.species-gone.length};}
+  if(st.top) st.top=st.top.filter(x=>!UNSURE.ids.has(x.species.id));
+  return st;
 }
 const SHOW={day:showDay,summary:showSummary,patterns:showPatterns};
 function current(){const v=location.hash.slice(1);return SHOW[v]?v:"now"}
