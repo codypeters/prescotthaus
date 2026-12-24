@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PrescottHaus birds</title>
-<meta name="description" content="A live field sheet of the birds singing at the Haus, with their recordings and a growing life list.">
+<meta name="description" content="A live field sheet of the birds singing at the Haus, with their recordings and a growing yard list.">
 <meta name="theme-color" content="#e8eef1" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e1920" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -24,7 +24,7 @@
   --muted:#586a74;
   --rule:#c6d1d7;
   --jay:#2467ad;        /* scrub-jay blue, the first bird heard here */
-  --lifer:#f0ae17;      /* goldfinch yellow, reserved for first-ever species */
+  --lifer:#f0ae17;      /* goldfinch yellow, reserved for species new to the Haus list */
   --on-jay:#ffffff;
   --display:"Bricolage Grotesque","Arial Narrow",system-ui,sans-serif;
   --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -132,7 +132,7 @@ footer a{color:inherit}
   <h1>Prescott<em>Haus</em></h1>
   <div class="status" id="status"><i></i><span id="statusText">Listening</span></div>
 </header>
-<p class="tally-line"><span><b id="sToday">0</b> songs today</span><span><b id="sSpecies">0</b> species today</span><span><b id="sLife">0</b> on the life list</span></p>
+<p class="tally-line"><span><b id="sToday">0</b> songs today</span><span><b id="sSpecies">0</b> species today</span><span><b id="sLife">0</b> on the Haus list</span></p>
 
 <section class="latest" id="latest" hidden>
   <div class="photo" id="hPic" role="img" aria-label=""></div>
@@ -163,8 +163,8 @@ footer a{color:inherit}
 </section>
 
 <section class="sec">
-  <h3>Life list</h3>
-  <p class="note" id="lifeNote">Every species ever heard at the Haus.</p>
+  <h3>The Haus list</h3>
+  <p class="note" id="lifeNote">Every species the microphone has ever heard here. Your own life list is the ones you catch yourself.</p>
   <div class="album" id="life"></div>
 </section>
 
@@ -219,7 +219,7 @@ async function load(){
   latest={}; dets.forEach(d=>{latest[d.species.id]??=d});
   const lifeCount=Object.fromEntries(life.map(t=>[t.species.id,t.count]));
   const firstToday=t=>lifeCount[t.species.id]!==undefined && lifeCount[t.species.id]<=t.count;
-  /* A lifer only means something once the Haus has history: at least one species heard before today. */
+  /* "New here" only means something once the Haus has history: at least one species heard before today. */
   const todayIds=new Set(today.filter(firstToday).map(t=>t.species.id));
   const hasHistory=life.some(t=>!todayIds.has(t.species.id));
   const isLifer=t=>hasHistory && firstToday(t);
@@ -240,7 +240,7 @@ async function load(){
       $("hPic").style.backgroundImage=`url("${d.species.imageUrl||d.species.thumbnailUrl}")`;
       $("hPic").setAttribute("aria-label",d.species.commonName);
       const lifer=today.some(t=>t.species.id===d.species.id&&isLifer(t));
-      $("hKick").innerHTML=lifer?'Latest visitor <span class="stamp">LIFER</span>':"Latest visitor";
+      $("hKick").innerHTML=lifer?'Latest visitor <span class="stamp">NEW HERE</span>':"Latest visitor";
       $("hName").textContent=d.species.commonName;
       $("hSci").textContent=d.species.scientificName;
       const w=d.species.wikipediaSummary||""; $("hAbout").textContent=w.length>300?w.slice(0,w.lastIndexOf(". ",300)+1||300):w;
@@ -256,7 +256,7 @@ async function load(){
     const last=latest[t.species.id], li=document.createElement("li"), b=document.createElement("button");
     b.className="entry"; b.type="button";
     b.innerHTML=`<img loading="lazy" src="${esc(t.species.thumbnailUrl||t.species.imageUrl)}" alt="">
-      <span><span class="nm">${esc(t.species.commonName)} ${isLifer(t)?'<span class="stamp">LIFER</span>':''}</span>
+      <span><span class="nm">${esc(t.species.commonName)} ${isLifer(t)?'<span class="stamp">NEW HERE</span>':''}</span>
       <span class="sub" style="display:block">${last?"last at "+clock(last.timestamp):esc(t.species.scientificName)}</span></span>
       <span class="right">${marks(t.count)}<span class="cnt">${t.count} ${t.count===1?"song":"songs"}</span></span>`;
     b.onclick=()=>last?play(last,b):window.open("https://app.birdweather.com/species/"+t.species.id);
@@ -271,7 +271,7 @@ async function load(){
   });
 
   const lg=$("life"); lg.innerHTML="";
-  $("lifeNote").textContent=life.length?`${life.length} species so far. Tap one to hear it.`:"Every species ever heard at the Haus.";
+  $("lifeNote").textContent=life.length?`${life.length} species heard here so far. Your own life list is the ones you catch yourself.`:"Every species the microphone has ever heard here.";
   life.forEach(t=>{
     const b=document.createElement("button"); b.className="plate"; b.type="button";
     b.style.backgroundImage=`url("${t.species.thumbnailUrl||t.species.imageUrl}")`;
