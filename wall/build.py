@@ -43,7 +43,7 @@ try:
         shot=os.path.join(tempfile.mkdtemp(prefix="hauswall-"),"wallpaper.jpg"); chrome(f"--screenshot={shot}")
         data=open(shot,"rb").read() if os.path.exists(shot) else b""
         if jpeg_size(data)==(W,H): image=data
-        shot2=os.path.join(tempfile.mkdtemp(prefix="hauswall-"),"test.jpg"); chrome(f"--screenshot={shot2}",query="&plain=1")   # neutral test image
+        shot2=os.path.join(tempfile.mkdtemp(prefix="hauswall-"),"test.jpg"); chrome(f"--screenshot={shot2}",query=f"&plain={int(time.time())}")   # neutral test image
         data2=open(shot2,"rb").read() if os.path.exists(shot2) else b""
         if jpeg_size(data2)==(W,H): plain=data2
         else: print("render came out wrong:",jpeg_size(data))

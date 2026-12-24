@@ -9,6 +9,11 @@ on:
   schedule:
     - cron: "*/10 * * * *"
   workflow_dispatch:
+    inputs:
+      force:
+        description: Redraw and publish now, even if the latest bird has not changed
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -33,6 +38,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           RUN_ID: ${{ github.run_id }}
+          FORCE: ${{ inputs.force }}
         run: python3 wall/watch.py
       - if: steps.build.outputs.deploy == 'yes'
         uses: actions/configure-pages@v6

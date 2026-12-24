@@ -42,7 +42,7 @@ def older_watcher():
         return any(x["event"]!="push" and int(x["databaseId"])<int(RUN_ID) for x in json.loads(r.stdout or "[]"))
     except Exception: return False
 
-if EVENT=="push":                                  # the site itself changed: publish once, leave the watching to the chain
+if EVENT=="push" or os.environ.get("FORCE")=="true":                                  # the site itself changed: publish once, leave the watching to the chain
     ok=build("push"); out(deploy="yes" if ok else "no",chain="no"); sys.exit(0 if ok else 1)
 if EVENT=="schedule" and older_watcher():          # the chain is alive; this timer run has nothing to do
     print("a watcher is already running"); out(deploy="no",chain="no"); sys.exit(0)
