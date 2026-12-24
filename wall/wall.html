@@ -39,6 +39,11 @@ body.night.owl .asleep{display:none}
 .thumbs span.more{display:flex;align-items:center;justify-content:center;font:600 3.1vw/1 "Spline Sans Mono",monospace;color:var(--paper);background:#22343e}
 .brand{position:absolute;left:0;right:0;bottom:4.6vh;text-align:center;font:800 4.4vw/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.02em;color:rgba(238,243,245,.78)}
 .brand b{color:var(--jay);font-weight:800}
+/* ?plain=1: a neutral test wallpaper with no birds or names on it. It changes colour with every new detection,
+   and carries only the time of that detection, so the phone shortcut can be tested without giving anything away. */
+body.plain main,body.plain .brand,body.plain #bg,body.plain #scrim,body.plain #err{display:none!important}
+#plain{display:none;position:absolute;left:0;right:0;bottom:4.6vh;text-align:center;font:500 3.1vw/1 "Spline Sans Mono",monospace;letter-spacing:.12em;color:rgba(255,255,255,.5)}
+body.plain #plain{display:block}
 #err{position:absolute;inset:auto 7vw 14vh;font:500 3.6vw/1.3 "Spline Sans Mono",monospace;color:var(--lifer);display:none}
 </style></head>
 <body>
@@ -53,6 +58,7 @@ body.night.owl .asleep{display:none}
   <div class="today"><div class="n"><b id="count">–</b><span id="countLabel">species today</span></div><div class="thumbs" id="thumbs"></div></div>
 </main>
 <div class="brand">Prescott<b>Haus</b></div>
+<div id="plain"></div>
 <div id="err">Can't reach the station right now.</div>
 <script>
 const STATION="33206", API="https://app.birdweather.com/graphql", P=new URLSearchParams(location.search), DEMO=P.get("demo")||"";
@@ -134,6 +140,12 @@ async function tick(){
     $("photo").style.backgroundImage=src?`url("${src}")`:"none"; $("bg").style.backgroundImage=src?`url("${src}")`:"none";
   }
   if(document.fonts&&document.fonts.ready) await document.fonts.ready;
+  if(P.has("plain")){
+    const h=[...String(d.id)].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7);
+    document.body.classList.add("plain");
+    document.body.style.background=`linear-gradient(165deg,hsl(${h} 42% 30%) 0%,hsl(${(h+35)%360} 48% 17%) 55%,hsl(${(h+70)%360} 50% 9%) 100%)`;
+    $("plain").textContent=fmt({hour:"numeric",minute:"2-digit"});
+  }
   /* what a published image depends on: the build re-renders only when this changes */
   document.body.dataset.state=[d.id,night?"night":"day",new Intl.DateTimeFormat("en-CA",{timeZone:"America/Phoenix"}).format(new Date())].join("|");
   document.body.dataset.ready="yes";
