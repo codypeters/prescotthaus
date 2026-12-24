@@ -15,10 +15,10 @@ def finish(deploy):
 def live(path):
     try: return urllib.request.urlopen(f"{LIVE}/{path}?t={int(time.time())}",timeout=20).read()
     except Exception: return None
-def chrome(*args):
+def chrome(*args,query=""):
     tmp=tempfile.mkdtemp(prefix="hauswall-")
     return subprocess.run([CHROME,"--headless=new","--no-sandbox","--disable-gpu","--hide-scrollbars","--force-device-scale-factor=1",
-        f"--window-size={W},{H}",f"--user-data-dir={tmp}","--virtual-time-budget=20000",*args,f"http://127.0.0.1:{PORT}/wall/wall.html?once=1"],
+        f"--window-size={W},{H}",f"--user-data-dir={tmp}","--virtual-time-budget=20000",*args,f"http://127.0.0.1:{PORT}/wall/wall.html?once=1{query}"],
         capture_output=True,text=True,timeout=120).stdout
 def jpeg_size(b):
     i=2
@@ -37,12 +37,15 @@ try:
     design=hashlib.sha1(open(os.path.join(ROOT,"wall","wall.html"),"rb").read()).hexdigest()[:8]
     state=f"{page}|{design}"; old=(live("wall/state.txt") or b"").decode().strip()
     print("page ready:",ready or "no","| state:",state,"| published:",old or "none")
-    image=None
+    image=None; plain=None
     if ready=="yes" and page:
         if EVENT=="schedule" and state==old: finish("no")           # nothing new to show
         shot=os.path.join(tempfile.mkdtemp(prefix="hauswall-"),"wallpaper.jpg"); chrome(f"--screenshot={shot}")
         data=open(shot,"rb").read() if os.path.exists(shot) else b""
         if jpeg_size(data)==(W,H): image=data
+        shot2=os.path.join(tempfile.mkdtemp(prefix="hauswall-"),"test.jpg"); chrome(f"--screenshot={shot2}",query="&plain=1")   # neutral test image
+        data2=open(shot2,"rb").read() if os.path.exists(shot2) else b""
+        if jpeg_size(data2)==(W,H): plain=data2
         else: print("render came out wrong:",jpeg_size(data))
     if image is None:                                                # station unreachable or render failed: never publish a broken image
         if EVENT=="schedule": finish("no")
@@ -51,6 +54,8 @@ try:
     shutil.rmtree(OUT,ignore_errors=True)
     shutil.copytree(ROOT,OUT,ignore=shutil.ignore_patterns(".git",".github","_site","*.py","__pycache__",".DS_Store"))
     for rel in ("wallpaper.jpg",os.path.join("wall","wallpaper.jpg")): open(os.path.join(OUT,rel),"wb").write(image)
+    plain=plain or live("test-wallpaper.jpg")
+    if plain: open(os.path.join(OUT,"test-wallpaper.jpg"),"wb").write(plain)
     open(os.path.join(OUT,"wall","state.txt"),"w").write(state+"\n")
     print("built",OUT,"wallpaper bytes:",len(image)); finish("yes")
 finally:
