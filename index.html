@@ -224,6 +224,21 @@ button.nm[aria-expanded="true"],.rowbtn[aria-expanded="true"]{color:var(--jay)}
 
 footer{color:var(--muted);font:400 12px/1.6 var(--mono);margin-top:54px;padding-top:14px;border-top:1px solid var(--rule)}
 footer a{color:inherit}
+/* spectrogram: time runs left to right, pitch bottom to top (0 to 10 kHz), darker is louder */
+.spec{position:relative;height:120px;margin:16px 0 0;overflow:hidden;cursor:pointer;border-block:1px solid var(--rule);
+  background:repeating-linear-gradient(to top,transparent 0 calc(20% - 1px),color-mix(in srgb,var(--rule) 75%,transparent) calc(20% - 1px) 20%),color-mix(in srgb,var(--rule) 30%,transparent)}
+.spec canvas{display:block;width:100%;height:100%}
+@media (prefers-color-scheme: dark){.spec canvas{filter:invert(1)}}
+.spec .head{position:absolute;top:0;bottom:0;left:0;width:2px;margin-left:-1px;background:var(--jay);opacity:0}
+.spec.live .head{opacity:1}
+.spec .hz b{position:absolute;left:5px;transform:translateY(-50%);font:400 9.5px/1 var(--mono);color:var(--muted)}
+.spec .cap{position:absolute;right:0;top:0;font:400 10.5px/1 var(--mono);color:var(--muted);background:var(--paper);padding:5px 7px}
+.takes .spec{margin:0 0 12px}
+/* a bird's own page */
+.backrow{margin:0 0 16px}
+.pill.tiny{min-height:32px;padding:6px 11px;margin-left:8px;vertical-align:middle}
+#bSongsBtn{margin:0 0 4px}
+#bLinks a{white-space:nowrap}
 /* motion: each one marks something happening (a song playing, a song arriving, a chart being drawn) */
 @property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
 .disc{position:relative}
@@ -267,7 +282,7 @@ footer a{color:inherit}
 
 <div class="view" id="v-now">
 <section class="latest" id="latest" hidden>
-  <a class="photo" id="hPic" href="#" target="_blank" rel="noopener" aria-label=""></a>
+  <a class="photo" id="hPic" href="#" aria-label=""></a>
   <div class="words">
     <p class="kicker" id="hKick">Latest visitor</p>
     <h2 id="hName"></h2>
@@ -277,6 +292,7 @@ footer a{color:inherit}
       <span class="disc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg><span class="bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span></span>
       <span class="hear-label"><b id="hPlayText">Hear the recording</b><small>three seconds, straight from the yard</small></span>
     </button>
+    <div class="spec" id="hSpec" hidden></div>
     <p class="about" id="hAbout"></p>
     <p class="more"><a id="hMore" href="#" target="_blank" rel="noopener">Learn about this bird</a></p>
   </div>
@@ -285,7 +301,7 @@ footer a{color:inherit}
 
 <section class="sec">
   <h3>Today's sheet</h3>
-  <p class="note" id="todayNote">One mark for every song. Tap a photo to learn about the bird, or its name to hear every song it sang today.</p>
+  <p class="note" id="todayNote">One mark for every song. Tap a photo for the bird’s own page, or its name to hear every song it sang today.</p>
   <ul class="ledger" id="today"></ul>
 </section>
 
@@ -300,6 +316,30 @@ footer a{color:inherit}
   <p class="note" id="lifeNote">Every species the microphone has ever heard here. Your own life list is the ones you catch yourself.</p>
   <div class="album" id="life"></div>
 </section>
+</div>
+
+<div class="view" id="v-bird" hidden>
+  <p class="backrow"><button class="pill" id="bBack" type="button">Back</button></p>
+  <section class="latest">
+    <div class="photo" id="bPic" role="img" aria-label=""></div>
+    <div class="words">
+      <p class="kicker" id="bKick">On the Haus list</p>
+      <h2 id="bName"></h2>
+      <p class="sci" id="bSci"></p>
+      <p class="when" id="bWhen"></p>
+      <button class="hear" id="bPlay" type="button" hidden>
+        <span class="disc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg><span class="bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span></span>
+        <span class="hear-label"><b>Hear its clearest song</b><small id="bPlaySub"></small></span>
+      </button>
+      <div class="spec" id="bSpec" hidden></div>
+    </div>
+  </section>
+  <ul class="facts" id="bFacts"></ul>
+  <div class="chart"><h4>When it sings</h4><div id="bHours"></div><p class="caption" id="bHoursNote"></p></div>
+  <div class="chart"><h4>Songs each day, last two weeks</h4><div id="bDays"></div></div>
+  <div class="chart" id="bSongs" data-takes-root hidden><h4>Every song</h4><div id="bSongsBtn"></div><div class="takes-slot"></div></div>
+  <p class="about" id="bAbout"></p>
+  <p class="more" id="bLinks"></p>
 </div>
 
 <div class="view" id="v-day" hidden>
@@ -338,7 +378,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-24.14";
+const VERSION="2026-12-24.15";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -354,9 +394,11 @@ function setUnsure(st,life){
   UNSURE={ids,names:new Set([...ids].map(id=>nm[id]))};
 }
 let unsureDone; const unsureReady=new Promise(r=>unsureDone=r);
-const Q=`query($id:ID!){station(id:$id){latestDetectionAt
+/* A day at the Haus is a Phoenix day (no daylight saving there). A bare date would be read as a UTC day, which ends at 5 pm. */
+const span=(a,b=a)=>`period:{from:"${a}T00:00:00-07:00",to:"${b}T23:59:59-07:00"}`;
+const Q=()=>`query($id:ID!){station(id:$id){latestDetectionAt
  detections(first:40){nodes{id timestamp confidence species{id commonName scientificName imageUrl thumbnailUrl wikipediaSummary ebirdUrl wikipediaUrl} soundscape{url startTime endTime}}}
- today:topSpecies(limit:100,period:{count:1,unit:"day"}){count species{id commonName scientificName imageUrl thumbnailUrl ebirdUrl wikipediaUrl}}
+ today:topSpecies(limit:100,${span(phx(0))}){count species{id commonName scientificName imageUrl thumbnailUrl ebirdUrl wikipediaUrl}}
  life:topSpecies(limit:300){count species{id commonName scientificName imageUrl thumbnailUrl ebirdUrl wikipediaUrl}} ${DOUBT}}}`;
 const $=id=>document.getElementById(id), player=$("player");
 let lastId=null, stopAt=null, playingEl=null, playingId=null, latest={};
@@ -438,13 +480,92 @@ function play(det, el){
   if(el.id==="hPlay") $("hPlayText").textContent="Playing";
   const s=det.soundscape; stopAt=s.endTime>s.startTime?s.endTime:null;
   el.style.setProperty("--dur",(stopAt?stopAt-s.startTime+.4:3.4).toFixed(1)+"s");
+  const sp=el.classList.contains("spec")?el:el._spec||(takes&&(takes.el.contains(el)||el===takes.playEl)?takes.spec:null);
+  if(sp){ if(sp!==el) showSpec(sp,det,specCap(det,takes&&sp===takes.spec&&takes.multi)); liveSpec=sp; }
   player.src=s.url;
   player.onloadedmetadata=()=>{try{player.currentTime=s.startTime||0}catch(e){}};
   player.play().catch(stopAll);
 }
-function stopAll(){document.querySelectorAll(".playing,.sounding").forEach(e=>e.classList.remove("playing","sounding")); $("hPlayText").textContent="Hear the recording"; playingEl=null; playingId=null;}
+function stopAll(){document.querySelectorAll(".playing,.sounding,.live").forEach(e=>e.classList.remove("playing","sounding","live")); liveSpec=null; $("hPlayText").textContent="Hear the recording"; playingEl=null; playingId=null;}
 player.addEventListener("timeupdate",()=>{if(stopAt&&player.currentTime>=stopAt+.4)player.pause()});
-player.addEventListener("playing",()=>{if(playingEl)playingEl.classList.add("sounding")});
+player.addEventListener("playing",()=>{
+  if(!playingEl) return;
+  const end=Math.min(isFinite(player.duration)?player.duration:1e9,stopAt?stopAt+.4:1e9);
+  if(end<1e9) playingEl.style.setProperty("--dur",Math.max(.2,end-player.currentTime).toFixed(2)+"s");
+  playingEl.classList.add("sounding");
+  if(liveSpec){liveSpec.classList.add("live"); headLoop();}
+});
+
+/* ---------- spectrograms: a picture of each recording, worked out on the phone from the same audio it plays ---------- */
+const SPECW=560, SPECN=1024, SPECS={}, specKeys=[]; let liveSpec=null;
+function fft(re,im){
+  const n=re.length;
+  for(let i=1,j=0;i<n;i++){let bit=n>>1; for(;j&bit;bit>>=1) j^=bit; j^=bit; if(i<j){let t=re[i];re[i]=re[j];re[j]=t; t=im[i];im[i]=im[j];im[j]=t;}}
+  for(let len=2;len<=n;len<<=1){
+    const ang=-2*Math.PI/len, wr=Math.cos(ang), wi=Math.sin(ang);
+    for(let i=0;i<n;i+=len){let cr=1,ci=0;
+      for(let k=0;k<len/2;k++){const a=i+k,b=a+len/2, xr=re[b]*cr-im[b]*ci, xi=re[b]*ci+im[b]*cr;
+        re[b]=re[a]-xr; im[b]=im[a]-xi; re[a]+=xr; im[a]+=xi; const t=cr*wr-ci*wi; ci=cr*wi+ci*wr; cr=t;}}
+  }
+}
+function specData(det){
+  if(SPECS[det.id]) return SPECS[det.id];
+  specKeys.push(det.id); if(specKeys.length>40) delete SPECS[specKeys.shift()];
+  return SPECS[det.id]=(async()=>{
+    const s=det.soundscape, raw=await (await fetch(s.url)).arrayBuffer();
+    const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext, ctx=new AC(1,2,48000);
+    const audio=await new Promise((ok,no)=>{const p=ctx.decodeAudioData(raw,ok,no); if(p&&p.catch) p.catch(no);});
+    const sr=audio.sampleRate, all=audio.getChannelData(0);
+    const from=Math.max(0,Math.floor((s.startTime||0)*sr)), to=Math.min(all.length,s.endTime>s.startTime?Math.ceil((s.endTime+.4)*sr):all.length), x=all.subarray(from,to);
+    const bins=Math.min(SPECN/2,Math.round(10000/(sr/SPECN))), hop=Math.max(1,(x.length-SPECN)/(SPECW-1));
+    const win=new Float32Array(SPECN).map((_,i)=>.5-.5*Math.cos(2*Math.PI*i/(SPECN-1))), db=new Float32Array(SPECW*bins), re=new Float32Array(SPECN), im=new Float32Array(SPECN);
+    for(let c=0;c<SPECW;c++){
+      const o=Math.floor(c*hop);
+      for(let i=0;i<SPECN;i++){re[i]=(x[o+i]||0)*win[i]; im[i]=0;}
+      fft(re,im);
+      for(let b=0;b<bins;b++) db[c*bins+b]=10*Math.log10(re[b]*re[b]+im[b]*im[b]+1e-12);
+    }
+    /* take each pitch's steady background (wind, hum) back out, so the calls stand clear */
+    const row=new Float32Array(SPECW); let top=0;
+    for(let b=0;b<bins;b++){
+      for(let c=0;c<SPECW;c++) row[c]=db[c*bins+b];
+      const med=Float32Array.from(row).sort()[SPECW>>1];
+      for(let c=0;c<SPECW;c++){const v=db[c*bins+b]-med; db[c*bins+b]=v; if(v>top) top=v;}
+    }
+    /* a light blur calms single-pixel speckle; then anything 8 dB over the background shows, and 34 dB over is full ink */
+    const floor=8, range=Math.min(34,Math.max(20,top-floor)), a=new Uint8ClampedArray(SPECW*bins), at=(c,k)=>db[Math.min(SPECW-1,Math.max(0,c))*bins+Math.min(bins-1,Math.max(0,k))];
+    for(let c=0;c<SPECW;c++) for(let k=0;k<bins;k++){
+      const v=(4*at(c,k)+2*(at(c-1,k)+at(c+1,k)+at(c,k-1)+at(c,k+1))+at(c-1,k-1)+at(c+1,k-1)+at(c-1,k+1)+at(c+1,k+1))/16;
+      a[c*bins+k]=255*Math.pow(Math.min(1,Math.max(0,(v-floor)/range)),.65);
+    }
+    return {a,bins,secs:x.length/sr};
+  })();
+}
+const specCap=(det,dated)=>(dated?shortDay(det.timestamp)+" · ":"")+clockS(det.timestamp)+(det.confidence?" · "+Math.round(det.confidence*100)+"%":"");
+async function showSpec(el,det,cap){
+  if(!el||!det||!det.soundscape||!det.soundscape.url) return;
+  if(!el.firstChild){
+    el.innerHTML=`<canvas width="${SPECW}" height="256"></canvas><i class="head"></i><span class="hz">${[8,6,4,2].map(k=>`<b style="top:${100-k*10}%">${k}${k===8?" kHz":""}</b>`).join("")}</span><span class="cap"></span>`;
+    el.setAttribute("role","button"); el.setAttribute("aria-label","Picture of the song. Tap to play it.");
+    el.addEventListener("click",()=>{const d=el._det; if(!d) return; const box=el.closest(".takes"), chip=box&&box.querySelector(`.take[data-id="${d.id}"]`); play(d,chip||el._owner||el);});
+  }
+  el.querySelector(".cap").textContent=cap||"";
+  if(el._det&&el._det.id===det.id){el._det=det; return;}
+  el._det=det;
+  try{
+    const d=await specData(det); if(!el._det||el._det.id!==det.id) return;
+    const cv=el.querySelector("canvas"); cv.height=d.bins; const g=cv.getContext("2d"), im=g.createImageData(SPECW,d.bins);
+    for(let c=0;c<SPECW;c++) for(let b=0;b<d.bins;b++) im.data[((d.bins-1-b)*SPECW+c)*4+3]=d.a[c*d.bins+b];
+    g.putImageData(im,0,0); el._secs=d.secs; el.querySelector(".head").style.left="0%"; el.hidden=false;
+  }catch(e){ if(el._det&&el._det.id===det.id){el._det=null; el.hidden=true;} }
+}
+/* the playhead follows the audio itself, so it stays true however the page is redrawn */
+function headLoop(){
+  if(!liveSpec||player.paused) return;
+  const s=liveSpec._det&&liveSpec._det.soundscape, t0=(s&&s.startTime)||0;
+  liveSpec.querySelector(".head").style.left=Math.min(100,Math.max(0,(player.currentTime-t0)/(liveSpec._secs||3)*100))+"%";
+  requestAnimationFrame(headLoop);
+}
 player.addEventListener("pause",stopAll); player.addEventListener("ended",stopAll);
 
 const CACHE="haus-station-1"; let retry;
@@ -472,9 +593,9 @@ function toggleTakes(tr){
   if(takes&&takes.key===o.key){closeTakes(); return;}
   closeTakes();
   const el=document.createElement("div"); el.className="takes fresh"; el.addEventListener("animationend",()=>el.classList.remove("fresh"),{once:true});
-  el.innerHTML='<div class="takes-head"><p>Fetching its songs.</p></div>';
+  el.innerHTML='<div class="takes-top"><div class="takes-head"><p>Fetching its songs.</p></div></div><div class="spec" hidden></div><div class="takes-body"></div>';
   const playEl=tr.closest(".plate")||tr, first=latest[o.id];
-  takes={...o,el,playEl,named:!tr.closest("li"),sort:"new",nodes:[],cursor:null,total:0,count:+tr.dataset.count||0};
+  takes={...o,el,playEl,spec:el.querySelector(".spec"),named:!tr.closest("li"),sort:"new",nodes:[],cursor:null,total:0,count:+tr.dataset.count||0};
   placeTakes(tr,el); tr.setAttribute("aria-expanded","true");
   if(o.autoplay&&first) play(first,playEl);          /* straight from the tap, so phones allow the sound */
   fetchTakes(takes);
@@ -499,11 +620,11 @@ async function fetchTakes(tk,more){
     if(takes!==tk) return;
     const d=st.detections; tk.nodes=more?tk.nodes.concat(d.nodes):d.nodes; tk.total=d.totalCount; tk.cursor=d.pageInfo.hasNextPage?d.pageInfo.endCursor:null;
     drawTakes(tk);
-  }catch(e){ if(takes===tk&&!tk.nodes.length) tk.el.innerHTML='<div class="takes-head"><p>Could not fetch its songs just now. Tap the bird to try again.</p></div>'; }
+  }catch(e){ if(takes===tk&&!tk.nodes.length) tk.el.querySelector(".takes-top").innerHTML='<div class="takes-head"><p>Could not fetch its songs just now. Tap the bird to try again.</p></div>'; }
 }
 function drawTakes(tk){
   const el=tk.el, left=tk.total-tk.nodes.length, dated=tk.multi&&tk.sort==="clear", pill=(label,on)=>{const p=document.createElement("button"); p.type="button"; p.className="pill"; p.textContent=label; if(on!==undefined)p.setAttribute("aria-pressed",String(on)); return p;};
-  el.innerHTML=""; el.classList.toggle("dated",dated);
+  const top=el.querySelector(".takes-top"), body=el.querySelector(".takes-body"); top.innerHTML=""; body.innerHTML=""; el.classList.toggle("dated",dated);
   const head=document.createElement("div"); head.className="takes-head";
   head.innerHTML=`<p>${tk.total} ${tk.named?esc(tk.name)+" ":""}${tk.total===1?"song":"songs"} ${esc(tk.words)}. Tap a time to hear ${tk.total===1?"it":"that one"}.</p>`;
   const sort=document.createElement("div"); sort.className="takes-sort";
@@ -513,21 +634,22 @@ function drawTakes(tk){
     sort.appendChild(p);
   });
   const x=pill("Close"); x.onclick=e=>{e.stopPropagation(); closeTakes()}; sort.appendChild(x);
-  head.appendChild(sort); el.appendChild(head);
+  head.appendChild(sort); top.appendChild(head);
   const grid=document.createElement("div"); grid.className="takes-grid"; let day="";
   tk.nodes.forEach(n=>{
     if(tk.multi&&!dated&&n.timestamp.slice(0,10)!==day){day=n.timestamp.slice(0,10); const h=document.createElement("p"); h.className="takes-day"; h.textContent=niceDay(day); grid.appendChild(h);}
-    const b=document.createElement("button"); b.type="button"; b.className="take"; const pct=Math.round(n.confidence*100), when=(dated?shortDay(n.timestamp)+" · ":"")+clockS(n.timestamp);
+    const b=document.createElement("button"); b.type="button"; b.className="take"; b.dataset.id=n.id; const pct=Math.round(n.confidence*100), when=(dated?shortDay(n.timestamp)+" · ":"")+clockS(n.timestamp);
     b.setAttribute("aria-label",`Play the ${tk.name} song from ${tk.multi?niceDay(n.timestamp.slice(0,10))+", ":""}${clockS(n.timestamp)}, ${pct}% sure`);
     b.innerHTML=`<span>${when}</span><small>${pct}%</small>`;
     if(!n.soundscape||!n.soundscape.url) b.disabled=true;
     if(playingId===n.id&&!player.paused&&(!playingEl||!playingEl.isConnected)){b.classList.add("playing"); playingEl=b;}
     b.onclick=()=>play(n,b); grid.appendChild(b);
   });
-  el.appendChild(grid);
+  body.appendChild(grid);
+  if(!tk.spec._det&&tk.nodes[0]) showSpec(tk.spec,tk.nodes[0],specCap(tk.nodes[0],tk.multi));
   if(tk.cursor&&left>0){
     const m=pill(`Show ${Math.min(TAKES,left)} more (${left} left)`); m.classList.add("takes-more");
-    m.onclick=()=>{m.disabled=true; fetchTakes(tk,true)}; el.appendChild(m);
+    m.onclick=()=>{m.disabled=true; fetchTakes(tk,true)}; body.appendChild(m);
   }
 }
 
@@ -535,7 +657,7 @@ async function load(){
   /* A failed fetch must never blank the page: fall back to the last good answer, and try again shortly. */
   let st, stale=false; clearTimeout(retry);
   try{
-    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:Q,variables:{id:STATION}})});
+    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:Q(),variables:{id:STATION}})});
     st=(await r.json()).data.station; if(!st) throw new Error("no station");
     try{localStorage.setItem(CACHE,JSON.stringify(st))}catch(e){}
   }catch(e){
@@ -553,7 +675,7 @@ async function load(){
   const todayIds=new Set(today.filter(firstToday).map(t=>t.species.id));
   const hasHistory=life.some(t=>!todayIds.has(t.species.id));
   const isLifer=t=>hasHistory && firstToday(t);
-  $("todayNote").textContent=hasHistory?"One mark for every song. Tap a photo to learn about the bird, or its name to hear every song it sang today.":"Day one at the Haus, so every bird is a first. Tap a photo to learn about the bird, or its name to hear every song it sang today.";
+  $("todayNote").textContent=hasHistory?"One mark for every song. Tap a photo for the bird’s own page, or its name to hear every song it sang today.":"Day one at the Haus, so every bird is a first. Tap a photo for the bird’s own page, or its name to hear every song it sang today.";
 
   /* Say what is going on in plain words, so a quiet page never looks broken. */
   const lastAt=(dets[0]||{}).timestamp||st.latestDetectionAt;
@@ -577,15 +699,16 @@ async function load(){
       if(lastId){box.classList.remove("arrive"); void box.offsetWidth; box.classList.add("arrive");}
       $("hPic").style.backgroundImage=`url("${d.species.imageUrl||d.species.thumbnailUrl}")`;
       {const want=d.id; heroPhoto(d.species).then(u=>{if(u && lastId===want) $("hPic").style.backgroundImage=`url("${u}")`;});}
-      $("hPic").setAttribute("aria-label","Learn about the "+d.species.commonName);
-      $("hPic").href=$("hMore").href=learn(d.species);
+      $("hPic").setAttribute("aria-label","Open the "+d.species.commonName+" page");
+      $("hPic").href="#bird-"+d.species.id; $("hMore").href=learn(d.species);
       $("hMore").textContent="Learn about the "+d.species.commonName;
       const lifer=today.some(t=>t.species.id===d.species.id&&isLifer(t));
       $("hKick").innerHTML=lifer?'Latest visitor <span class="stamp">NEW HERE</span>':"Latest visitor";
       $("hName").textContent=d.species.commonName;
       $("hSci").textContent=d.species.scientificName;
       const w=d.species.wikipediaSummary||""; $("hAbout").textContent=w.length>300?w.slice(0,w.lastIndexOf(". ",300)+1||300):w;
-      $("hPlay").onclick=()=>play(d,$("hPlay"));
+      $("hPlay").onclick=()=>play(d,$("hPlay")); $("hPlay")._spec=$("hSpec"); $("hSpec")._owner=$("hPlay");
+      showSpec($("hSpec"),d,specCap(d));
       lastId=d.id;
     }
     $("hWhen").textContent=`${clock(d.timestamp)} · ${ago(d.timestamp)} · ${Math.round(d.confidence*100)}% sure`;
@@ -596,13 +719,13 @@ async function load(){
   today.forEach(t=>{
     const last=latest[t.species.id], li=document.createElement("li"), b=document.createElement("button");
     b.className="entry"; b.type="button";
-    const a=document.createElement("a"); a.className="thumb"; a.href=learn(t.species); a.target="_blank"; a.rel="noopener";
-    a.setAttribute("aria-label","Learn about the "+t.species.commonName);
+    const a=document.createElement("a"); a.className="thumb"; a.href="#bird-"+t.species.id;
+    a.setAttribute("aria-label","Open the "+t.species.commonName+" page");
     SP[t.species.id]=t.species; a.innerHTML=`<img loading="lazy" src="${esc(t.species.thumbnailUrl||t.species.imageUrl)}" alt="" onerror="fixThumb(this,'${esc(t.species.id)}')">`;
     b.innerHTML=`<span><span class="nm">${esc(t.species.commonName)} ${isLifer(t)?'<span class="stamp">NEW HERE</span>':''}</span>
       <span class="sub" style="display:block">${last?"last at "+clock(last.timestamp):esc(t.species.scientificName)}</span></span>
       <span class="right">${marks(t.count)}<span class="cnt">${t.count} ${t.count===1?"song":"songs"}</span></span>`;
-    b.dataset.takes=takesKey("today",t.species,{period:`period:{from:"${phx(0)}",to:"${phx(0)}"}`,words:"today",autoplay:true}); b.dataset.count=t.count; b.setAttribute("aria-expanded","false");
+    b.dataset.takes=takesKey("today",t.species,{period:`${span(phx(0),phx(0))}`,words:"today",autoplay:true}); b.dataset.count=t.count; b.setAttribute("aria-expanded","false");
     if(prevCount){const was=prevCount[t.species.id]; if(was===undefined) li.classList.add("arrive"); else if(t.count>was&&t.count<=20) b.querySelector(".marks").classList.add("fresh");}
     li.appendChild(a);
     li.appendChild(b); tg.appendChild(li);
@@ -619,10 +742,10 @@ async function load(){
   seenIds=new Set(dets.map(x=>x.id));
 
   const lg=$("life"); lg.innerHTML="";
-  $("lifeNote").textContent=life.length?`${life.length} species heard here so far. Tap a photo to learn about the bird, or its name to hear every song it has sung here. Your own life list is the ones you catch yourself.`:"Every species the microphone has ever heard here.";
+  $("lifeNote").textContent=life.length?`${life.length} species heard here so far. Tap a photo for the bird’s own page, or its name to hear every song it has sung here. Your own life list is the ones you catch yourself.`:"Every species the microphone has ever heard here.";
   life.forEach(t=>{
     const b=document.createElement("div"); b.className="plate";
-    b.innerHTML=`<a class="cover" href="${esc(learn(t.species))}" target="_blank" rel="noopener" aria-label="Learn about the ${esc(t.species.commonName)}"></a>`;
+    b.innerHTML=`<a class="cover" href="#bird-${esc(t.species.id)}" aria-label="Open the ${esc(t.species.commonName)} page"></a>`;
     b.firstChild.style.backgroundImage=`url("${t.species.thumbnailUrl||t.species.imageUrl}")`;
     const pb=document.createElement("button"); pb.className="mini"; pb.type="button"; pb.setAttribute("aria-label","Hear every "+t.species.commonName+" song, "+plural(t.count,"song"));
     pb.innerHTML=`<span class="disc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg><span class="bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span></span>
@@ -689,28 +812,28 @@ function columns(el, items, opt={}){
 }
 
 let dayOff=0, range="7", seq=0;
-const period=()=>{const D=phx(0); return range==="all"?"":range==="today"?`period:{from:"${D}",to:"${D}"}`:`period:{from:"${phx(-(+range-1))}",to:"${D}"}`};
+const period=()=>{const D=phx(0); return range==="all"?"":range==="today"?`${span(D,D)}`:`${span(phx(-(+range-1)),D)}`};
 const arg=(...a)=>{a=a.filter(Boolean);return a.length?"("+a.join(",")+")":""};
 const rangeWords=()=>({today:"today",7:"in the last 7 days",30:"in the last 30 days",all:"since the microphone went up"}[range]);
 
 async function showDay(){
   const D=phx(dayOff), mine=++seq; $("dayLabel").textContent=dayOff===0?"Today":niceDay(D); $("dayNext").disabled=dayOff>=0;
-  const st=await gql(`t:timeOfDayDetectionCounts(period:{from:"${D}",to:"${D}"}){count species{id commonName} bins{key count}} c:counts(period:{from:"${D}",to:"${D}"}){detections species}`);
+  const st=await gql(`t:timeOfDayDetectionCounts(${span(D,D)}){count species{id commonName} bins{key count}} c:counts(${span(D,D)}){detections species}`);
   if(mine!==seq)return; await unsureReady; dropUnsure(st);
   const rows=byHour(st.t), sun=sunHours(D), early=[...rows].sort((a,b)=>a.first-b.first)[0];
   const perHour=Array(24).fill(0); rows.forEach(r=>r.hours.forEach((c,h)=>perHour[h]+=c)); const busy=perHour.indexOf(Math.max(...perHour));
   $("dayFacts").innerHTML=rows.length?`<li><span>Songs</span><b>${st.c.detections}</b></li><li><span>Different birds</span><b>${st.c.species}</b></li>
     <li><span>First to sing</span><b>${esc(early.name)}, about ${hourName(Math.floor(early.first))}</b></li><li><span>Busiest hour</span><b>${hourName(busy)}</b></li>`:"";
-  grid($("dayGrid"),rows,sun,{prefix:"day",period:`period:{from:"${D}",to:"${D}"}`,words:dayOff===0?"today":"on "+niceDay(D)});
+  grid($("dayGrid"),rows,sun,{prefix:"day",period:`${span(D,D)}`,words:dayOff===0?"today":"on "+niceDay(D)});
   grow=false;
 }
 async function showSummary(){
   const mine=++seq, p=period(), days=[...Array(14)].map((_,i)=>phx(i-13));
   await unsureReady;
   /* The 14 daily totals have no species in them, so fetch the unsure birds' own detections to take them back out. */
-  const mine14=UNSURE.ids.size?`x:detections(first:100,speciesIds:[${[...UNSURE.ids].map(i=>`"${i}"`).join(",")}],period:{from:"${days[0]}",to:"${days[13]}"}){nodes{timestamp species{id}}} `:"";
+  const mine14=UNSURE.ids.size?`x:detections(first:100,speciesIds:[${[...UNSURE.ids].map(i=>`"${i}"`).join(",")}],${span(days[0],days[13])}){nodes{timestamp species{id}}} `:"";
   const st=await gql(mine14+`top:topSpecies${arg("limit:40",p)}{count species{id commonName thumbnailUrl imageUrl ebirdUrl wikipediaUrl}} c:counts${arg(p)}{detections species} t:timeOfDayDetectionCounts${arg(p)}{count species{id commonName} bins{key count}} `+
-    days.map((d,i)=>`d${i}:counts(period:{from:"${d}",to:"${d}"}){detections species}`).join(" "));
+    days.map((d,i)=>`d${i}:counts(${span(d,d)}){detections species}`).join(" "));
   if(mine!==seq)return; await unsureReady; dropUnsure(st);
   const off={}; ((st.x||{}).nodes||[]).forEach(x=>{const e=off[x.timestamp.slice(0,10)]??={dets:0,species:new Set()}; e.dets++; e.species.add(x.species.id);});
   days.forEach((d,i)=>{const u=off[d]; if(u) st["d"+i]={detections:Math.max(0,st["d"+i].detections-u.dets),species:Math.max(0,st["d"+i].species-u.species.size)};});
@@ -721,7 +844,7 @@ async function showSummary(){
     <li><span>Earliest riser</span><b>${esc(early.name)}, about ${hourName(Math.floor(early.first))}</b></li>`:"";
   const max=Math.max(1,...st.top.map(t=>t.count));
   $("sumRank").classList.toggle("grow",grow);
-  $("sumRank").innerHTML=st.top.length?st.top.map((t,n)=>`<li style="--i:${n}"><a class="ph" href="${esc(learn(t.species))}" target="_blank" rel="noopener" aria-label="Learn about the ${esc(t.species.commonName)}"><img loading="lazy" src="${esc(t.species.thumbnailUrl||t.species.imageUrl)}" alt=""></a>
+  $("sumRank").innerHTML=st.top.length?st.top.map((t,n)=>`<li style="--i:${n}"><a class="ph" href="#bird-${esc(t.species.id)}" aria-label="Open the ${esc(t.species.commonName)} page"><img loading="lazy" src="${esc(t.species.thumbnailUrl||t.species.imageUrl)}" alt=""></a>
     <button type="button" class="nm" data-takes="${takesKey("sum",t.species,{period:p,words:rangeWords(),multi:range!=="today"})}" data-count="${t.count}" aria-expanded="false">${esc(t.species.commonName)}</button><span class="v">${t.count}</span><span class="track"><i style="width:${100*t.count/max}%"></i></span></li>`).join(""):'<li class="empty" style="display:block">No songs in this stretch yet.</li>';
   const tick=(d,i)=>i%2===1?"":new Date(d+"T12:00:00").toLocaleDateString([], {month:"numeric",day:"numeric"});
   reattachTakes();
@@ -748,8 +871,82 @@ function dropUnsure(st){
   if(st.top) st.top=st.top.filter(x=>!UNSURE.ids.has(x.species.id));
   return st;
 }
-const SHOW={day:showDay,summary:showSummary,patterns:showPatterns};
-function current(){const v=location.hash.slice(1);return SHOW[v]?v:"now"}
+/* ---------- a page for each bird on the Haus list ---------- */
+const birdId=()=>{const m=location.hash.match(/^#bird-(\w+)$/); return m?m[1]:null};
+const likely=p=>p>=.5?"Common around here":p>=.2?"Regular around here":p>=.05?"Uncommon around here":"Rare around here";
+const DET="id timestamp confidence probability soundscape{url startTime endTime}";
+const whenLong=ts=>(ts.slice(0,10)===phx(0)?"today":niceDay(ts.slice(0,10)))+" at "+clock(ts);
+async function root(query){
+  const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query})});
+  const j=await r.json(); if(j.errors) throw new Error(j.errors[0].message); return j.data;
+}
+/* The station lists newest first, so the first song ever is the last one on the bird's first day. It never changes, so it is kept. */
+async function firstSong(id,day){
+  const k="haus-first-"+id; try{const c=JSON.parse(localStorage.getItem(k)); if(c&&c.id) return c;}catch(e){}
+  if(!day) return null;
+  let after="", last=null;
+  for(let i=0;i<8;i++){
+    const d=(await gql(`detections(first:100,speciesId:"${id}",${span(day)}${after?`,after:"${after}"`:""}){pageInfo{hasNextPage endCursor} nodes{${DET}}}`)).detections;
+    if(d.nodes.length) last=d.nodes[d.nodes.length-1];
+    if(!d.pageInfo.hasNextPage){ if(last) try{localStorage.setItem(k,JSON.stringify(last))}catch(e){} return last; }
+    after=d.pageInfo.endCursor;
+  }
+  return null;
+}
+async function showBird(){
+  const id=birdId(), mine=++seq, hand=grow, box=$("v-bird"); grow=false; if(!id) return;
+  const say=(name,msg)=>{$("bName").textContent=name; $("bWhen").textContent=msg;};
+  if(box.dataset.id!==id){
+    box.dataset.id=id; ["bName","bSci","bWhen","bAbout","bLinks","bFacts","bHours","bDays","bHoursNote","bSongsBtn"].forEach(k=>$(k).innerHTML="");
+    $("bPic").style.backgroundImage=""; $("bSpec").hidden=true; $("bSpec")._det=null; $("bPlay").hidden=true; $("bSongs").hidden=true; $("bKick").textContent="On the Haus list";
+  }
+  await unsureReady; if(mine!==seq) return;
+  if(UNSURE.ids.has(id)) return say("Not sure yet","The microphone has not heard this bird clearly enough to list it.");
+  const D=phx(0); let d;
+  try{ d=await root(`{species(id:"${id}"){id commonName scientificName imageUrl thumbnailUrl wikipediaSummary ebirdUrl wikipediaUrl mlUrl} station(id:"${STATION}"){earliestDetectionAt best:detections(first:1,speciesId:"${id}",sortBy:"score"){nodes{${DET}}} newest:detections(first:1,speciesId:"${id}"){totalCount nodes{${DET}}} t:timeOfDayDetectionCounts(speciesId:"${id}"){count bins{key count}}}}`); }
+  catch(e){ if(mine===seq&&!$("bName").textContent) say("One moment","Could not reach the station just now. It will try again shortly."); return; }
+  if(mine!==seq) return;
+  const sp=d.species, st=d.station, total=st.newest.totalCount, newest=st.newest.nodes[0], best=st.best.nodes[0];
+  if(!sp||!total||!newest) return say(sp?sp.commonName:"Unknown bird","The microphone has not heard this one at the Haus yet.");
+  $("bName").textContent=sp.commonName; $("bSci").textContent=sp.scientificName;
+  $("bWhen").textContent=`Last heard ${whenLong(newest.timestamp)} · ${ago(newest.timestamp)}`;
+  if(!$("bPic").style.backgroundImage) $("bPic").style.backgroundImage=`url("${sp.imageUrl||sp.thumbnailUrl}")`;
+  $("bPic").setAttribute("aria-label",sp.commonName);
+  heroPhoto(sp).then(u=>{if(u&&birdId()===id) $("bPic").style.backgroundImage=`url("${u}")`;});
+  const bp=$("bPlay"); bp.hidden=!best; bp._spec=$("bSpec"); $("bSpec")._owner=bp;
+  if(best){ $("bPlaySub").textContent=`${whenLong(best.timestamp)} · ${Math.round(best.confidence*100)}% sure`; bp.onclick=()=>play(best,bp); if(playingEl!==bp&&!(playingEl&&playingEl.id==="bFirst")) showSpec($("bSpec"),best,specCap(best,true)); }
+  const hours=Array(24).fill(0); ((st.t[0]||{}).bins||[]).forEach(b=>{hours[Math.floor(b.key)%24]+=b.count});
+  const busy=hours.indexOf(Math.max(...hours)), sun=sunHours(D), firstHr=hours.findIndex(v=>v>0);
+  grow=hand; columns($("bHours"),hours.map((v,h)=>({v,dim:h<Math.floor(sun.rise)||h>Math.floor(sun.set),tick:h%3===0?hourShort(h):"",tip:`${hourName(h)} · ${plural(v,"song")}`})),{label:"Songs by hour of the day"}); grow=false;
+  $("bHoursNote").textContent=`Busiest around ${hourName(busy)}, and never yet before ${hourName(firstHr)}. Paler bars are hours of darkness.`;
+  const w=sp.wikipediaSummary||""; $("bAbout").textContent=w.length>640?w.slice(0,w.lastIndexOf(". ",640)+1||640):w;
+  $("bLinks").innerHTML=[[sp.ebirdUrl,"eBird"],[sp.wikipediaUrl,"Wikipedia"],[sp.mlUrl,"More recordings at the Macaulay Library"]].filter(x=>x[0]).map(([u,l])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${l}</a>`).join(" · ");
+  const key=takesKey("bird",sp,{words:"since the microphone went up",multi:true});
+  $("bSongs").hidden=false; $("bSongsBtn").innerHTML=`<button type="button" class="pill" data-takes="${key}" data-count="${total}" aria-expanded="false">All ${plural(total,"song")}</button>`;
+  reattachTakes(); if(hand&&!(takes&&takes.key===key)) toggleTakes($("bSongsBtn").firstChild);
+  let daysRow="";
+  const facts=first=>{$("bFacts").innerHTML=(first?`<li><span>First heard here</span><b>${esc(niceDay(first.timestamp.slice(0,10)))} at ${esc(clockS(first.timestamp))}<button class="pill tiny" id="bFirst" type="button">Hear it</button></b></li>`:"")+
+    `<li><span>Songs so far</span><b>${total}</b></li>${daysRow}<li><span>Busiest hour</span><b>${hourName(busy)}</b></li>
+    ${best?`<li><span>Clearest recording</span><b>${Math.round(best.confidence*100)}% sure</b></li>`:""}${newest.probability!=null?`<li><span>For this area, this week</span><b>${likely(newest.probability)}</b></li>`:""}`;
+    const fb=$("bFirst"); if(fb){fb._spec=$("bSpec"); fb.onclick=()=>play(first,fb);} };
+  facts(null);
+  /* day by day: how many days it has been heard, and which day was its first */
+  const startDay=st.earliestDetectionAt.slice(0,10), since=Math.round((new Date(D+"T12:00:00")-new Date(startDay+"T12:00:00"))/864e5)+1, n=Math.min(30,Math.max(1,since));
+  const days=[...Array(Math.max(14,n))].map((_,i,a)=>phx(i-a.length+1));
+  let c; try{ c=await root(`{${days.map((x,i)=>`d${i}:counts(${span(x)},speciesId:"${id}",stationIds:[${STATION}]){detections}`).join(" ")}}`); }catch(e){ return; }
+  if(mine!==seq) return;
+  const per=days.map((x,i)=>c["d"+i].detections), heard=per.slice(-n).filter(v=>v>0).length, firstAt=per.findIndex(v=>v>0);
+  daysRow=`<li><span>Days heard</span><b>${heard} of ${since>30?"the last 30":plural(n,"day")+" since the microphone went up"}</b></li>`;
+  const tickD=(x,i)=>i%2===1?"":new Date(x+"T12:00:00").toLocaleDateString([], {month:"numeric",day:"numeric"});
+  grow=hand; columns($("bDays"),days.slice(-14).map((x,i)=>({v:per[days.length-14+i],tick:tickD(x,i),tip:`${niceDay(x)} · ${plural(per[days.length-14+i],"song")}`})),{label:"Songs each day"}); grow=false;
+  facts(null);
+  const first=await firstSong(id,firstAt>=0&&(since<=30||firstAt>0)?days[firstAt]:null).catch(()=>null);
+  if(mine!==seq||!first) return;
+  facts(first);
+  if(startDay<D&&first.timestamp.slice(0,10)===D) $("bKick").innerHTML='On the Haus list <span class="stamp">NEW HERE</span>';
+}
+const SHOW={day:showDay,summary:showSummary,patterns:showPatterns,bird:showBird};
+function current(){if(birdId())return "bird"; const v=location.hash.slice(1);return SHOW[v]&&v!=="bird"?v:"now"}
 function route(byHand){
   const v=current(); if(byHand) grow=true;
   document.querySelectorAll(".view").forEach(e=>{e.hidden=e.id!=="v-"+v; e.classList.remove("enter");});
@@ -764,7 +961,13 @@ document.querySelectorAll("[data-range]").forEach(box=>{
 function paintRange(){document.querySelectorAll("[data-range] .pill").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===range))}
 paintRange();
 $("dayPrev").onclick=()=>{dayOff--;grow=true;showDay()}; $("dayNext").onclick=()=>{if(dayOff<0){dayOff++;grow=true;showDay()}};
-window.addEventListener("hashchange",()=>{route("tab");scrollTo(0,0)});
+/* coming back from a bird's page returns to where she was in the list */
+let prevHash=location.hash||"#now", inApp=false; const scrollAt={};
+window.addEventListener("hashchange",()=>{
+  scrollAt[prevHash]=scrollY; const back=/^#bird-/.test(prevHash)&&!birdId(); prevHash=location.hash||"#now"; inApp=true;
+  route("tab"); scrollTo(0,back?(scrollAt[prevHash]||0):0);
+});
+$("bBack").onclick=()=>{ if(inApp) history.back(); else location.hash="#now"; };
 
 /* one small tooltip for every chart mark; works on hover and on tap */
 const tipEl=$("tip");

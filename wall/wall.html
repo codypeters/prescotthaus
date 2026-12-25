@@ -75,9 +75,11 @@ function setUnsure(st,life){
   const ids=new Set(Object.keys(n).filter(id=>n[id]>=(total[id]||0)));     /* every detection of it fell short */
   UNSURE={ids,names:new Set([...ids].map(id=>nm[id]))};
 }
-const Q=`{station(id:"${STATION}"){latestDetectionAt ${DOUBT}
+/* "Today" is the Phoenix day. A bare "1 day" would be a rolling 24 hours, and a bare date a UTC day. */
+const dayNow=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Phoenix"}).format(new Date());
+const Q=()=>`{station(id:"${STATION}"){latestDetectionAt ${DOUBT}
  detections(first:25){nodes{id timestamp confidence species{id commonName scientificName imageUrl thumbnailUrl wikipediaUrl}}}
- today:topSpecies(limit:100,period:{count:1,unit:"day"}){count species{id commonName thumbnailUrl imageUrl}}
+ today:topSpecies(limit:100,period:{from:"${dayNow()}T00:00:00-07:00",to:"${dayNow()}T23:59:59-07:00"}){count species{id commonName thumbnailUrl imageUrl}}
  life:topSpecies(limit:300){count species{id}}}}`;
 function isNight(at=new Date()){
   const parts=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"America/Phoenix",hour:"numeric",minute:"numeric",month:"numeric",day:"numeric",hour12:false}).formatToParts(at).map(p=>[p.type,+p.value]));
@@ -124,7 +126,7 @@ let lastId=null;
 async function tick(){
   let st;
   try{
-    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:Q})});
+    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:Q()})});
     st=(await r.json()).data.station; $("err").style.display="none";
   }catch(e){$("err").style.display="block"; document.body.dataset.ready="error"; return;}
   setUnsure(st,st.life||[]);
