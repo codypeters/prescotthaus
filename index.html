@@ -558,7 +558,7 @@ footer a{color:inherit}
 <div id="toast" role="status"></div>
 <dialog id="micBox" aria-labelledby="micTitle">
   <h3 id="micTitle">Microphone sensitivity</h3>
-  <p>How much the microphone turns up what it hears. Higher reaches quieter and farther birds, but wind and close, loud birds can distort.</p>
+  <p>How much the microphone turns up what it sends. Higher makes the recordings louder. It does not make the microphone hear farther, and close, loud birds can distort.</p>
   <div class="micsteps" id="micSteps" role="group" aria-label="Sensitivity"></div>
   <p id="micSay" role="status"></p>
   <p class="micfacts" id="micFacts"></p>
@@ -627,7 +627,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.11";
+const VERSION="2026-12-25.12";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1492,7 +1492,7 @@ async function openRequests(){
 }
 /* Microphone sensitivity. She picks one of four fixed steps; the relay keeps the wish, the Home Assistant box at the Haus
    applies it to the microphone within a minute or two and reports back what the microphone is really set to. */
-const MIC_WORDS={12:["Low","windy days, close birds"],24:["Normal","the everyday setting"],36:["High","quiet, still days"],48:["Very high","farthest reach, most distortion"]};
+const MIC_WORDS={12:["Low","safest against distortion"],24:["Normal","the everyday setting"],36:["High","louder recordings"],48:["Very high","loudest, distorts most easily"]};
 let MIC=null, micT=0;
 const micName=g=>MIC_WORDS[g]?MIC_WORDS[g][0]:"Custom ("+g+")";
 function drawMic(busy){
