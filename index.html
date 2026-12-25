@@ -224,6 +224,28 @@ button.nm[aria-expanded="true"],.rowbtn[aria-expanded="true"]{color:var(--jay)}
 
 footer{color:var(--muted);font:400 12px/1.6 var(--mono);margin-top:54px;padding-top:14px;border-top:1px solid var(--rule)}
 footer a{color:inherit}
+/* motion: each one marks something happening (a song playing, a song arriving, a chart being drawn) */
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+.disc{position:relative}
+.sounding .disc::after{content:"";position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(var(--jay) var(--a),transparent 0);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));
+  animation:sweep var(--dur,3.4s) linear forwards}
+@keyframes sweep{to{--a:360deg}}
+.take{position:relative;overflow:hidden}
+.take.sounding::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--on-jay);opacity:.6;transform-origin:0 50%;animation:reach var(--dur,3.4s) linear backwards}
+.latest .photo{position:relative;overflow:hidden}
+.latest .photo::before{content:"";position:absolute;inset:0;background:inherit;animation:drift 32s ease-in-out infinite alternate}
+@keyframes drift{to{transform:scale(1.08) translate(1.2%,-1%)}}
+.takes.fresh,.view.enter{animation:arrive .32s ease-out}
+.marks.fresh line:last-child{stroke:var(--jay);stroke-dasharray:22;animation:draw .7s .2s ease-out backwards}
+@keyframes draw{from{stroke-dashoffset:22}}
+.grow .col i{transform-origin:50% 100%;animation:rise .55s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*16ms)}
+@keyframes rise{from{transform:scaleY(0)}}
+.rank.grow .track i{transform-origin:0 50%;animation:reach .6s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*35ms)}
+@keyframes reach{from{transform:scaleX(0)}}
+.grow .grid td[data-s]{animation:ink .35s ease-out backwards;animation-delay:calc(var(--i,0)*28ms)}
+@keyframes ink{from{opacity:0;transform:scale(.55)}}
+.tally-line b{font-variant-numeric:tabular-nums}
 .arrive{animation:arrive .5s ease-out}
 @keyframes arrive{from{opacity:.2;transform:translateY(8px)}}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
@@ -316,7 +338,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-24.13";
+const VERSION="2026-12-24.14";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -391,6 +413,15 @@ const SP={};
 function fixThumb(img,id){img.onerror=null; const sp=SP[id]; if(!sp){img.style.visibility="hidden"; return;} heroPhoto(sp,0).then(u=>{if(u) img.src=u; else img.style.visibility="hidden";});}
 
 /* tally marks: four strokes and a slash for every five */
+const calm=matchMedia("(prefers-reduced-motion: reduce)");
+function countTo(el,n){
+  const from=+el.textContent||0; cancelAnimationFrame(el._raf);
+  if(from===n||calm.matches||document.hidden){el.textContent=n; return;}
+  const t0=performance.now(), dur=Math.min(900,320+Math.abs(n-from)*10);
+  const step=t=>{const k=Math.min(1,(t-t0)/dur); el.textContent=Math.round(from+(n-from)*(1-Math.pow(1-k,3))); if(k<1) el._raf=requestAnimationFrame(step);};
+  el._raf=requestAnimationFrame(step);
+}
+let seenIds=null, prevCount=null, grow=false;
 function marks(n){
   const shown=Math.min(n,20); let x=1, out="";
   for(let i=1;i<=shown;i++){
@@ -406,12 +437,14 @@ function play(det, el){
   stopAll(); playingEl=el; playingId=det.id; el.classList.add("playing");
   if(el.id==="hPlay") $("hPlayText").textContent="Playing";
   const s=det.soundscape; stopAt=s.endTime>s.startTime?s.endTime:null;
+  el.style.setProperty("--dur",(stopAt?stopAt-s.startTime+.4:3.4).toFixed(1)+"s");
   player.src=s.url;
   player.onloadedmetadata=()=>{try{player.currentTime=s.startTime||0}catch(e){}};
   player.play().catch(stopAll);
 }
-function stopAll(){document.querySelectorAll(".playing").forEach(e=>e.classList.remove("playing")); $("hPlayText").textContent="Hear the recording"; playingEl=null; playingId=null;}
+function stopAll(){document.querySelectorAll(".playing,.sounding").forEach(e=>e.classList.remove("playing","sounding")); $("hPlayText").textContent="Hear the recording"; playingEl=null; playingId=null;}
 player.addEventListener("timeupdate",()=>{if(stopAt&&player.currentTime>=stopAt+.4)player.pause()});
+player.addEventListener("playing",()=>{if(playingEl)playingEl.classList.add("sounding")});
 player.addEventListener("pause",stopAll); player.addEventListener("ended",stopAll);
 
 const CACHE="haus-station-1"; let retry;
@@ -438,7 +471,7 @@ function toggleTakes(tr){
   const o=TK[tr.dataset.takes]; if(!o) return;
   if(takes&&takes.key===o.key){closeTakes(); return;}
   closeTakes();
-  const el=document.createElement("div"); el.className="takes";
+  const el=document.createElement("div"); el.className="takes fresh"; el.addEventListener("animationend",()=>el.classList.remove("fresh"),{once:true});
   el.innerHTML='<div class="takes-head"><p>Fetching its songs.</p></div>';
   const playEl=tr.closest(".plate")||tr, first=latest[o.id];
   takes={...o,el,playEl,named:!tr.closest("li"),sort:"new",nodes:[],cursor:null,total:0,count:+tr.dataset.count||0};
@@ -533,9 +566,9 @@ async function load(){
     age<4?"Quiet just now. Last song "+ago(lastAt):
     "The station may be offline. Last song "+ago(lastAt);
   if(stale){$("status").classList.remove("on"); $("statusText").textContent="Last song "+ago(lastAt)+". Checking for newer ones.";}
-  $("sToday").textContent=today.reduce((a,t)=>a+t.count,0);
-  $("sSpecies").textContent=today.length;
-  $("sLife").textContent=life.length;
+  countTo($("sToday"),today.reduce((a,t)=>a+t.count,0));
+  countTo($("sSpecies"),today.length);
+  countTo($("sLife"),life.length);
 
   const d=dets[0];
   if(d){
@@ -570,16 +603,20 @@ async function load(){
       <span class="sub" style="display:block">${last?"last at "+clock(last.timestamp):esc(t.species.scientificName)}</span></span>
       <span class="right">${marks(t.count)}<span class="cnt">${t.count} ${t.count===1?"song":"songs"}</span></span>`;
     b.dataset.takes=takesKey("today",t.species,{period:`period:{from:"${phx(0)}",to:"${phx(0)}"}`,words:"today",autoplay:true}); b.dataset.count=t.count; b.setAttribute("aria-expanded","false");
+    if(prevCount){const was=prevCount[t.species.id]; if(was===undefined) li.classList.add("arrive"); else if(t.count>was&&t.count<=20) b.querySelector(".marks").classList.add("fresh");}
     li.appendChild(a);
     li.appendChild(b); tg.appendChild(li);
   });
+  prevCount=Object.fromEntries(today.map(t=>[t.species.id,t.count]));
 
   const fd=$("feed"); fd.innerHTML="";
   dets.slice(0,15).forEach(x=>{
     const li=document.createElement("li"), b=document.createElement("button"); b.className="line"; b.type="button";
     b.innerHTML=`<time>${clock(x.timestamp)}</time><span class="who">${esc(x.species.commonName)}</span><span class="pct">${Math.round(x.confidence*100)}%</span>`;
+    if(seenIds&&!seenIds.has(x.id)) li.classList.add("arrive");
     b.onclick=()=>play(x,b); li.appendChild(b); fd.appendChild(li);
   });
+  seenIds=new Set(dets.map(x=>x.id));
 
   const lg=$("life"); lg.innerHTML="";
   $("lifeNote").textContent=life.length?`${life.length} species heard here so far. Tap a photo to learn about the bird, or its name to hear every song it has sung here. Your own life list is the ones you catch yourself.`:"Every species the microphone has ever heard here.";
@@ -633,7 +670,7 @@ function byHour(list){
   }).sort((a,b)=>b.count-a.count);
 }
 function grid(el, rows, sun, tk){
-  el.dataset.takesRoot="";
+  el.dataset.takesRoot=""; el.classList.toggle("grow",grow);
   if(!rows.length){el.innerHTML='<p class="empty">No songs in this stretch yet.</p>';reattachTakes();return}
   let lo=5,hi=19,max=1;
   rows.forEach(r=>r.hours.forEach((c,h)=>{if(c){lo=Math.min(lo,h);hi=Math.max(hi,h);max=Math.max(max,c)}}));
@@ -641,13 +678,13 @@ function grid(el, rows, sun, tk){
   const step=c=>c?Math.min(5,Math.max(1,Math.ceil(5*c/max))):0;
   el.innerHTML=`<div class="gridwrap"><table class="grid"><thead><tr><th scope="col"></th>${hrs.map(h=>`<th scope="col">${hourShort(h)}</th>`).join("")}<th scope="col">all</th></tr></thead><tbody>`+
     rows.map(r=>`<tr><th scope="row">${tk?`<button type="button" class="rowbtn" data-takes="${takesKey(tk.prefix,{id:r.id,commonName:r.name},tk)}" data-count="${r.count}" aria-expanded="false">${esc(r.name)}</button>`:esc(r.name)}</th>${hrs.map(h=>{const c=r.hours[h],dark=h<Math.floor(sun.rise)||h>Math.floor(sun.set);
-      return c?`<td data-s="${step(c)}" data-tip="${esc(r.name)} · ${hourName(h)} · ${plural(c,"song")}">${c}</td>`:`<td${dark?' class="dark"':''}></td>`}).join("")}<td class="sum">${r.count}</td></tr>`).join("")+
+      return c?`<td data-s="${step(c)}" style="--i:${h-lo}" data-tip="${esc(r.name)} · ${hourName(h)} · ${plural(c,"song")}">${c}</td>`:`<td${dark?' class="dark"':''}></td>`}).join("")}<td class="sum">${r.count}</td></tr>`).join("")+
     `</tbody></table></div><div class="key"><span>fewer</span>${[1,2,3,4,5].map(i=>`<i style="background:var(--s${i})"></i>`).join("")}<span>more songs</span></div><div class="takes-slot"></div>`;
   reattachTakes();
 }
 function columns(el, items, opt={}){
-  const max=Math.max(1,...items.map(i=>i.v));
-  el.innerHTML=`<div class="cols" role="img" aria-label="${esc(opt.label||"")}"><span class="max">${max}</span>${items.map(i=>`<div class="col${i.dim?" night":""}" data-tip="${esc(i.tip)}"><i style="height:${i.v?Math.max(3,100*i.v/max):0}%"></i></div>`).join("")}</div>
+  const max=Math.max(1,...items.map(i=>i.v)); el.classList.toggle("grow",grow);
+  el.innerHTML=`<div class="cols" role="img" aria-label="${esc(opt.label||"")}"><span class="max">${max}</span>${items.map((i,n)=>`<div class="col${i.dim?" night":""}" style="--i:${n}" data-tip="${esc(i.tip)}"><i style="height:${i.v?Math.max(3,100*i.v/max):0}%"></i></div>`).join("")}</div>
     <div class="axis">${items.map(i=>`<span>${i.tick||""}</span>`).join("")}</div>`;
 }
 
@@ -665,6 +702,7 @@ async function showDay(){
   $("dayFacts").innerHTML=rows.length?`<li><span>Songs</span><b>${st.c.detections}</b></li><li><span>Different birds</span><b>${st.c.species}</b></li>
     <li><span>First to sing</span><b>${esc(early.name)}, about ${hourName(Math.floor(early.first))}</b></li><li><span>Busiest hour</span><b>${hourName(busy)}</b></li>`:"";
   grid($("dayGrid"),rows,sun,{prefix:"day",period:`period:{from:"${D}",to:"${D}"}`,words:dayOff===0?"today":"on "+niceDay(D)});
+  grow=false;
 }
 async function showSummary(){
   const mine=++seq, p=period(), days=[...Array(14)].map((_,i)=>phx(i-13));
@@ -682,12 +720,14 @@ async function showSummary(){
     <li><span>Chattiest</span><b>${esc(top.species.commonName)}, ${plural(top.count,"song")}</b></li><li><span>Busiest hour</span><b>${hourName(busy)}</b></li>
     <li><span>Earliest riser</span><b>${esc(early.name)}, about ${hourName(Math.floor(early.first))}</b></li>`:"";
   const max=Math.max(1,...st.top.map(t=>t.count));
-  $("sumRank").innerHTML=st.top.length?st.top.map(t=>`<li><a class="ph" href="${esc(learn(t.species))}" target="_blank" rel="noopener" aria-label="Learn about the ${esc(t.species.commonName)}"><img loading="lazy" src="${esc(t.species.thumbnailUrl||t.species.imageUrl)}" alt=""></a>
+  $("sumRank").classList.toggle("grow",grow);
+  $("sumRank").innerHTML=st.top.length?st.top.map((t,n)=>`<li style="--i:${n}"><a class="ph" href="${esc(learn(t.species))}" target="_blank" rel="noopener" aria-label="Learn about the ${esc(t.species.commonName)}"><img loading="lazy" src="${esc(t.species.thumbnailUrl||t.species.imageUrl)}" alt=""></a>
     <button type="button" class="nm" data-takes="${takesKey("sum",t.species,{period:p,words:rangeWords(),multi:range!=="today"})}" data-count="${t.count}" aria-expanded="false">${esc(t.species.commonName)}</button><span class="v">${t.count}</span><span class="track"><i style="width:${100*t.count/max}%"></i></span></li>`).join(""):'<li class="empty" style="display:block">No songs in this stretch yet.</li>';
   const tick=(d,i)=>i%2===1?"":new Date(d+"T12:00:00").toLocaleDateString([], {month:"numeric",day:"numeric"});
   reattachTakes();
   columns($("sumDays"),days.map((d,i)=>({v:st["d"+i].detections,tick:tick(d,i),tip:`${niceDay(d)} · ${plural(st["d"+i].detections,"song")}`})),{label:"Songs each day"});
   columns($("sumSpecies"),days.map((d,i)=>({v:st["d"+i].species,tick:tick(d,i),tip:`${niceDay(d)} · ${plural(st["d"+i].species,"bird")}`})),{label:"Different birds each day"});
+  grow=false;
 }
 async function showPatterns(){
   const mine=++seq, p=period();
@@ -699,6 +739,7 @@ async function showPatterns(){
   const morning=perHour.slice(0,10).reduce((a,b)=>a+b,0);
   $("patNote").textContent=total?`${Math.round(100*morning/total)}% of the songs ${rangeWords()} came before 10 am. Paler bars are hours of darkness.`:"No songs in this stretch yet.";
   grid($("patGrid"),rows,sun,{prefix:"pat",period:p,words:rangeWords(),multi:range!=="today"});
+  grow=false;
 }
 /* Take unsure birds out of a tab's data, and out of its totals. */
 function dropUnsure(st){
@@ -709,20 +750,21 @@ function dropUnsure(st){
 }
 const SHOW={day:showDay,summary:showSummary,patterns:showPatterns};
 function current(){const v=location.hash.slice(1);return SHOW[v]?v:"now"}
-function route(){
-  const v=current();
-  document.querySelectorAll(".view").forEach(e=>e.hidden=e.id!=="v-"+v);
+function route(byHand){
+  const v=current(); if(byHand) grow=true;
+  document.querySelectorAll(".view").forEach(e=>{e.hidden=e.id!=="v-"+v; e.classList.remove("enter");});
+  if(byHand==="tab"){const e=$("v-"+v); void e.offsetWidth; e.classList.add("enter");}
   document.querySelectorAll(".tabs a").forEach(a=>a.getAttribute("href")==="#"+v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
   if(SHOW[v]) SHOW[v]().catch(()=>{});
 }
 document.querySelectorAll("[data-range]").forEach(box=>{
   box.innerHTML=[["today","Today"],["7","7 days"],["30","30 days"],["all","All time"]].map(([k,l])=>`<button class="pill" type="button" data-k="${k}">${l}</button>`).join("");
-  box.addEventListener("click",e=>{const k=e.target.dataset.k;if(!k)return;range=k;paintRange();route()});
+  box.addEventListener("click",e=>{const k=e.target.dataset.k;if(!k)return;range=k;paintRange();route(true)});
 });
 function paintRange(){document.querySelectorAll("[data-range] .pill").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===range))}
 paintRange();
-$("dayPrev").onclick=()=>{dayOff--;showDay()}; $("dayNext").onclick=()=>{if(dayOff<0){dayOff++;showDay()}};
-window.addEventListener("hashchange",()=>{route();scrollTo(0,0)});
+$("dayPrev").onclick=()=>{dayOff--;grow=true;showDay()}; $("dayNext").onclick=()=>{if(dayOff<0){dayOff++;grow=true;showDay()}};
+window.addEventListener("hashchange",()=>{route("tab");scrollTo(0,0)});
 
 /* one small tooltip for every chart mark; works on hover and on tap */
 const tipEl=$("tip");
@@ -735,7 +777,7 @@ document.addEventListener("pointerout",e=>{if(e.pointerType==="mouse"&&e.target.
 document.addEventListener("click",e=>{const t=e.target.closest("[data-tip]");t?tipShow(t):tipHide()});
 addEventListener("scroll",tipHide,{passive:true});
 
-route(); setInterval(()=>{if(!document.hidden&&current()!=="now")route()},120000);
+route(true); setInterval(()=>{if(!document.hidden&&current()!=="now")route()},120000);
 load(); setInterval(()=>{if(!document.hidden)load()},30000); setInterval(()=>{if(!document.hidden)checkVersion()},600000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){load();checkVersion()}});
 window.addEventListener("pageshow",e=>{if(e.persisted){load();checkVersion()}});
