@@ -64,9 +64,12 @@ button{font:inherit;color:inherit}
 .tally-line b{color:var(--ink);font-weight:600}
 
 /* views */
-.tabs{display:flex;gap:4px 22px;flex-wrap:wrap;border-bottom:2px solid var(--ink);margin:0 0 22px}
-.tabs a{font:600 12.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-decoration:none;padding:12px 0 11px;border-bottom:4px solid transparent;margin-bottom:-2px}
-.tabs a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--jay)}
+.tabs{display:flex;gap:2px;align-items:flex-end;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;border-bottom:2px solid var(--ink);margin:0 0 22px}
+.tabs a{font:600 clamp(13.5px,3.75vw,16.5px)/1 var(--body);color:color-mix(in srgb,var(--ink) 74%,transparent);text-decoration:none;padding:12px clamp(6px,2.1vw,16px) 11px;border-radius:8px 8px 0 0;white-space:nowrap}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current="page"]{background:var(--ink);color:var(--paper)}
+.tabs a b{font:600 11px/1 var(--mono);margin-left:5px;opacity:.8}
+.tabs a b:empty{display:none}
 .view[hidden]{display:none}
 .view h2.title{font:800 clamp(30px,8vw,44px)/1 var(--display);letter-spacing:-.03em;margin:0;text-wrap:balance}
 .lede{color:var(--muted);max-width:60ch;margin:8px 0 0;font-size:15.5px}
@@ -201,6 +204,31 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .doubt .dmeta{font:400 12.5px/1.4 var(--mono);color:var(--muted)}
 .doubt .dbt[aria-expanded="true"] .dname{color:var(--jay)}
 .doubt .takes{margin-bottom:14px}
+.doubt .dwho{display:flex;flex-direction:column;gap:5px;min-width:0}
+.doubt .dlike{font:400 13.5px/1.3 var(--body);color:var(--muted)}
+#v-unsure .doubt{margin-top:22px}
+.resrow{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.resrow .dbt{width:auto;flex:1 1 130px}
+.resrow .pill{min-height:34px;padding:7px 11px}
+.resrow .dbt.playing .dname{color:var(--jay)}
+.resv{font:600 12px/1 var(--mono);letter-spacing:.04em;padding:7px 10px;border-radius:999px;border:1px solid var(--rule);color:var(--muted)}
+.resv.yes{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.verdict{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;margin:0 0 14px;padding:12px 14px;border:1px solid var(--rule);border-radius:6px;background:var(--sheet)}
+.verdict p{margin:0;font:600 15px/1.3 var(--body)}
+.verdict p small{display:block;font:400 12px/1.4 var(--mono);color:var(--muted);margin-top:3px}
+.verdict span{display:flex;gap:6px}
+.verdict .pill{color:var(--ink);border-color:var(--ink)}
+.verdict .pill.yes{background:var(--ink);color:var(--paper)}
+.take[data-v] small::after{content:" \2713"}
+.take[data-v="no"] small::after{content:" \2717"}
+.take[data-v="no"]{opacity:.6}
+.ref{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin:0 0 14px}
+.ref .refplay{display:inline-flex;align-items:center;gap:8px;color:var(--ink);position:relative;overflow:hidden}
+.ref .refplay svg{width:11px;height:11px;fill:currentColor;flex:none}
+.ref .refplay.playing{background:var(--jay);border-color:var(--jay);color:var(--on-jay)}
+.ref .refcred{flex:1 1 100%;margin:0;font:400 11.5px/1.5 var(--mono);color:var(--muted)}
+.ref .refcred a{color:inherit}
+#bRef .ref{margin:14px 0 0}
 button.nm[aria-expanded="true"],.rowbtn[aria-expanded="true"]{color:var(--jay)}
 .plate:has(.mini[aria-expanded="true"]) .cover{outline:4px solid var(--ink);outline-offset:-4px}
 .plate .mini[aria-expanded="true"]{border-bottom-color:var(--ink)}
@@ -246,11 +274,11 @@ footer a{color:inherit}
 .takes .spec{margin:0 0 12px}
 /* a bird's own page */
 .backrow{margin:0 0 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
-.tabs .share{margin-left:auto;display:flex;align-items:center;justify-content:flex-end;gap:7px;min-width:40px;min-height:38px;background:none;border:0;padding:0;font:600 12.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);cursor:pointer}
-.tabs .share:hover{color:var(--ink)}
-.share svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.tabs .share span{display:none}
-@media(min-width:540px){.tabs .share span{display:inline}}
+.mastr{display:flex;align-items:center;gap:8px;min-width:0}
+.mastr .status{min-width:0}
+.mastr .share{flex:none;display:flex;align-items:center;gap:7px;min-height:40px;background:none;border:1px solid var(--rule);border-radius:999px;padding:8px 13px;font:400 13px/1.3 var(--mono);color:var(--muted);cursor:pointer}
+.mastr .share:hover{color:var(--ink)}
+.share svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .pill.share{display:inline-flex;align-items:center;gap:7px}
 #toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,8px);z-index:30;background:var(--ink);color:var(--paper);font:400 13px/1.3 var(--mono);padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap}
 #toast.show{opacity:1;transform:translate(-50%,0)}
@@ -370,13 +398,15 @@ footer a{color:inherit}
 
 <header class="mast">
   <h1>Prescott<em>Haus</em></h1>
-  <button class="status" id="status" type="button" aria-label="Refresh"><i></i><span id="statusText">Listening</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button>
+  <div class="mastr">
+    <button class="status" id="status" type="button" aria-label="Refresh"><i></i><span id="statusText">Listening</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button>
+    <button class="share" id="share" type="button" aria-label="Share this page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg><span>Share</span></button>
+  </div>
 </header>
 <p class="tally-line"><span><b id="sToday">0</b> songs today</span><span><b id="sSpecies">0</b> species today</span><span><b id="sLife">0</b> on the Haus list</span></p>
 
 <nav class="tabs" aria-label="Views">
-  <a href="#now">Now</a><a href="#day">Day</a><a href="#summary">Summary</a><a href="#patterns">Patterns</a>
-  <button class="share" id="share" type="button" aria-label="Share this page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg><span>Share</span></button>
+  <a href="#now">Now</a><a href="#day">Day</a><a href="#summary">Summary</a><a href="#patterns">Patterns</a><a href="#unsure">Not sure<b id="tabN"></b></a>
 </nav>
 
 <div class="view" id="v-now">
@@ -416,11 +446,17 @@ footer a{color:inherit}
   <div class="album" id="life"></div>
 </section>
 
-<section class="sec" id="doubtSec" hidden>
-  <h3>Not sure yet</h3>
-  <p class="note" id="doubtNote"></p>
+</div>
+
+<div class="view" id="v-unsure" hidden>
+  <h2 class="title">Not sure yet</h2>
+  <p class="lede" id="doubtNote">Checking with the station.</p>
   <ol class="doubt" id="doubt"></ol>
-</section>
+  <section class="sec" id="resolvedSec" hidden>
+    <h3>Resolved</h3>
+    <p class="note" id="resolvedNote"></p>
+    <ol class="doubt" id="resolved"></ol>
+  </section>
 </div>
 
 <div class="view" id="v-bird" hidden>
@@ -437,6 +473,7 @@ footer a{color:inherit}
         <span class="hear-label"><b>Hear its clearest song</b><small id="bPlaySub"></small></span>
       </button>
       <div class="spec" id="bSpec" hidden></div>
+      <div id="bRef"></div>
     </div>
   </section>
   <ul class="facts" id="bFacts"></ul>
@@ -480,7 +517,7 @@ footer a{color:inherit}
 <div id="toast" role="status"></div>
 <a id="heard" href="#now" role="status" aria-live="polite" hidden><span class="hpic"></span><span class="hwords"><b></b><small></small></span></a>
 
-<footer>Heard by a thumb-sized microphone at the Haus and named by BirdNET. The less likely a bird is in this area, the surer the microphone must be before it is listed. Data from <a href="https://app.birdweather.com/stations/33206">BirdWeather station 33206</a>. Photos from BirdWeather and Wikimedia Commons contributors. <button class="linkish" id="iAgain" type="button" hidden>Play the introduction</button></footer>
+<footer>Heard by a thumb-sized microphone at the Haus and named by BirdNET. The less likely a bird is in this area, the surer the microphone must be before it is listed. Data from <a href="https://app.birdweather.com/stations/33206">BirdWeather station 33206</a>. Photos from BirdWeather and Wikimedia Commons contributors. <button class="linkish" id="boostBtn" type="button"></button> <button class="linkish" id="iAgain" type="button" hidden>Play the introduction</button></footer>
 </div>
 <div id="intro" role="dialog" aria-modal="true" aria-label="Introduction" tabindex="-1" hidden>
 <div class="track" id="iTrack">
@@ -532,7 +569,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.2";
+const VERSION="2026-12-25.3";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -546,22 +583,52 @@ function setUnsure(st,life){
   const total=Object.fromEntries(life.map(t=>[t.species.id,t.count]));
   const ids=new Set(Object.keys(n).filter(id=>n[id]>=(total[id]||0)));     /* every detection of it fell short */
   const tier={}; LADDER.forEach((_,i)=>(st["u"+i]||[]).forEach(x=>{if(!(x.species.id in tier)) tier[x.species.id]=i;}));
+  agreedSp().forEach(id=>ids.delete(id));                                  /* a bird she has confirmed by ear is no longer in doubt */
   UNSURE={ids,names:new Set([...ids].map(id=>nm[id])),n,nm,tier};
 }
 /* The birds that rule holds back get a list of their own on the Now tab: named, never counted, there to be listened to. */
-let doubtKey=null;
-async function drawDoubt(){
-  const ids=[...UNSURE.ids], key=ids.map(id=>id+":"+UNSURE.n[id]).sort().join(","); if(key===doubtKey) return;
-  if(!ids.length){ doubtKey=key; $("doubtSec").hidden=true; return; }
-  const best={};
-  try{ const st=await gql(`detections(first:100,speciesIds:[${ids.map(i=>`"${i}"`).join(",")}]){nodes{confidence species{id}}}`);
-       st.detections.nodes.forEach(x=>{best[x.species.id]=Math.max(best[x.species.id]||0,x.confidence);}); }
-  catch(e){ return; }                                                       /* try again at the next refresh */
-  doubtKey=key;
-  const rows=ids.map(id=>({id,name:UNSURE.nm[id],count:UNSURE.n[id],need:LADDER[UNSURE.tier[id]][1],best:best[id]||0})).sort((a,b)=>b.best-a.best||a.name.localeCompare(b.name));
-  $("doubt").innerHTML=rows.map(r=>`<li><button type="button" class="dbt" data-takes="${takesKey("doubt",{id:r.id,commonName:r.name},{words:"so far",multi:true})}" data-count="${r.count}" aria-expanded="false"><span class="dname">${esc(r.name)}</span><span class="dmeta">${plural(r.count,"song")} · ${r.best?Math.round(r.best*100)+"% sure at best · ":""}needs ${Math.round(r.need*100)}%</span></button></li>`).join("");
-  $("doubtNote").textContent=`The microphone thought it heard ${rows.length===1?"this bird":"these "+rows.length+" birds"}, but not clearly enough for a bird that is unlikely around here, so ${rows.length===1?"it stays":"they stay"} off the Haus list and out of every count. Tap a name to listen and judge for yourself.`;
-  $("doubtSec").hidden=false; reattachTakes();
+/* Her verdicts, one per song. Kept on the device for now; only a device opened with her link can give them. */
+const VKEY="haus-verdicts"; let VERD={}; try{VERD=JSON.parse(localStorage.getItem(VKEY)||"{}")||{}}catch(e){}
+const saveVerd=()=>{try{localStorage.setItem(VKEY,JSON.stringify(VERD))}catch(e){}};
+function agreedSp(){ return new Set(isOwner()?Object.values(VERD).filter(v=>v.v==="yes").map(v=>String(v.sp)):[]); }
+const art=n=>/^[aeiou]/i.test(n)?"an":"a", pctLikely=p=>p<.01?"under 1%":Math.round(p*100)+"%";
+let doubtKey=null, DOUBTS=[];
+async function drawDoubt(force){
+  const ids=[...UNSURE.ids], key=ids.map(id=>id+":"+UNSURE.n[id]).sort().join(","); if(key===doubtKey&&!force) return;
+  if(key!==doubtKey){
+    let nodes=[];
+    if(ids.length){
+      try{ nodes=(await gql(`detections(first:100,speciesIds:[${ids.map(i=>`"${i}"`).join(",")}]){nodes{id confidence probability species{id}}}`)).detections.nodes; }
+      catch(e){ return; }                                                   /* try again at the next refresh */
+    }
+    DOUBTS=nodes; doubtKey=key;
+  }
+  const by={}, mine=isOwner();
+  DOUBTS.forEach(x=>{const b=by[x.species.id]||(by[x.species.id]={best:0,p:null,left:0}); b.best=Math.max(b.best,x.confidence); if(b.p==null&&x.probability!=null) b.p=x.probability; if(!(mine&&VERD[x.id])) b.left++;});
+  const rows=ids.map(id=>({id,name:UNSURE.nm[id],count:UNSURE.n[id],need:LADDER[UNSURE.tier[id]][1],...(by[id]||{best:0,p:null,left:UNSURE.n[id]})})).filter(r=>r.left>0).sort((a,b)=>b.best-a.best||a.name.localeCompare(b.name));
+  $("doubt").innerHTML=rows.map(r=>`<li><button type="button" class="dbt" data-takes="${takesKey("doubt",{id:r.id,commonName:r.name},{words:"so far",multi:true})}" data-count="${r.count}" aria-expanded="false"><span class="dwho"><span class="dname">${esc(r.name)}</span>${r.p!=null?`<span class="dlike">${likely(r.p)} · about ${pctLikely(r.p)} likely this week</span>`:""}</span><span class="dmeta">${r.left<r.count?`${r.left} of ${r.count} still to judge`:plural(r.count,"song")} · ${r.best?Math.round(r.best*100)+"% sure at best · ":""}needs ${Math.round(r.need*100)}%</span></button></li>`).join("");
+  $("doubtNote").textContent=rows.length?`The microphone thought it heard ${rows.length===1?"this bird":"these "+rows.length+" birds"}, but not clearly enough for a bird that is unlikely around here, so ${rows.length===1?"it stays":"they stay"} off the Haus list and out of every count. Tap a name to listen and compare it with a confirmed recording${mine?", then say whether you agree":""}.`:"Nothing is in doubt right now. Birds the microphone is unsure about will wait here.";
+  $("tabN").textContent=rows.length||"";
+  drawResolved(); reattachTakes();
+}
+const verdDet=(id,v)=>({id,timestamp:v.ts,confidence:v.c,soundscape:v.s});
+function drawResolved(){
+  const list=isOwner()?Object.entries(VERD).sort((a,b)=>b[1].at-a[1].at):[];
+  $("resolvedSec").hidden=!list.length; if(!list.length) return;
+  $("resolvedNote").textContent="Songs you have judged. A bird you agree with joins the Haus list; one you disagree with stays off it. For now your verdicts are kept on this device only.";
+  $("resolved").innerHTML=list.map(([id,v])=>`<li class="resrow"><button type="button" class="dbt" data-play="${esc(id)}"><span class="dwho"><span class="dname">${esc(v.name)}</span><span class="dlike">${shortDay(v.ts)} · ${clockS(v.ts)} · ${Math.round(v.c*100)}% sure</span></span></button><span class="resv ${v.v}">${v.v==="yes"?"Agreed":"Disagreed"}</span><button type="button" class="pill" data-undo="${esc(id)}">Undo</button></li>`).join("");
+}
+function verdictChanged(before,msg){
+  saveVerd(); if(takes){ takes.el.querySelectorAll(".take").forEach(b=>{const v=VERD[b.dataset.id]; if(v) b.dataset.v=v.v; else delete b.dataset.v;}); paintVerdict(); }
+  if(msg) toast(msg);
+  if([...agreedSp()].sort().join()!==before){ doubtKey=null; load(); } else drawDoubt(true);
+}
+const agreedKey=()=>[...agreedSp()].sort().join();
+function paintVerdict(){
+  const bar=takes&&takes.vbar; if(!bar) return; const d=takes.spec._det; bar.hidden=!d; if(!d) return;
+  const v=VERD[d.id], when=`${shortDay(d.timestamp)} · ${clockS(d.timestamp)} · ${Math.round(d.confidence*100)}% sure`;
+  bar.innerHTML=v?`<p>${v.v==="yes"?"You agreed: "+art(takes.name)+" "+esc(takes.name)+".":"You disagreed: not "+art(takes.name)+" "+esc(takes.name)+"."}<small>${when}</small></p><span><button type="button" class="pill" data-v="undo">Undo</button></span>`
+    :`<p>Is this ${art(takes.name)} ${esc(takes.name)}?<small>${when}</small></p><span><button type="button" class="pill yes" data-v="yes">Agree</button><button type="button" class="pill" data-v="no">Disagree</button></span>`;
 }
 let unsureDone; const unsureReady=new Promise(r=>unsureDone=r);
 /* A day at the Haus is a Phoenix day (no daylight saving there). A bare date would be read as a UTC day, which ends at 5 pm. */
@@ -574,6 +641,7 @@ const Q=()=>`query($id:ID!){station(id:$id){latestDetectionAt earliestDetectionA
  today:topSpecies(limit:100,${span(phx(0))}){count species{id commonName scientificName imageUrl thumbnailUrl ebirdUrl wikipediaUrl}}
  life:topSpecies(limit:300,${ever()}){count species{id commonName scientificName imageUrl thumbnailUrl ebirdUrl wikipediaUrl}} ${DOUBT()}}}`;
 const $=id=>document.getElementById(id), player=$("player");
+let ownerOn=false; const isOwner=()=>ownerOn;
 let lastId=null, stopAt=null, playingEl=null, playingId=null, latest={};
 
 const ago=ts=>{const s=(Date.now()-new Date(ts))/1000;return s<90?"just now":s<3600?Math.round(s/60)+" min ago":s<86400?Math.round(s/3600)+" hr ago":Math.round(s/86400)+" days ago"};
@@ -652,18 +720,30 @@ function play(det, el){
   if(playingEl===el && !player.paused){player.pause(); return;}
   stopAll(); playingEl=el; playingId=det.id; el.classList.add("playing");
   if(el.id==="hPlay") $("hPlayText").textContent="Playing";
-  const s=det.soundscape; stopAt=s.endTime>s.startTime?s.endTime:null;
+  const s=det.soundscape, bo=boostOn&&BOOST[det.id]; stopAt=s.endTime>s.startTime?s.endTime:null;
   el.style.setProperty("--dur",(stopAt?stopAt-s.startTime+.4:3.4).toFixed(1)+"s");
   const sp=el.classList.contains("spec")?el:el._spec||(takes&&(takes.el.contains(el)||el===takes.playEl)?takes.spec:null);
   if(sp){ if(sp!==el) showSpec(sp,det,specCap(det,takes&&sp===takes.spec&&takes.multi)); liveSpec=sp; }
-  player.src=s.url;
-  player.onloadedmetadata=()=>{try{player.currentTime=s.startTime||0}catch(e){}};
+  if(bo){ stopAt=null; headT0=0; player.onloadedmetadata=null; player.src=bo.url; }       /* a quiet song, already turned up */
+  else{ headT0=s.startTime||0; player.src=s.url; player.onloadedmetadata=()=>{try{player.currentTime=s.startTime||0}catch(e){}}; if(boostOn) upgrade(det); }
   player.play().catch(stopAll);
+}
+/* If the turned-up copy of a quiet song is ready just after it starts, begin again with that. */
+function upgrade(det){
+  specData(det).then(()=>{
+    const bo=BOOST[det.id]; if(!bo||!boostOn||playingId!==det.id||player.currentTime-headT0>1.2) return;
+    swapping=true; setTimeout(()=>{swapping=false},1500); stopAt=null; headT0=0; player.onloadedmetadata=null; player.src=bo.url;
+    player.play().catch(()=>{swapping=false; stopAll();}); if(liveSpec) paintCap(liveSpec);
+  }).catch(()=>{});
+}
+function playRef(el,url){
+  stopAll(); playingEl=el; playingId=null; stopAt=20; headT0=0; el.classList.add("playing"); el.style.setProperty("--dur","20.4s");
+  player.onloadedmetadata=null; player.src=url; return player.play();
 }
 function stopAll(){document.querySelectorAll(".playing,.sounding,.live").forEach(e=>e.classList.remove("playing","sounding","live")); liveSpec=null; $("hPlayText").textContent="Hear the recording"; playingEl=null; playingId=null;}
 player.addEventListener("timeupdate",()=>{if(stopAt&&player.currentTime>=stopAt+.4)player.pause()});
 player.addEventListener("playing",()=>{
-  if(!playingEl) return;
+  swapping=false; if(!playingEl) return;
   const end=Math.min(isFinite(player.duration)?player.duration:1e9,stopAt?stopAt+.4:1e9);
   if(end<1e9) playingEl.style.setProperty("--dur",Math.max(.2,end-player.currentTime).toFixed(2)+"s");
   playingEl.classList.add("sounding");
@@ -671,7 +751,24 @@ player.addEventListener("playing",()=>{
 });
 
 /* ---------- spectrograms: a picture of each recording, worked out on the phone from the same audio it plays ---------- */
-const SPECW=560, SPECN=1024, SPECS={}, specKeys=[]; let liveSpec=null;
+const SPECW=560, SPECN=1024, SPECS={}, specKeys=[], BOOST={}; let liveSpec=null, headT0=0, swapping=false, boostOn=true;
+try{boostOn=localStorage.getItem("haus-boost")!=="0"}catch(e){}
+/* Faint songs are turned up before they play: rumble below 180 Hz comes out, the loudest moments are brought to a
+   comfortable level (never more than 40 times), and anything that would clip is rounded off. */
+function boostClip(x,sr){
+  const n=x.length; if(n<sr/4) return null;
+  const w=2*Math.PI*180/sr, cs=Math.cos(w), al=Math.sin(w)/Math.SQRT2, a0=1+al, b0=(1+cs)/2/a0, b1=-(1+cs)/a0, a1=-2*cs/a0, a2=(1-al)/a0;
+  const y=new Float32Array(n); let x1=0,x2=0,y1=0,y2=0;
+  for(let i=0;i<n;i++){const v=b0*x[i]+b1*x1+b0*x2-a1*y1-a2*y2; x2=x1; x1=x[i]; y2=y1; y1=v; y[i]=v;}
+  const m=new Float32Array(Math.ceil(n/4)); for(let i=0,k=0;i<n;i+=4,k++) m[k]=Math.abs(y[i]); m.sort();
+  const peak=m[Math.floor(m.length*.998)]||0, gain=Math.min(40,.5/Math.max(peak,1e-5)); if(gain<1.8) return null;
+  const buf=new ArrayBuffer(44+n*2), dv=new DataView(buf), str=(o,t)=>{for(let i=0;i<t.length;i++) dv.setUint8(o+i,t.charCodeAt(i))}, fade=Math.floor(sr*.012);
+  str(0,"RIFF"); dv.setUint32(4,36+n*2,true); str(8,"WAVEfmt "); dv.setUint32(16,16,true); dv.setUint16(20,1,true); dv.setUint16(22,1,true);
+  dv.setUint32(24,sr,true); dv.setUint32(28,sr*2,true); dv.setUint16(32,2,true); dv.setUint16(34,16,true); str(36,"data"); dv.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const f=Math.min(1,i/fade,(n-1-i)/fade); dv.setInt16(44+i*2,Math.round(32767*Math.tanh(y[i]*gain)*f),true);}
+  return {url:URL.createObjectURL(new Blob([buf],{type:"audio/wav"})),gain};
+}
+const paintCap=el=>{const c=el&&el.querySelector(".cap"); if(c) c.textContent=(el._cap||"")+(boostOn&&el._det&&BOOST[el._det.id]&&BOOST[el._det.id].gain>=4?" · quiet, turned up":"");};
 function fft(re,im){
   const n=re.length;
   for(let i=1,j=0;i<n;i++){let bit=n>>1; for(;j&bit;bit>>=1) j^=bit; j^=bit; if(i<j){let t=re[i];re[i]=re[j];re[j]=t; t=im[i];im[i]=im[j];im[j]=t;}}
@@ -684,13 +781,14 @@ function fft(re,im){
 }
 function specData(det){
   if(SPECS[det.id]) return SPECS[det.id];
-  specKeys.push(det.id); if(specKeys.length>40) delete SPECS[specKeys.shift()];
+  specKeys.push(det.id); if(specKeys.length>40){const k=specKeys.shift(); delete SPECS[k]; if(BOOST[k]&&playingId!==k){URL.revokeObjectURL(BOOST[k].url); delete BOOST[k];}}
   return SPECS[det.id]=(async()=>{
     const s=det.soundscape, raw=await (await fetch(s.url)).arrayBuffer();
     const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext, ctx=new AC(1,2,48000);
     const audio=await new Promise((ok,no)=>{const p=ctx.decodeAudioData(raw,ok,no); if(p&&p.catch) p.catch(no);});
     const sr=audio.sampleRate, all=audio.getChannelData(0);
     const from=Math.max(0,Math.floor((s.startTime||0)*sr)), to=Math.min(all.length,s.endTime>s.startTime?Math.ceil((s.endTime+.4)*sr):all.length), x=all.subarray(from,to);
+    try{const amp=boostClip(x,sr); if(amp) BOOST[det.id]=amp;}catch(e){}
     const bins=Math.min(SPECN/2,Math.round(10000/(sr/SPECN))), hop=Math.max(1,(x.length-SPECN)/(SPECW-1));
     const win=new Float32Array(SPECN).map((_,i)=>.5-.5*Math.cos(2*Math.PI*i/(SPECN-1))), db=new Float32Array(SPECW*bins), re=new Float32Array(SPECN), im=new Float32Array(SPECN);
     for(let c=0;c<SPECW;c++){
@@ -723,26 +821,65 @@ async function showSpec(el,det,cap){
     el.setAttribute("role","button"); el.setAttribute("aria-label","Picture of the song. Tap to play it.");
     el.addEventListener("click",()=>{const d=el._det; if(!d) return; const box=el.closest(".takes"), chip=box&&box.querySelector(`.take[data-id="${d.id}"]`); play(d,chip||el._owner||el);});
   }
-  el.querySelector(".cap").textContent=cap||"";
+  el._cap=cap||""; el.querySelector(".cap").textContent=el._cap; queueMicrotask(()=>{paintCap(el); if(takes&&el===takes.spec) paintVerdict();});
   if(el._det&&el._det.id===det.id){el._det=det; return;}
   el._det=det;
   try{
     const d=await specData(det); if(!el._det||el._det.id!==det.id) return;
     const cv=el.querySelector("canvas"); cv.height=d.bins; const g=cv.getContext("2d"), im=g.createImageData(SPECW,d.bins);
     for(let c=0;c<SPECW;c++) for(let b=0;b<d.bins;b++) im.data[((d.bins-1-b)*SPECW+c)*4+3]=d.a[c*d.bins+b];
-    g.putImageData(im,0,0); el._secs=d.secs; el.querySelector(".head").style.left="0%"; el.hidden=false;
+    g.putImageData(im,0,0); paintCap(el); el._secs=d.secs; el.querySelector(".head").style.left="0%"; el.hidden=false;
   }catch(e){ if(el._det&&el._det.id===det.id){el._det=null; el.hidden=true;} }
 }
 /* the playhead follows the audio itself, so it stays true however the page is redrawn */
 function headLoop(){
   if(!liveSpec||player.paused) return;
-  const s=liveSpec._det&&liveSpec._det.soundscape, t0=(s&&s.startTime)||0;
+  const t0=headT0;
   liveSpec.querySelector(".head").style.left=Math.min(100,Math.max(0,(player.currentTime-t0)/(liveSpec._secs||3)*100))+"%";
   requestAnimationFrame(headLoop);
 }
-player.addEventListener("pause",stopAll); player.addEventListener("ended",stopAll);
+player.addEventListener("pause",()=>{if(!swapping) stopAll()}); player.addEventListener("ended",stopAll);
 
 const CACHE="haus-station-1"; let retry;
+/* A recording of the same species that other people have confirmed, to compare with what the microphone caught.
+   From iNaturalist: research-grade observations only, matched on the exact species (never a near name), nearby ones first. */
+const REFS={}, normName=s=>(s||"").toLowerCase().replace(/[^a-z]/g,"");
+async function inat(path){ const r=await fetch("https://api.inaturalist.org/v1/"+path); if(!r.ok) throw new Error("inat "+r.status); return r.json(); }
+function refList(sp){
+  return REFS[sp.id]||(REFS[sp.id]=(async()=>{
+    let sci=sp.scientificName, ml=sp.mlUrl;
+    if(!sci){ const d=await root(`{species(id:"${sp.id}"){scientificName mlUrl}}`); sci=d.species.scientificName; ml=d.species.mlUrl; }
+    const want=normName(sp.commonName); let tx=null;
+    for(const q of [sp.commonName,sci]){
+      const j=await inat(`taxa?q=${encodeURIComponent(q)}&rank=species&is_active=true&per_page=10`);
+      tx=(j.results||[]).find(t=>t.iconic_taxon_name==="Aves"&&t.rank==="species"&&(t.name===sci||normName(t.preferred_common_name)===want)); if(tx) break;
+    }
+    if(!tx) return {list:[],ml};
+    const base=`observations?taxon_id=${tx.id}&sounds=true&quality_grade=research&sound_license=cc0,cc-by,cc-by-nc,cc-by-sa,cc-by-nc-sa,cc-by-nd,cc-by-nc-nd&order_by=votes&per_page=12`;
+    const pick=j=>(j.results||[]).filter(o=>o.taxon&&o.taxon.rank!=="hybrid"&&(o.taxon.id===tx.id||(o.taxon.ancestor_ids||[]).includes(tx.id))).flatMap(o=>(o.sounds||[]).filter(x=>x&&x.file_url&&/\.(mp3|m4a|wav|mp4|aac)(\?|$)/i.test(x.file_url)).slice(0,1).map(x=>({url:x.file_url,by:(o.user&&(o.user.name||o.user.login))||"",place:o.place_guess||"",lic:(x.license_code||"").toUpperCase().replace(/^CC-/,"CC "),link:"https://www.inaturalist.org/observations/"+encodeURIComponent(o.id)})));
+    let list=[]; try{ list=pick(await inat(base+"&lat=34.5&lng=-112.5&radius=600")); }catch(e){}
+    if(list.length<3){ const more=pick(await inat(base)); list=list.concat(more.filter(m=>!list.some(l=>l.url===m.url))); }
+    return {list:list.slice(0,8),ml};
+  })().catch(e=>{delete REFS[sp.id]; throw e;}));
+}
+function refStrip(sp){
+  const box=document.createElement("div"); box.className="ref"; let i=0, data=null, busy=false;
+  const label=`Hear a confirmed ${esc(sp.commonName)}`;
+  box.innerHTML=`<button type="button" class="pill refplay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg><span>${label}</span></button><button type="button" class="pill refnext" hidden>Another</button><p class="refcred"></p>`;
+  const btn=box.querySelector(".refplay"), words=btn.querySelector("span"), next=box.querySelector(".refnext"), cred=box.querySelector(".refcred");
+  const more=()=>data&&data.ml&&/^https:\/\/search\.macaulaylibrary\.org\//.test(data.ml)?` <a href="${esc(data.ml)}" target="_blank" rel="noopener">More at the Macaulay Library</a>`:"";
+  const credit=()=>{const r=data.list[i]; cred.innerHTML=`Recorded${r.by?" by "+esc(r.by):""}${r.place?" · "+esc(r.place):""}${r.lic?" · "+esc(r.lic):""} · <a href="${esc(r.link)}" target="_blank" rel="noopener">confirmed on iNaturalist</a>.${more()}`; next.hidden=data.list.length<2;};
+  const ready=refList(sp).then(d=>{data=d; if(!d.list.length){btn.disabled=true; words.textContent="No confirmed recording found"; cred.innerHTML=more();}}).catch(()=>{});
+  const go=async step=>{
+    if(busy) return; if(!step&&playingEl===btn&&!player.paused){player.pause(); return;}
+    if(!data){ busy=true; words.textContent="Finding a recording"; await ready; busy=false; words.innerHTML=label; if(!data){ try{ data=await refList(sp); }catch(e){ cred.textContent="Could not reach the recordings just now."; return; } } }
+    if(!data.list.length) return; i=(i+step+data.list.length)%data.list.length; credit();
+    playRef(btn,data.list[i].url).catch(()=>{stopAll(); cred.textContent="Tap once more to play it.";});
+  };
+  btn.onclick=()=>go(0); next.onclick=()=>go(1);
+  return box;
+}
+
 /* Every song of one bird. Any element with data-takes opens the list underneath it: a row on today's sheet, a plate on
    the Haus list, a name in the Summary ranking, or a name in a Day or Patterns grid. */
 const TAKES=24, TK={}; let takes=null;
@@ -767,9 +904,16 @@ function toggleTakes(tr){
   if(takes&&takes.key===o.key){closeTakes(); return;}
   closeTakes();
   const el=document.createElement("div"); el.className="takes fresh"; el.addEventListener("animationend",()=>el.classList.remove("fresh"),{once:true});
-  el.innerHTML='<div class="takes-top"><div class="takes-head"><p>Fetching its songs.</p></div></div><div class="spec" hidden></div><div class="takes-body"></div>';
+  el.innerHTML='<div class="takes-top"><div class="takes-head"><p>Fetching its songs.</p></div></div><div class="spec" hidden></div><div class="takes-extra"></div><div class="verdict" hidden></div><div class="takes-body"></div>';
   const playEl=tr.closest(".plate")||tr, first=latest[o.id];
   takes={...o,el,playEl,spec:el.querySelector(".spec"),named:!tr.closest("li"),sort:"new",nodes:[],cursor:null,total:0,count:+tr.dataset.count||0};
+  el.querySelector(".takes-extra").appendChild(refStrip({id:o.id,commonName:o.name}));
+  if(isOwner()&&/^doubt-/.test(o.key)){
+    const bar=takes.vbar=el.querySelector(".verdict");
+    bar.onclick=e=>{ const k=e.target.dataset.v, d=takes&&takes.spec._det; if(!k||!d) return; const before=agreedKey();
+      if(k==="undo") delete VERD[d.id]; else VERD[d.id]={v:k,sp:takes.id,name:takes.name,ts:d.timestamp,c:d.confidence,s:d.soundscape,at:Date.now()};
+      verdictChanged(before,k==="yes"?takes.name+" joins the Haus list":k==="no"?"Moved to Resolved":""); };
+  }
   placeTakes(tr,el); tr.setAttribute("aria-expanded","true");
   if(o.autoplay&&first) play(first,playEl);          /* straight from the tap, so phones allow the sound */
   fetchTakes(takes);
@@ -816,6 +960,7 @@ function drawTakes(tk){
     b.setAttribute("aria-label",`Play the ${tk.name} song from ${tk.multi?niceDay(n.timestamp.slice(0,10))+", ":""}${clockS(n.timestamp)}, ${pct}% sure`);
     b.innerHTML=`<span>${when}</span><small>${pct}%</small>`;
     if(!n.soundscape||!n.soundscape.url) b.disabled=true;
+    if(tk.vbar&&VERD[n.id]) b.dataset.v=VERD[n.id].v;
     if(playingId===n.id&&!player.paused&&(!playingEl||!playingEl.isConnected)){b.classList.add("playing"); playingEl=b;}
     b.onclick=()=>play(n,b); grid.appendChild(b);
   });
@@ -1094,6 +1239,7 @@ async function showBird(){
   $("bPic").setAttribute("aria-label",sp.commonName);
   heroPhoto(sp).then(u=>{if(u&&birdId()===id) $("bPic").style.backgroundImage=`url("${u}")`;});
   const bp=$("bPlay"); bp.hidden=!best; bp._spec=$("bSpec"); $("bSpec")._owner=bp;
+  const br=$("bRef"); if(br.dataset.id!==id){ br.dataset.id=id; br.innerHTML=""; br.appendChild(refStrip(sp)); }
   if(best){ $("bPlaySub").textContent=`${whenLong(best.timestamp)} · ${Math.round(best.confidence*100)}% sure`; bp.onclick=()=>play(best,bp); if(playingEl!==bp&&!(playingEl&&playingEl.id==="bFirst")) showSpec($("bSpec"),best,specCap(best,true)); }
   const hours=Array(24).fill(0); ((st.t[0]||{}).bins||[]).forEach(b=>{hours[Math.floor(b.key)%24]+=b.count});
   const busy=hours.indexOf(Math.max(...hours)), sun=sunHours(D), firstHr=hours.findIndex(v=>v>0);
@@ -1125,7 +1271,16 @@ async function showBird(){
   facts(first);
   if(startDay<D&&first.timestamp.slice(0,10)===D) $("bKick").innerHTML='On the Haus list <span class="stamp">NEW HERE</span>';
 }
-const SHOW={day:showDay,summary:showSummary,patterns:showPatterns,bird:showBird};
+async function showUnsure(){ await drawDoubt(true); }
+$("resolved").addEventListener("click",e=>{
+  const u=e.target.closest("[data-undo]"), pl=e.target.closest("[data-play]");
+  if(u){ const before=agreedKey(); delete VERD[u.dataset.undo]; verdictChanged(before,"Back in Not sure"); }
+  else if(pl&&VERD[pl.dataset.play]) play(verdDet(pl.dataset.play,VERD[pl.dataset.play]),pl);
+});
+function paintBoost(){ $("boostBtn").textContent=boostOn?"Quiet songs are turned up (tap to play them as recorded).":"Quiet songs play as recorded (tap to turn them up)."; }
+$("boostBtn").onclick=()=>{ boostOn=!boostOn; try{localStorage.setItem("haus-boost",boostOn?"1":"0")}catch(e){} if(!player.paused) player.pause(); paintBoost(); document.querySelectorAll(".spec").forEach(paintCap); };
+paintBoost();
+const SHOW={day:showDay,summary:showSummary,patterns:showPatterns,unsure:showUnsure,bird:showBird};
 function current(){if(birdId())return "bird"; const v=location.hash.slice(1);return SHOW[v]&&v!=="bird"?v:"now"}
 function route(byHand){
   const v=current(); if(byHand) grow=true;
@@ -1314,7 +1469,7 @@ const OWNER={h:"45f14210ac0b680a8a0da9a4d116de3e2409aa256a77dcf027772fe42499614b
     if((await sha("haus|"+k)).map(b=>b.toString(16).padStart(2,"0")).join("")!==OWNER.h) throw 0;
     const pad=await sha("name|"+k); owner={name:new TextDecoder().decode(Uint8Array.from(atob(OWNER.c),(ch,i)=>ch.charCodeAt(0)^pad[i]))};
     if(!INTRO.preview) try{localStorage.setItem("haus-owner",k)}catch(e){}
-    $("iFor").textContent="A Christmas present for "+owner.name+"."; $("iMerry").textContent="Merry Christmas, "+owner.name+"."; $("iAgain").hidden=false;
+    $("iFor").textContent="A Christmas present for "+owner.name+"."; $("iMerry").textContent="Merry Christmas, "+owner.name+"."; $("iAgain").hidden=false; ownerOn=true; if(agreedSp().size){doubtKey=null; load();} else drawDoubt(true);
     box.classList.remove("wait"); if(!seen) openIntro();
   }catch(e){ box.classList.remove("wait"); box.hidden=true; }
 })();
