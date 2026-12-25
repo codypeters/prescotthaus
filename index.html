@@ -395,6 +395,18 @@ footer a{color:inherit}
 .take{position:relative;overflow:hidden}
 .take.sounding::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--on-jay);opacity:.6;transform-origin:0 50%;animation:reach var(--dur,3.4s) linear backwards}
 .latest .photo{position:relative;overflow:hidden}
+.gal{position:absolute;inset:0;z-index:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;outline-offset:-3px}
+.gal::-webkit-scrollbar{display:none}
+.gal figure{flex:0 0 100%;margin:0;scroll-snap-align:center;scroll-snap-stop:always;background:var(--rule)}
+.gal img{display:block;width:100%;height:100%;object-fit:cover}
+.galdots{position:absolute;left:0;right:0;bottom:12px;z-index:2;display:flex;justify-content:center;gap:7px;pointer-events:none}
+.galdots i{width:7px;height:7px;border-radius:50%;background:#fff;opacity:.5;box-shadow:0 0 0 1px rgba(10,20,26,.35);transition:opacity .2s,transform .2s}
+.galdots i.on{opacity:1;transform:scale(1.25)}
+.galcred{position:absolute;left:0;top:0;z-index:2;max-width:86%;font:400 10.5px/1.3 var(--mono);color:#fff;background:rgba(10,20,26,.62);padding:5px 8px;pointer-events:none}
+.galnav{position:absolute;top:50%;z-index:2;width:40px;height:40px;margin-top:-20px;border-radius:50%;border:0;background:rgba(10,20,26,.55);color:#fff;display:none;place-items:center;cursor:pointer}
+.galnav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.galnav.prev{left:10px}.galnav.next{right:10px}
+@media (hover:hover) and (pointer:fine){.galnav{display:grid;opacity:0;transition:opacity .2s}.photo:hover .galnav,.galnav:focus-visible{opacity:1}}
 .latest .photo::before{content:"";position:absolute;inset:0;background:inherit;animation:drift 32s ease-in-out infinite alternate}
 @keyframes drift{to{transform:scale(1.08) translate(1.2%,-1%)}}
 .takes.fresh,.view.enter{animation:arrive .32s ease-out}
@@ -545,7 +557,7 @@ footer a{color:inherit}
 </dialog>
 <a id="heard" href="#now" role="status" aria-live="polite" hidden><span class="hpic"></span><span class="hwords"><b></b><small></small></span></a>
 
-<footer>Heard by a thumb-sized microphone at the Haus and named by BirdNET. The less likely a bird is in this area, the surer the microphone must be before it is listed. Data from <a href="https://app.birdweather.com/stations/33206">BirdWeather station 33206</a>. Photos from BirdWeather and Wikimedia Commons contributors. <button class="linkish" id="boostBtn" type="button"></button> <button class="linkish" id="reqBtn" type="button" hidden>Ask for a change</button> <button class="linkish" id="iAgain" type="button" hidden>Play the introduction</button></footer>
+<footer>Heard by a thumb-sized microphone at the Haus and named by BirdNET. The less likely a bird is in this area, the surer the microphone must be before it is listed. Data from <a href="https://app.birdweather.com/stations/33206">BirdWeather station 33206</a>. Photos from BirdWeather, Wikimedia Commons and iNaturalist contributors. <button class="linkish" id="boostBtn" type="button"></button> <button class="linkish" id="reqBtn" type="button" hidden>Ask for a change</button> <button class="linkish" id="iAgain" type="button" hidden>Play the introduction</button></footer>
 </div>
 <div id="intro" role="dialog" aria-modal="true" aria-label="Introduction" tabindex="-1" hidden>
 <div class="track" id="iTrack">
@@ -597,7 +609,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.7";
+const VERSION="2026-12-25.8";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -726,15 +738,66 @@ async function wikiPhoto(title,mustBe){
     if(mustBe && nameKey(pg.title)!==nameKey(mustBe)) return null;
     return pg.thumbnail.source;}catch(e){return null;}
 }
-async function inatPhoto(sp){
-  const sci=nameKey(sp.scientificName), com=nameKey(sp.commonName), stem=s=>(nameKey(s).split(" ")[1]||"").slice(0,5);
+async function inatTaxon(sp){
+  const sci=nameKey(sp.scientificName), com=nameKey(sp.commonName), stem=x=>(nameKey(x).split(" ")[1]||"").slice(0,5);
   for(const q of [sp.scientificName,sp.commonName]){
     if(!q) continue;
     try{const r=await fetch("https://api.inaturalist.org/v1/taxa?taxon_id=3&rank=species&per_page=8&q="+encodeURIComponent(q));
-      const t=((await r.json()).results||[]).find(x=>(sci&&nameKey(x.name)===sci)||(com&&sci&&nameKey(x.preferred_common_name)===com&&stem(x.name)&&stem(x.name)===stem(sci))), p=t&&t.default_photo;
-      if(p&&p.medium_url) return p.medium_url.replace("/medium.","/large.");}catch(e){}
+      const t=((await r.json()).results||[]).find(x=>(sci&&nameKey(x.name)===sci)||(com&&sci&&nameKey(x.preferred_common_name)===com&&stem(x.name)&&stem(x.name)===stem(sci)));
+      if(t) return t;}catch(e){}
   }
   return null;
+}
+async function inatPhoto(sp){ const t=await inatTaxon(sp), p=t&&t.default_photo; return p&&p.medium_url?p.medium_url.replace("/medium.","/large."):null; }
+/* More photos of the same bird, to swipe through on its page. They come from the photos iNaturalist's curators chose for
+   exactly this species (same strict name match as above), openly licensed ones only. Repeats are dropped twice over: by
+   photo number, and by a tiny fingerprint of the picture itself, so the same shot from two sources shows once. */
+const GAL={};
+function imgPrint(src){
+  return new Promise(res=>{ const im=new Image(); im.crossOrigin="anonymous"; im.onerror=()=>res(null);
+    im.onload=()=>{ try{ const c=document.createElement("canvas"); c.width=9; c.height=8; const g=c.getContext("2d",{willReadFrequently:true}); g.drawImage(im,0,0,9,8);
+      const d=g.getImageData(0,0,9,8).data, bits=[]; for(let y=0;y<8;y++) for(let x=0;x<8;x++){const k=(y*9+x)*4; bits.push((d[k]*3+d[k+1]*6+d[k+2])>(d[k+4]*3+d[k+5]*6+d[k+6])?1:0);} res(bits); }catch(e){res(null)} };
+    im.src=src; });
+}
+const printGap=(a,b)=>a.reduce((n,v,k)=>n+(v!==b[k]),0), photoNo=u=>(String(u).match(/\/photos\/(\d+)\//)||[])[1]||null;
+function gallery(sp){
+  return GAL[sp.id]||(GAL[sp.id]=(async()=>{
+    const first=await heroPhoto(sp), all=first?[{src:first,small:first,cred:""}]:[];
+    try{
+      const t=await inatTaxon(sp);
+      if(t){ const j=await (await fetch("https://api.inaturalist.org/v1/taxa/"+t.id)).json();
+        ((((j.results||[])[0])||{}).taxon_photos||[]).forEach(tp=>{
+          const ph=tp.photo, tx=tp.taxon; if(!ph||!ph.license_code||!ph.medium_url) return;
+          if(tx&&tx.id!==t.id&&!(tx.ancestor_ids||[]).includes(t.id)) return;
+          const who=(ph.attribution||"").replace(/^\(c\)\s*/i,"").split(",")[0].trim(), lic=ph.license_code.toUpperCase().replace(/^CC-/,"CC ");
+          all.push({src:ph.medium_url.replace("/medium.","/large."),small:ph.medium_url,cred:"Photo: "+(/rights reserved/i.test(who)||!who?"":who+" · ")+lic+" · iNaturalist"});
+        }); }
+    }catch(e){}
+    const prints=await Promise.all(all.slice(0,14).map(x=>imgPrint(x.small))), keep=[];
+    all.slice(0,14).forEach((x,k)=>{ x.print=prints[k]; x.no=photoNo(x.src);
+      if(keep.some(y=>(x.no&&x.no===y.no)||x.src===y.src||(x.print&&y.print&&printGap(x.print,y.print)<=8))) return;
+      keep.push(x); });
+    return keep.slice(0,8);
+  })());
+}
+async function drawGallery(sp,id){
+  const box=$("bPic"); if(box.dataset.gal===id) return;
+  let list=[]; try{ list=await gallery(sp); }catch(e){}
+  if(birdId()!==id||box.dataset.gal===id) return; box.dataset.gal=id; box.querySelectorAll(".gal,.galdots,.galcred,.galnav").forEach(e=>e.remove());
+  if(list.length<2) return;
+  const gal=document.createElement("div"), dots=document.createElement("div"), cred=document.createElement("span"); gal.className="gal"; dots.className="galdots"; cred.className="galcred"; gal.tabIndex=0;
+  gal.setAttribute("aria-label",`${list.length} photos of the ${sp.commonName}. Swipe sideways to see them.`);
+  list.forEach((x,k)=>{ const f=document.createElement("figure"), im=document.createElement("img"), d=document.createElement("i");
+    im.alt=`${sp.commonName}, photo ${k+1} of ${list.length}`; im.decoding="async"; if(k) im.loading="lazy"; im.src=x.src; f._cred=x.cred;
+    im.onerror=()=>{ f.remove(); d.remove(); paint(); }; f.appendChild(im); gal.appendChild(f); dots.appendChild(d); });
+  const at=()=>Math.round(gal.scrollLeft/Math.max(1,gal.clientWidth));
+  const paint=()=>{ const k=Math.min(gal.children.length-1,at()), f=gal.children[k]; [...dots.children].forEach((d,n)=>d.classList.toggle("on",n===k)); cred.textContent=(f&&f._cred)||""; cred.hidden=!cred.textContent; dots.hidden=gal.children.length<2; nav.forEach(b=>b.hidden=gal.children.length<2); };
+  const go=step=>gal.scrollTo({left:(at()+step)*gal.clientWidth,behavior:calm.matches?"auto":"smooth"});
+  const nav=[[-1,"Previous photo","M15 5l-7 7 7 7"],[1,"Next photo","M9 5l7 7-7 7"]].map(([step,label,path])=>{ const b=document.createElement("button"); b.type="button"; b.className="galnav "+(step<0?"prev":"next"); b.setAttribute("aria-label",label);
+    b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`; b.onclick=()=>go(step); return b; });
+  let tick=0; gal.addEventListener("scroll",()=>{ cancelAnimationFrame(tick); tick=requestAnimationFrame(paint); },{passive:true});
+  gal.addEventListener("keydown",e=>{ if(e.key==="ArrowRight"){go(1); e.preventDefault();} else if(e.key==="ArrowLeft"){go(-1); e.preventDefault();} });
+  box.append(gal,dots,cred,...nav); box.setAttribute("role","group"); paint();
 }
 async function heroPhoto(sp,skip=0){
   const key=sp.id+":"+skip; if(PH[key]!==undefined) return PH[key];
@@ -1302,7 +1365,7 @@ async function showBird(){
   const say=(name,msg)=>{$("bName").textContent=name; $("bWhen").textContent=msg;};
   if(box.dataset.id!==id){
     box.dataset.id=id; ["bName","bSci","bWhen","bAbout","bLinks","bFacts","bHours","bDays","bHoursNote","bSongsBtn"].forEach(k=>$(k).innerHTML="");
-    $("bPic").style.backgroundImage=""; $("bSpec").hidden=true; $("bSpec")._det=null; $("bPlay").hidden=true; $("bSongs").hidden=true; $("bKick").textContent="On the Haus list";
+    $("bPic").style.backgroundImage=""; $("bPic").innerHTML=""; delete $("bPic").dataset.gal; $("bPic").setAttribute("role","img"); $("bSpec").hidden=true; $("bSpec")._det=null; $("bPlay").hidden=true; $("bSongs").hidden=true; $("bKick").textContent="On the Haus list";
   }
   await unsureReady; if(mine!==seq) return;
   if(UNSURE.ids.has(id)) return say("Not sure yet","The microphone has not heard this bird clearly enough to list it.");
@@ -1317,6 +1380,7 @@ async function showBird(){
   if(!$("bPic").style.backgroundImage) $("bPic").style.backgroundImage=`url("${sp.imageUrl||sp.thumbnailUrl}")`;
   $("bPic").setAttribute("aria-label",sp.commonName);
   heroPhoto(sp).then(u=>{if(u&&birdId()===id) $("bPic").style.backgroundImage=`url("${u}")`;});
+  drawGallery(sp,id);
   const bp=$("bPlay"); bp.hidden=!best; bp._spec=$("bSpec"); $("bSpec")._owner=bp;
   const br=$("bRef"); if(br.dataset.id!==id){ br.dataset.id=id; br.innerHTML=""; br.appendChild(refStrip(sp)); }
   if(best){ $("bPlaySub").textContent=`${whenLong(best.timestamp)} · ${Math.round(best.confidence*100)}% sure`; bp.onclick=()=>play(best,bp); if(playingEl!==bp&&!(playingEl&&playingEl.id==="bFirst")) showSpec($("bSpec"),best,specCap(best,true)); }
