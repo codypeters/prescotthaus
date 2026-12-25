@@ -239,6 +239,56 @@ footer a{color:inherit}
 .pill.tiny{min-height:32px;padding:6px 11px;margin-left:8px;vertical-align:middle}
 #bSongsBtn{margin:0 0 4px}
 #bLinks a{white-space:nowrap}
+/* first-time introduction: five full screens, night turning to dawn, then the page itself */
+#intro{position:fixed;inset:0;z-index:60;overflow:hidden;color:var(--ink);background:#060d13;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  --ink:#eef4f7;--muted:#a9bac4;--rule:rgba(255,255,255,.22);--paper:#0b151c;--jay:#74b4f0;--on-jay:#0b1a24;
+  transition:transform .85s cubic-bezier(.7,0,.2,1)}
+#intro[data-scene="4"]{--ink:#13222b;--muted:#4c5f69;--rule:#c6d1d7;--paper:#e8eef1;--jay:#2467ad;--on-jay:#ffffff}
+#intro.leaving{transform:translateY(-102%)}
+#intro .sky i{position:absolute;inset:0;opacity:0;transition:opacity 1.4s ease}
+#intro .sky i:nth-child(1){background:linear-gradient(#060d13,#0c1a25 62%,#13283a);opacity:1}
+#intro .sky i:nth-child(2){background:linear-gradient(#0b1626,#1f2e4b 52%,#54466a 84%,#9c6068)}
+#intro .sky i:nth-child(3){background:linear-gradient(#14294a,#2f4873 44%,#6f6a93 68%,#d79c86 88%,#f2cd9c)}
+#intro[data-scene="3"]{--muted:#dde7ee}
+#intro[data-scene="3"] .wave path{stroke:#ffffff}
+#intro .sky i:nth-child(4){background:linear-gradient(#b9d2e6,#e8eef1 58%)}
+#intro[data-scene="2"] .sky i:nth-child(2),#intro[data-scene="3"] .sky i:nth-child(-n+3),#intro[data-scene="4"] .sky i{opacity:1}
+#intro .wave{position:absolute;left:0;bottom:calc(env(safe-area-inset-bottom) + 92px);width:100%;height:110px}
+#intro .wave path{fill:none;stroke:var(--jay);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;transition:stroke 1.2s}
+#intro .scene{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;max-width:780px;margin:0 auto;
+  padding:calc(env(safe-area-inset-top) + 64px) 28px calc(env(safe-area-inset-bottom) + 226px);opacity:0;visibility:hidden;transition:opacity .35s ease,visibility 0s .35s}
+#intro .scene.on{opacity:1;visibility:visible;transition:opacity .5s ease .15s}
+#intro .scene.on>:not(h2),#intro .scene.on h2 span{animation:irise .85s cubic-bezier(.2,.75,.2,1) backwards}
+#intro .scene.on>:nth-child(1){animation-delay:.2s}#intro .scene.on>:nth-child(2){animation-delay:.3s}#intro .scene.on>:nth-child(3){animation-delay:.75s}
+#intro .scene.on>:nth-child(4){animation-delay:.95s}#intro .scene.on>:nth-child(5){animation-delay:1.15s}
+#intro .scene.on h2 span:nth-child(1){animation-delay:.34s}#intro .scene.on h2 span:nth-child(2){animation-delay:.48s}#intro .scene.on h2 span:nth-child(3){animation-delay:.62s}
+@keyframes irise{from{opacity:0;transform:translateY(28px)}}
+#intro .mark{width:84px;height:84px;border-radius:22%;margin:0 0 28px;box-shadow:0 10px 34px rgba(0,0,0,.45)}
+#intro .ik{font:600 12.5px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--jay);margin:0 0 16px}
+#intro h2{font:800 clamp(42px,min(13.5vw,9.4vh),108px)/.9 var(--display);letter-spacing:-.042em;margin:0}
+#intro h2 span{display:block}
+#intro .ip{font:400 clamp(16px,4.4vw,19px)/1.5 var(--body);color:var(--muted);max-width:34ch;margin:22px 0 0}
+#intro .icard{margin:22px 0 0;max-width:520px}
+#intro .spec{margin:0;background:repeating-linear-gradient(to top,transparent 0 calc(20% - 1px),rgba(255,255,255,.1) calc(20% - 1px) 20%),rgba(255,255,255,.05)}
+#intro .spec canvas{filter:invert(1)}
+#intro .spec .cap{background:none}
+#intro .hear{margin:16px 0 0}
+#intro .hear .disc{width:54px;height:54px}
+#intro .inum{font:400 14px/1.2 var(--mono);color:var(--muted);margin:24px 0 0;display:flex;align-items:baseline;gap:8px 10px;flex-wrap:wrap}
+#intro .inum b{font:800 clamp(38px,11vw,64px)/.9 var(--display);letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums}
+#intro .inum i{font-style:normal;opacity:.5}
+#intro .ifaces{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 0;max-height:136px;overflow:hidden}
+#intro .ifaces img{width:64px;height:64px;object-fit:cover;background:rgba(255,255,255,.08)}
+#intro .scene.on .ifaces img{animation:irise .6s cubic-bezier(.2,.75,.2,1) backwards;animation-delay:calc(1s + var(--i,0)*70ms)}
+#intro .go{align-self:flex-start;margin:30px 0 0;border:0;border-radius:999px;background:var(--jay);color:var(--on-jay);font:800 20px/1 var(--display);letter-spacing:-.01em;padding:20px 30px;cursor:pointer}
+#intro .go:active{transform:scale(.97)}
+#intro .skip{position:absolute;right:18px;top:calc(env(safe-area-inset-top) + 14px);z-index:2;background:none;border:0;padding:12px;font:600 12.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);cursor:pointer}
+#intro .inav{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 24px);max-width:780px;margin:0 auto;padding:0 28px;display:flex;align-items:center;justify-content:space-between;min-height:48px}
+#intro .dots{display:flex;gap:7px}
+#intro .dots i{width:7px;height:7px;border-radius:7px;background:var(--rule);transition:width .3s,background .3s}
+#intro .dots i.on{width:24px;background:var(--jay)}
+#intro .next{border:0;border-radius:999px;background:var(--ink);color:var(--paper);font:600 13px/1 var(--mono);letter-spacing:.06em;padding:16px 22px;cursor:pointer}
+.linkish{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 /* motion: each one marks something happening (a song playing, a song arriving, a chart being drawn) */
 @property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
 .disc{position:relative}
@@ -373,12 +423,53 @@ footer a{color:inherit}
 </div>
 <div id="tip" role="status"></div>
 
-<footer>Heard by a thumb-sized microphone at the Haus and named by BirdNET. The less likely a bird is in this area, the surer the microphone must be before it is listed. Data from <a href="https://app.birdweather.com/stations/33206">BirdWeather station 33206</a>. Photos from BirdWeather and Wikimedia Commons contributors.</footer>
+<footer>Heard by a thumb-sized microphone at the Haus and named by BirdNET. The less likely a bird is in this area, the surer the microphone must be before it is listed. Data from <a href="https://app.birdweather.com/stations/33206">BirdWeather station 33206</a>. Photos from BirdWeather and Wikimedia Commons contributors. <button class="linkish" id="iAgain" type="button">Play the introduction</button></footer>
+</div>
+<div id="intro" role="dialog" aria-modal="true" aria-label="Introduction" hidden>
+  <div class="sky" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <svg class="wave" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"><path id="iWave" d="M0 100L1000 100"/></svg>
+  <button class="skip" id="iSkip" type="button">Skip</button>
+  <section class="scene">
+    <img class="mark" src="icon-loon.png" alt="" width="84" height="84">
+    <p class="ik">A Christmas present</p>
+    <h2><span>The Haus</span> <span>is listening.</span></h2>
+  </section>
+  <section class="scene">
+    <p class="ik">The microphone</p>
+    <h2><span>It is the size</span> <span>of your thumb.</span></h2>
+    <p class="ip">It sits outside and listens from first light until the last bird goes quiet. Every day, all year.</p>
+  </section>
+  <section class="scene">
+    <p class="ik">The ear</p>
+    <h2><span>When a bird sings,</span> <span>it knows who.</span></h2>
+    <p class="ip">Each song is compared with thousands of species, then checked against the birds that live around Prescott.</p>
+    <div class="icard">
+      <div class="spec" id="iSpec" hidden></div>
+      <button class="hear" id="iPlay" type="button" hidden>
+        <span class="disc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg><span class="bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span></span>
+        <span class="hear-label"><b id="iBird"></b><small id="iBirdSub"></small></span>
+      </button>
+    </div>
+  </section>
+  <section class="scene">
+    <p class="ik">The record</p>
+    <h2><span>Every song</span> <span>is kept.</span></h2>
+    <p class="inum"><b id="iSongs">0</b> songs <i>·</i> <b id="iBirds">0</b> birds <span id="iSince"></span></p>
+    <div class="ifaces" id="iFaces"></div>
+    <p class="ip">Each one has its time, its recording and a picture of its sound. Play any of them back.</p>
+  </section>
+  <section class="scene">
+    <p class="ik">Merry Christmas</p>
+    <h2><span>It’s yours.</span></h2>
+    <p class="ip">Open it whenever you like to see who is singing, hear them again, and watch the Haus list grow.</p>
+    <button class="go" id="iGo" type="button">See who’s singing</button>
+  </section>
+  <div class="inav"><span class="dots" id="iDots" aria-hidden="true"></span><button class="next" id="iNext" type="button">Next</button></div>
 </div>
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-24.15";
+const VERSION="2026-12-24.16";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -396,7 +487,7 @@ function setUnsure(st,life){
 let unsureDone; const unsureReady=new Promise(r=>unsureDone=r);
 /* A day at the Haus is a Phoenix day (no daylight saving there). A bare date would be read as a UTC day, which ends at 5 pm. */
 const span=(a,b=a)=>`period:{from:"${a}T00:00:00-07:00",to:"${b}T23:59:59-07:00"}`;
-const Q=()=>`query($id:ID!){station(id:$id){latestDetectionAt
+const Q=()=>`query($id:ID!){station(id:$id){latestDetectionAt earliestDetectionAt
  detections(first:40){nodes{id timestamp confidence species{id commonName scientificName imageUrl thumbnailUrl wikipediaSummary ebirdUrl wikipediaUrl} soundscape{url startTime endTime}}}
  today:topSpecies(limit:100,${span(phx(0))}){count species{id commonName scientificName imageUrl thumbnailUrl ebirdUrl wikipediaUrl}}
  life:topSpecies(limit:300){count species{id commonName scientificName imageUrl thumbnailUrl ebirdUrl wikipediaUrl}} ${DOUBT}}}`;
@@ -464,6 +555,7 @@ function countTo(el,n){
   el._raf=requestAnimationFrame(step);
 }
 let seenIds=null, prevCount=null, grow=false;
+const INTRO={scene:0,open:false,data:null,raf:0,level:0};
 function marks(n){
   const shown=Math.min(n,20); let x=1, out="";
   for(let i=1;i<=shown;i++){
@@ -669,6 +761,8 @@ async function load(){
   const keep=t=>!UNSURE.ids.has(t.species.id);
   const dets=st.detections.nodes.filter(keep), today=(st.today||[]).filter(keep), life=(st.life||[]).filter(keep);
   latest={}; dets.forEach(d=>{latest[d.species.id]??=d});
+  INTRO.data={best:[...dets].sort((a,b)=>b.confidence-a.confidence)[0],songs:life.reduce((a,t)=>a+t.count,0),birds:life.length,since:st.earliestDetectionAt,
+    faces:life.slice(0,12).map(t=>t.species.thumbnailUrl||t.species.imageUrl).filter(Boolean)}; introFill();
   const lifeCount=Object.fromEntries(life.map(t=>[t.species.id,t.count]));
   const firstToday=t=>lifeCount[t.species.id]!==undefined && lifeCount[t.species.id]<=t.count;
   /* "New here" only means something once the Haus has history: at least one species heard before today. */
@@ -979,6 +1073,57 @@ document.addEventListener("pointerover",e=>{const t=e.target.closest("[data-tip]
 document.addEventListener("pointerout",e=>{if(e.pointerType==="mouse"&&e.target.closest("[data-tip]"))tipHide()});
 document.addEventListener("click",e=>{const t=e.target.closest("[data-tip]");t?tipShow(t):tipHide()});
 addEventListener("scroll",tipHide,{passive:true});
+
+/* ---------- first-time introduction ---------- */
+const iEnergy=[.1,.75,1,.5,.2];
+/* the line along the bottom is the microphone's ear: nearly flat in the quiet, busy when the story gets to the birds */
+function introWave(t){
+  if(!INTRO.open) return;
+  const e=INTRO.level+=(iEnergy[INTRO.scene]-INTRO.level)*.05, T=t/1000; let d="";
+  for(let x=0;x<=1000;x+=6){
+    const burst=Math.pow(Math.max(0,Math.sin(x*.011-T*1.3)),5)+.55*Math.pow(Math.max(0,Math.sin(x*.023+T*.8+2)),7);
+    d+=(x?"L":"M")+x+" "+(100+e*(7+80*burst)*(.6*Math.sin(x*.19+T*9)+.4*Math.sin(x*.47-T*13))).toFixed(1);
+  }
+  $("iWave").setAttribute("d",d);
+  if(!calm.matches) INTRO.raf=requestAnimationFrame(introWave);
+}
+function introNumbers(){ const d=INTRO.data; if(!d) return; ["iSongs","iBirds"].forEach(k=>$(k).textContent="0"); setTimeout(()=>{countTo($("iSongs"),d.songs); countTo($("iBirds"),d.birds);},calm.matches?0:520); }
+function introScene(n){
+  INTRO.scene=n; const box=$("intro"); box.dataset.scene=n;
+  box.querySelectorAll(".scene").forEach((s,i)=>s.classList.toggle("on",i===n));
+  $("iDots").innerHTML=[0,1,2,3,4].map(i=>`<i${i===n?' class="on"':""}></i>`).join("");
+  $("iNext").hidden=$("iSkip").hidden=n===4;
+  if(n===3) introNumbers();
+  if(calm.matches){INTRO.level=iEnergy[n]; introWave(3000);}
+}
+function introFill(){
+  const d=INTRO.data; if(!d||!INTRO.open) return;
+  const b=d.best, p=$("iPlay");
+  if(b&&!p._det){ p._det=b; p._spec=$("iSpec"); $("iSpec")._owner=p; p.hidden=false;
+    $("iBird").textContent=b.species.commonName; $("iBirdSub").textContent=`Tap to hear it · ${Math.round(b.confidence*100)}% sure`;
+    p.onclick=()=>play(b,p); showSpec($("iSpec"),b,specCap(b)); }
+  $("iSince").textContent=d.since?"· since "+shortDay(d.since):"";
+  if(!$("iFaces").childElementCount) $("iFaces").innerHTML=d.faces.map((u,i)=>`<img src="${esc(u)}" alt="" style="--i:${i}" onerror="this.remove()">`).join("");
+  if(INTRO.scene===3&&$("iSongs").textContent==="0") introNumbers();
+}
+function openIntro(){
+  const box=$("intro"); INTRO.open=true; INTRO.level=0; box.hidden=false; box.classList.remove("leaving"); document.body.style.overflow="hidden";
+  introScene(0); introFill(); cancelAnimationFrame(INTRO.raf); INTRO.raf=requestAnimationFrame(introWave);
+}
+function closeIntro(){
+  try{localStorage.setItem("haus-intro","1")}catch(e){}
+  const box=$("intro"); box.classList.add("leaving"); document.body.style.overflow="";
+  setTimeout(()=>{box.hidden=true; INTRO.open=false; if(playingEl===$("iPlay")&&!player.paused) player.pause();},calm.matches?0:900);
+}
+$("intro").addEventListener("click",e=>{ if(e.target.closest("button,.spec,a")) return; if(INTRO.scene<4) introScene(INTRO.scene+1); });
+$("iNext").onclick=()=>introScene(Math.min(4,INTRO.scene+1)); $("iSkip").onclick=$("iGo").onclick=closeIntro; $("iAgain").onclick=()=>{scrollTo(0,0); openIntro()};
+document.addEventListener("keydown",e=>{
+  if(!INTRO.open||$("intro").hidden) return;
+  if(e.key==="Escape") closeIntro();
+  else if(e.key==="ArrowLeft") introScene(Math.max(0,INTRO.scene-1));
+  else if((e.key==="ArrowRight"||e.key===" "||e.key==="Enter")&&!e.target.closest("button")){e.preventDefault(); INTRO.scene<4?introScene(INTRO.scene+1):closeIntro();}
+});
+{ let seen=true; try{seen=!!localStorage.getItem("haus-intro")}catch(e){} if(!seen||location.hash==="#intro") openIntro(); }
 
 route(true); setInterval(()=>{if(!document.hidden&&current()!=="now")route()},120000);
 load(); setInterval(()=>{if(!document.hidden)load()},30000); setInterval(()=>{if(!document.hidden)checkVersion()},600000);
