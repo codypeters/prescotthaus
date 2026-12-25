@@ -224,17 +224,21 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .take[data-v="no"]{opacity:.6}
 .take[data-v="maybe"] small::after{content:" ?"}
 .verdict span{flex-wrap:wrap}
-#reqBox,#micBox{width:min(92vw,520px);max-height:86vh;border:1px solid var(--ink);border-radius:10px;padding:22px;background:var(--sheet);color:var(--ink)}
-#reqBox::backdrop,#micBox::backdrop{background:rgba(10,20,26,.55)}
-#reqBox h3,#micBox h3{font:800 24px/1 var(--display);letter-spacing:-.02em;margin:0 0 8px}
-#reqBox h4,#micBox h4{font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:20px 0 0}
-#reqBox p,#micBox p{margin:0 0 12px;font-size:15px;color:var(--muted)}
+#reqBox,#micBox,#setBox{width:min(92vw,520px);max-height:86vh;border:1px solid var(--ink);border-radius:10px;padding:22px;background:var(--sheet);color:var(--ink)}
+#reqBox::backdrop,#micBox::backdrop,#setBox::backdrop{background:rgba(10,20,26,.55)}
+#reqBox h3,#micBox h3,#setBox h3{font:800 24px/1 var(--display);letter-spacing:-.02em;margin:0 0 8px}
+#reqBox h4,#micBox h4,#setBox h4{font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:20px 0 0}
+#reqBox p,#micBox p,#setBox p{margin:0 0 12px;font-size:15px;color:var(--muted)}
 .micsteps{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:14px 0}
 .micsteps button{font:600 15px/1.2 var(--body);padding:13px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--paper);color:var(--ink);cursor:pointer;text-align:left}
 .micsteps button small{display:block;font:400 11.5px/1.35 var(--mono);color:var(--muted);margin-top:4px}
 .micsteps button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .micsteps button[aria-pressed="true"] small{color:inherit;opacity:.75}
 .micsteps button:disabled{opacity:.55;cursor:default}
+.micsteps.one{grid-template-columns:1fr;margin:10px 0 4px}
+#setBox .reqrow{margin-top:18px}
+.mastr .gear{padding:8px 11px}
+@media (max-width:430px){.mastr:has(.gear:not([hidden])) .share:not(.gear) span{display:none}.mastr:has(.gear:not([hidden])) .share:not(.gear){padding:8px 11px}}
 #micBox .micfacts{font:400 12px/1.5 var(--mono)}
 #reqBox textarea{display:block;width:100%;box-sizing:border-box;font:400 16px/1.45 var(--body);color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:11px 12px;resize:vertical}
 .reqrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 8px}
@@ -442,6 +446,7 @@ footer a{color:inherit}
   <div class="mastr">
     <button class="status" id="status" type="button" aria-label="Refresh"><i></i><span id="statusText">Listening</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button>
     <button class="share" id="share" type="button" aria-label="Share this page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg><span>Share</span></button>
+    <button class="share gear" id="gear" type="button" aria-label="Settings" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </div>
 </header>
 <p class="tally-line"><span><b id="sToday">0</b> songs today</span><span><b id="sSpecies">0</b> species today</span><span><b id="sLife">0</b> on the Haus list</span></p>
@@ -556,6 +561,18 @@ footer a{color:inherit}
 </div>
 <div id="tip" role="status"></div>
 <div id="toast" role="status"></div>
+<dialog id="setBox" aria-labelledby="setTitle">
+  <h3 id="setTitle">Settings</h3>
+  <h4>How songs play</h4>
+  <div class="micsteps one" id="soundSteps" role="group" aria-label="How songs play"></div>
+  <h4>The station</h4>
+  <div class="micsteps one" id="setList">
+    <button id="micBtn" type="button" hidden>Microphone sensitivity<small>How much the microphone turns up what it sends</small></button>
+    <button id="reqBtn" type="button" hidden>Ask for a change<small>Send a request about this page</small></button>
+    <button id="iAgain" type="button" hidden>Play the introduction<small>The opening from Christmas morning</small></button>
+  </div>
+  <div class="reqrow"><small id="setVer"></small><span><button class="pill" id="setClose" type="button">Close</button></span></div>
+</dialog>
 <dialog id="micBox" aria-labelledby="micTitle">
   <h3 id="micTitle">Microphone sensitivity</h3>
   <p>How much the microphone turns up what it sends. Higher makes the recordings louder. It does not make the microphone hear farther, and close, loud birds can distort.</p>
@@ -574,8 +591,7 @@ footer a{color:inherit}
 </dialog>
 <a id="heard" href="#now" role="status" aria-live="polite" hidden><span class="hpic"></span><span class="hwords"><b></b><small></small></span></a>
 
-<footer>Heard by a thumb-sized microphone at the Haus and named by BirdNET. The less likely a bird is in this area, the surer the microphone must be before it is listed. Data from <a href="https://app.birdweather.com/stations/33206">BirdWeather station 33206</a>. Photos from BirdWeather, Wikimedia Commons and iNaturalist contributors. Reference recordings from xeno-canto contributors. <button class="linkish" id="boostBtn" type="button"></button> <button class="linkish" id="reqBtn" type="button" hidden>Ask for a change</button>
-<button class="linkish" id="micBtn" type="button" hidden>Microphone sensitivity</button> <button class="linkish" id="iAgain" type="button" hidden>Play the introduction</button></footer>
+<footer>Heard by a thumb-sized microphone at the Haus and named by BirdNET. The less likely a bird is in this area, the surer the microphone must be before it is listed. Data from <a href="https://app.birdweather.com/stations/33206">BirdWeather station 33206</a>. Photos from BirdWeather, Wikimedia Commons and iNaturalist contributors. Reference recordings from xeno-canto contributors.</footer>
 </div>
 <div id="intro" role="dialog" aria-modal="true" aria-label="Introduction" tabindex="-1" hidden>
 <div class="track" id="iTrack">
@@ -627,7 +643,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.12";
+const VERSION="2026-12-25.13";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -897,7 +913,7 @@ function setSound(mode){
 }
 function paintSound(){
   document.querySelectorAll(".soundpill").forEach(b=>{b.textContent="Sound: "+SOUND_WORDS[soundMode].toLowerCase();});
-  const fb=document.getElementById("boostBtn"); if(fb) fb.textContent={loud:"Quiet songs are turned up (tap to also ease the background hiss).",clean:"Quiet songs are turned up and the hiss is eased (tap to play them as recorded).",raw:"Songs play as recorded (tap to turn quiet ones up)."}[soundMode];
+  document.querySelectorAll("#soundSteps button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===soundMode)));
 }
 const nextSound=()=>setSound(SOUNDS[(SOUNDS.indexOf(soundMode)+1)%SOUNDS.length]);
 function soundPill(){ const b=document.createElement("button"); b.type="button"; b.className="pill soundpill"; b.setAttribute("aria-label","Change how recordings are played"); b.textContent="Sound: "+SOUND_WORDS[soundMode].toLowerCase(); b.onclick=e=>{e.stopPropagation(); nextSound();}; return b; }
@@ -1530,7 +1546,13 @@ $("resolved").addEventListener("click",e=>{
   if(u) undoVerdict(u.dataset.undo);
   else if(pl&&VERD[pl.dataset.play]) play(verdDet(pl.dataset.play,VERD[pl.dataset.play]),pl);
 });
-$("boostBtn").onclick=nextSound; paintSound();
+const SOUND_NOTES={loud:"Quiet songs are turned up",clean:"Quiet songs are turned up and the background hiss is eased",raw:"Nothing is changed"};
+$("soundSteps").innerHTML=SOUNDS.map(m=>`<button type="button" data-mode="${m}" aria-pressed="false">${SOUND_WORDS[m]}<small>${SOUND_NOTES[m]}</small></button>`).join("");
+$("soundSteps").onclick=e=>{ const b=e.target.closest("button[data-mode]"); if(b) setSound(b.dataset.mode); };
+$("gear").onclick=()=>{ $("setVer").textContent="Version "+VERSION; $("setBox").showModal(); };
+$("setClose").onclick=()=>$("setBox").close();
+$("setList").addEventListener("click",e=>{ if(e.target.closest("button")) $("setBox").close(); },true);   /* the sheet steps aside for what it opens */
+paintSound();
 const SHOW={day:showDay,summary:showSummary,patterns:showPatterns,unsure:showUnsure,bird:showBird};
 function current(){if(birdId())return "bird"; const v=location.hash.slice(1);return SHOW[v]&&v!=="bird"?v:"now"}
 function route(byHand){
@@ -1720,7 +1742,7 @@ const OWNER={h:"45f14210ac0b680a8a0da9a4d116de3e2409aa256a77dcf027772fe42499614b
     if((await sha("haus|"+k)).map(b=>b.toString(16).padStart(2,"0")).join("")!==OWNER.h) throw 0;
     const pad=await sha("name|"+k); owner={name:new TextDecoder().decode(Uint8Array.from(atob(OWNER.c),(ch,i)=>ch.charCodeAt(0)^pad[i]))};
     if(!INTRO.preview) try{localStorage.setItem("haus-owner",k)}catch(e){}
-    $("iFor").textContent="A Christmas present for "+owner.name+"."; $("iMerry").textContent="Merry Christmas, "+owner.name+"."; $("iAgain").hidden=false; ownerOn=true; ownerKey=k; $("reqBtn").hidden=!RELAY; $("micBtn").hidden=!RELAY; if(agreedSp().size){doubtKey=null; load();} else drawDoubt(true);
+    $("iFor").textContent="A Christmas present for "+owner.name+"."; $("iMerry").textContent="Merry Christmas, "+owner.name+"."; $("iAgain").hidden=false; $("gear").hidden=false; ownerOn=true; ownerKey=k; $("reqBtn").hidden=!RELAY; $("micBtn").hidden=!RELAY; if(agreedSp().size){doubtKey=null; load();} else drawDoubt(true);
     box.classList.remove("wait"); if(!seen) openIntro();
   }catch(e){ box.classList.remove("wait"); box.hidden=true; }
 })().finally(()=>{ relaySync(); setInterval(()=>{if(!document.hidden) relaySync()},120000); document.addEventListener("visibilitychange",()=>{if(!document.hidden) relaySync()}); });
