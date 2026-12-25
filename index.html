@@ -244,7 +244,8 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .ref .refplay{display:inline-flex;align-items:center;gap:8px;color:var(--ink);position:relative;overflow:hidden}
 .ref .refplay svg{width:11px;height:11px;fill:currentColor;flex:none}
 .ref .refplay.playing{background:var(--jay);border-color:var(--jay);color:var(--on-jay)}
-.ref .refcred{flex:1 1 100%;margin:0;font:400 11.5px/1.5 var(--mono);color:var(--muted)}
+.ref .reflead{flex:1 0 100%;font:600 13.5px/1.3 var(--body);color:var(--ink)}
+.refcred{flex:1 1 100%;margin:0;font:400 11.5px/1.5 var(--mono);color:var(--muted)}
 .ref .refcred a{color:inherit}
 .ref .reflink{display:inline-flex;align-items:center;color:var(--ink);text-decoration:none}
 .ref .reflink::after{content:"\2197";margin-left:6px;font-size:11px}
@@ -609,7 +610,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.8";
+const VERSION="2026-12-25.9";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -835,18 +836,18 @@ function play(det, el){
   if(playingEl===el && !player.paused){player.pause(); return;}
   stopAll(); playingEl=el; playingId=det.id; el.classList.add("playing");
   if(el.id==="hPlay") $("hPlayText").textContent="Playing";
-  const s=det.soundscape, bo=boostOn&&BOOST[det.id]; stopAt=s.endTime>s.startTime?s.endTime:null;
+  const s=det.soundscape, bo=boostFor(det.id); nowDet=det; stopAt=s.endTime>s.startTime?s.endTime:null;
   el.style.setProperty("--dur",(stopAt?stopAt-s.startTime+.4:3.4).toFixed(1)+"s");
   const sp=el.classList.contains("spec")?el:el._spec||(takes&&(takes.el.contains(el)||el===takes.playEl)?takes.spec:null);
   if(sp){ if(sp!==el) showSpec(sp,det,specCap(det,takes&&sp===takes.spec&&takes.multi)); liveSpec=sp; }
   if(bo){ stopAt=null; headT0=0; player.onloadedmetadata=null; player.src=bo.url; }       /* a quiet song, already turned up */
-  else{ headT0=s.startTime||0; player.src=s.url; player.onloadedmetadata=()=>{try{player.currentTime=s.startTime||0}catch(e){}}; if(boostOn) upgrade(det); }
+  else{ headT0=s.startTime||0; player.src=s.url; player.onloadedmetadata=()=>{try{player.currentTime=s.startTime||0}catch(e){}}; if(soundMode!=="raw") upgrade(det); }
   player.play().catch(stopAll);
 }
 /* If the turned-up copy of a quiet song is ready just after it starts, begin again with that. */
 function upgrade(det){
   specData(det).then(()=>{
-    const bo=BOOST[det.id]; if(!bo||!boostOn||playingId!==det.id||player.currentTime-headT0>1.2) return;
+    const bo=boostFor(det.id); if(!bo||playingId!==det.id||player.currentTime-headT0>1.2) return;
     swapping=true; setTimeout(()=>{swapping=false},1500); stopAt=null; headT0=0; player.onloadedmetadata=null; player.src=bo.url;
     player.play().catch(()=>{swapping=false; stopAll();}); if(liveSpec) paintCap(liveSpec);
   }).catch(()=>{});
@@ -866,28 +867,47 @@ player.addEventListener("playing",()=>{
 });
 
 /* ---------- spectrograms: a picture of each recording, worked out on the phone from the same audio it plays ---------- */
-const SPECW=560, SPECN=1024, SPECS={}, specKeys=[], BOOST={}; let liveSpec=null, headT0=0, swapping=false, boostOn=true;
-try{boostOn=localStorage.getItem("haus-boost")!=="0"}catch(e){}
+const SPECW=560, SPECN=1024, SPECS={}, specKeys=[], BOOST={}; let liveSpec=null, headT0=0, swapping=false, nowDet=null;
+/* How recordings are played: "loud" turns quiet songs up and changes nothing else (the default), "clean" also eases
+   the background hiss, "raw" plays exactly what the microphone sent. */
+const SOUNDS=["loud","clean","raw"], SOUND_WORDS={loud:"Louder",clean:"Louder, less hiss",raw:"As recorded"}; let soundMode="loud";
+try{ const sm=localStorage.getItem("haus-sound"); if(SOUNDS.includes(sm)) soundMode=sm; else if(localStorage.getItem("haus-boost")==="0") soundMode="raw"; }catch(e){}
+const boostFor=id=>{ const b=BOOST[id]; return !b||soundMode==="raw"?null:(soundMode==="clean"&&b.clean)||b.loud||null; };
+function setSound(mode){
+  soundMode=mode; try{localStorage.setItem("haus-sound",mode)}catch(e){}
+  paintSound(); document.querySelectorAll(".spec").forEach(paintCap);
+  if(nowDet&&playingEl&&!player.paused&&playingId===nowDet.id){ const d=nowDet, e=playingEl; playingEl=null; play(d,e); }       /* hear the same song again, the new way */
+}
+function paintSound(){
+  document.querySelectorAll(".soundpill").forEach(b=>{b.textContent="Sound: "+SOUND_WORDS[soundMode].toLowerCase();});
+  const fb=document.getElementById("boostBtn"); if(fb) fb.textContent={loud:"Quiet songs are turned up (tap to also ease the background hiss).",clean:"Quiet songs are turned up and the hiss is eased (tap to play them as recorded).",raw:"Songs play as recorded (tap to turn quiet ones up)."}[soundMode];
+}
+const nextSound=()=>setSound(SOUNDS[(SOUNDS.indexOf(soundMode)+1)%SOUNDS.length]);
+function soundPill(){ const b=document.createElement("button"); b.type="button"; b.className="pill soundpill"; b.setAttribute("aria-label","Change how recordings are played"); b.textContent="Sound: "+SOUND_WORDS[soundMode].toLowerCase(); b.onclick=e=>{e.stopPropagation(); nextSound();}; return b; }
 /* Faint songs are turned up before they play: rumble below 180 Hz comes out, the loudest moments are brought to a
    comfortable level (never more than 400 times), and anything that would clip is rounded off. The steady background
    hiss is filtered out first, so it is the bird that gets louder. */
-/* The noise filter: learn how loud the steady background is at every pitch (the level each pitch sits at for the quietest
-   third of the clip), take that much away, and keep a tenth of what is left underneath so the result still sounds natural. */
+/* The hiss filter, kept gentle on purpose. It learns how loud the steady background is at every pitch (the level each
+   pitch sits at for the quietest third of the clip) and turns down only what is close to that level, by 10 dB at most.
+   Anything clearly louder than the background is left almost untouched, so the quiet parts of a call keep their
+   place beside the loud parts. (The first version took 14 to 18 dB off the faint parts of a call, which bent its shape.) */
 function denoise(x){
-  const N=1024, H=256, B=N/2+1, n=x.length, FLOOR=.1; if(n<N*4) return x;
+  const N=1024, H=256, B=N/2+1, n=x.length, FLOOR=.3; if(n<N*4) return x;
   const F=Math.floor((n-N)/H)+1, win=new Float32Array(N); for(let i=0;i<N;i++) win[i]=.5-.5*Math.cos(2*Math.PI*i/N);
-  const re=new Float32Array(N), im=new Float32Array(N), mag=new Float32Array(F*B);
-  for(let f=0;f<F;f++){ const o=f*H; for(let i=0;i<N;i++){re[i]=x[o+i]*win[i]; im[i]=0;} fft(re,im); for(let b=0;b<B;b++) mag[f*B+b]=Math.hypot(re[b],im[b]); }
-  const noise=new Float32Array(B), col=new Float32Array(F);
-  for(let b=0;b<B;b++){ for(let f=0;f<F;f++) col[f]=mag[f*B+b]; col.sort(); noise[b]=col[Math.floor(F*.3)]; }
-  const y=new Float32Array(n), norm=new Float32Array(n), g=new Float32Array(B), held=new Float32Array(B).fill(FLOOR);
+  const re=new Float32Array(N), im=new Float32Array(N), G=new Float32Array(F*B);
+  for(let f=0;f<F;f++){ const o=f*H; for(let i=0;i<N;i++){re[i]=x[o+i]*win[i]; im[i]=0;} fft(re,im); for(let b=0;b<B;b++) G[f*B+b]=Math.hypot(re[b],im[b]); }
+  const col=new Float32Array(F);
+  for(let b=0;b<B;b++){
+    for(let f=0;f<F;f++) col[f]=G[f*B+b]; col.sort(); const k=3*col[Math.floor(F*.3)], kk=k*k+1e-20;
+    for(let f=0;f<F;f++){ const m=G[f*B+b], mm=m*m; G[f*B+b]=FLOOR+(1-FLOOR)*mm/(mm+kk); }
+  }
+  /* soften the turning-down across neighbouring moments and pitches, so nothing flutters */
+  const S=new Float32Array(F*B), at=(f,b)=>G[(f<0?0:f>=F?F-1:f)*B+(b<0?0:b>=B?B-1:b)];
+  for(let f=0;f<F;f++) for(let b=0;b<B;b++) S[f*B+b]=(4*at(f,b)+2*(at(f-1,b)+at(f+1,b)+at(f,b-1)+at(f,b+1))+at(f-1,b-1)+at(f+1,b-1)+at(f-1,b+1)+at(f+1,b+1))/16;
+  const y=new Float32Array(n), norm=new Float32Array(n);
   for(let f=0;f<F;f++){
     const o=f*H; for(let i=0;i<N;i++){re[i]=x[o+i]*win[i]; im[i]=0;} fft(re,im);
-    for(let b=0;b<B;b++){ const m=mag[f*B+b], v=m>0?(m-2.6*noise[b])/m:0; g[b]=v<FLOOR?FLOOR:v; }
-    for(let b=0;b<B;b++){
-      const v=(g[b?b-1:0]+2*g[b]+g[b<B-1?b+1:b])/4, h=Math.max(v,held[b]*.7); held[b]=h;      /* smoothed across pitch, and let go gently in time */
-      re[b]*=h; im[b]*=-h; if(b>0&&b<N/2){re[N-b]*=h; im[N-b]*=-h;}
-    }
+    for(let b=0;b<B;b++){ const h=S[f*B+b]; re[b]*=h; im[b]*=-h; if(b>0&&b<N/2){re[N-b]*=h; im[N-b]*=-h;} }
     fft(re,im);                                                                            /* the conjugate went in, so this is the way back */
     for(let i=0;i<N;i++){ y[o+i]+=re[i]/N*win[i]; norm[o+i]+=win[i]*win[i]; }
   }
@@ -899,16 +919,19 @@ function boostClip(x,sr){
   const w=2*Math.PI*180/sr, cs=Math.cos(w), al=Math.sin(w)/Math.SQRT2, a0=1+al, b0=(1+cs)/2/a0, b1=-(1+cs)/a0, a1=-2*cs/a0, a2=(1-al)/a0;
   let y=new Float32Array(n), x1=0,x2=0,y1=0,y2=0;
   for(let i=0;i<n;i++){const v=b0*x[i]+b1*x1+b0*x2-a1*y1-a2*y2; x2=x1; x1=x[i]; y2=y1; y1=v; y[i]=v;}
-  y=denoise(y);
-  const m=new Float32Array(Math.ceil(n/4)); for(let i=0,k=0;i<n;i+=4,k++) m[k]=Math.abs(y[i]); m.sort();
-  const peak=m[Math.floor(m.length*.998)]||0, gain=Math.min(400,.5/Math.max(peak,1e-5)); if(gain<1.8) return null;
+  const loud=wavOf(y,sr,1.8); let clean=null; try{ clean=wavOf(denoise(y),sr,0); }catch(e){}
+  return loud||clean?{loud,clean}:null;
+}
+function wavOf(y,sr,least){
+  const n=y.length, m=new Float32Array(Math.ceil(n/4)); for(let i=0,k=0;i<n;i+=4,k++) m[k]=Math.abs(y[i]); m.sort();
+  const peak=m[Math.floor(m.length*.998)]||0, gain=Math.max(1,Math.min(400,.5/Math.max(peak,1e-5))); if(gain<least) return null;
   const buf=new ArrayBuffer(44+n*2), dv=new DataView(buf), str=(o,t)=>{for(let i=0;i<t.length;i++) dv.setUint8(o+i,t.charCodeAt(i))}, fade=Math.floor(sr*.012);
   str(0,"RIFF"); dv.setUint32(4,36+n*2,true); str(8,"WAVEfmt "); dv.setUint32(16,16,true); dv.setUint16(20,1,true); dv.setUint16(22,1,true);
   dv.setUint32(24,sr,true); dv.setUint32(28,sr*2,true); dv.setUint16(32,2,true); dv.setUint16(34,16,true); str(36,"data"); dv.setUint32(40,n*2,true);
   for(let i=0;i<n;i++){const f=Math.min(1,i/fade,(n-1-i)/fade); dv.setInt16(44+i*2,Math.round(32767*Math.tanh(y[i]*gain)*f),true);}
   return {url:URL.createObjectURL(new Blob([buf],{type:"audio/wav"})),gain};
 }
-const paintCap=el=>{const c=el&&el.querySelector(".cap"); if(c) c.textContent=(el._cap||"")+(boostOn&&el._det&&BOOST[el._det.id]&&BOOST[el._det.id].gain>=60?" · faint, boosted":"");};
+const paintCap=el=>{const c=el&&el.querySelector(".cap"); if(c) c.textContent=(el._cap||"")+(()=>{const b=el._det&&boostFor(el._det.id); return !b?"":soundMode==="clean"&&BOOST[el._det.id].clean===b?" · hiss eased":b.gain>=60?" · faint, boosted":"";})();};
 function fft(re,im){
   const n=re.length;
   for(let i=1,j=0;i<n;i++){let bit=n>>1; for(;j&bit;bit>>=1) j^=bit; j^=bit; if(i<j){let t=re[i];re[i]=re[j];re[j]=t; t=im[i];im[i]=im[j];im[j]=t;}}
@@ -921,7 +944,7 @@ function fft(re,im){
 }
 function specData(det){
   if(SPECS[det.id]) return SPECS[det.id];
-  specKeys.push(det.id); if(specKeys.length>40){const k=specKeys.shift(); delete SPECS[k]; if(BOOST[k]&&playingId!==k){URL.revokeObjectURL(BOOST[k].url); delete BOOST[k];}}
+  specKeys.push(det.id); if(specKeys.length>40){const k=specKeys.shift(); delete SPECS[k]; if(BOOST[k]&&playingId!==k){[BOOST[k].loud,BOOST[k].clean].forEach(v=>v&&URL.revokeObjectURL(v.url)); delete BOOST[k];}}
   return SPECS[det.id]=(async()=>{
     const s=det.soundscape, raw=await (await fetch(s.url)).arrayBuffer();
     const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext, ctx=new AC(1,2,48000);
@@ -1002,22 +1025,20 @@ function refList(sp){
     return {list:list.slice(0,8),ml};
   })().catch(e=>{delete REFS[sp.id]; throw e;}));
 }
+/* Reference recordings come only from Cornell (eBird, the library behind Merlin) and Audubon. Neither lets another page
+   play its recordings, so these open the bird's own page there. Earlier versions played community recordings from
+   iNaturalist in the page; those were too uneven to compare against, so they are no longer offered. */
+const EBIRD={};
+const audubonSlug=n=>(n||"").toLowerCase().replace(/['’`]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
 function refStrip(sp){
-  const box=document.createElement("div"); box.className="ref"; let i=0, data=null, busy=false;
-  const label=`Hear a confirmed ${esc(sp.commonName)}`;
-  box.innerHTML=`<button type="button" class="pill refplay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg><span>${label}</span></button><button type="button" class="pill refnext" hidden>Next recording</button><a class="pill reflink" target="_blank" rel="noopener" hidden>Songs and calls on eBird</a><p class="refcred"></p>`;
-  const btn=box.querySelector(".refplay"), words=btn.querySelector("span"), next=box.querySelector(".refnext"), cred=box.querySelector(".refcred");
-  const link=box.querySelector(".reflink"), more=()=>"", setLink=u=>{ if(u&&/^https:\/\/ebird\.org\/species\/[a-z0-9]+$/i.test(u)){ link.href=u; link.hidden=false; } };
-  setLink(sp.ebirdUrl);
-  const credit=()=>{const r=data.list[i]; cred.innerHTML=`Recorded${r.by?" by "+esc(r.by):""}${r.place?" · "+esc(r.place):""}${r.lic?" · "+esc(r.lic):""} · <a href="${esc(r.link)}" target="_blank" rel="noopener">confirmed on iNaturalist</a>. Birds have several songs and calls, so try a few.${more()}`; next.hidden=data.list.length<2; next.textContent=`Next recording (now ${i+1} of ${data.list.length})`;};
-  const ready=refList(sp).then(d=>{data=d; setLink(d.ml); if(!d.list.length){btn.disabled=true; words.textContent="No confirmed recording found"; cred.innerHTML=more();}}).catch(()=>{});
-  const go=async step=>{
-    if(busy) return; if(!step&&playingEl===btn&&!player.paused){player.pause(); return;}
-    if(!data){ busy=true; words.textContent="Finding a recording"; await ready; busy=false; words.innerHTML=label; if(!data){ try{ data=await refList(sp); }catch(e){ cred.textContent="Could not reach the recordings just now."; return; } } }
-    if(!data.list.length) return; i=(i+step+data.list.length)%data.list.length; credit();
-    playRef(btn,data.list[i].url).catch(()=>{stopAll(); cred.textContent="Tap once more to play it.";});
-  };
-  btn.onclick=()=>go(0); next.onclick=()=>go(1);
+  const box=document.createElement("div"); box.className="ref";
+  const okEb=u=>u&&/^https:\/\/ebird\.org\/species\/[a-z0-9]+$/i.test(u)?u:null, eb=okEb(sp.ebirdUrl), au=audubonSlug(sp.commonName);
+  box.innerHTML=`<span class="reflead">Compare with a confirmed ${esc(sp.commonName)}</span>`
+    +`<a class="pill reflink cornell" target="_blank" rel="noopener"${eb?` href="${esc(eb)}"`:" hidden"}>Cornell (eBird)</a>`
+    +(au?`<a class="pill reflink" target="_blank" rel="noopener" href="https://www.audubon.org/field-guide/bird/${au}">Audubon</a>`:"")
+    +`<p class="refcred">Their songs and calls open on their own pages.</p>`;
+  if(!eb&&sp.id) (EBIRD[sp.id]||(EBIRD[sp.id]=root(`{species(id:"${sp.id}"){ebirdUrl}}`).then(d=>okEb(d.species.ebirdUrl)).catch(()=>null)))
+    .then(u=>{ const a=box.querySelector(".cornell"); if(u&&a){ a.href=u; a.hidden=false; } });
   return box;
 }
 
@@ -1093,6 +1114,7 @@ function drawTakes(tk){
     p.onclick=()=>{if(tk.sort===k)return; tk.sort=k; tk.cursor=null; sort.querySelectorAll("[aria-pressed]").forEach(x=>x.setAttribute("aria-pressed",String(x===p))); fetchTakes(tk);};
     sort.appendChild(p);
   });
+  sort.appendChild(soundPill());
   const x=pill("Close"); x.onclick=e=>{e.stopPropagation(); closeTakes()}; sort.appendChild(x);
   head.appendChild(sort); top.appendChild(head);
   const grid=document.createElement("div"); grid.className="takes-grid"; let day="";
@@ -1382,7 +1404,7 @@ async function showBird(){
   heroPhoto(sp).then(u=>{if(u&&birdId()===id) $("bPic").style.backgroundImage=`url("${u}")`;});
   drawGallery(sp,id);
   const bp=$("bPlay"); bp.hidden=!best; bp._spec=$("bSpec"); $("bSpec")._owner=bp;
-  const br=$("bRef"); if(br.dataset.id!==id){ br.dataset.id=id; br.innerHTML=""; br.appendChild(refStrip(sp)); }
+  const br=$("bRef"); if(br.dataset.id!==id){ br.dataset.id=id; br.innerHTML=""; const sr=refStrip(sp); sr.insertBefore(soundPill(),sr.firstChild); br.appendChild(sr); }
   if(best){ $("bPlaySub").textContent=`${whenLong(best.timestamp)} · ${Math.round(best.confidence*100)}% sure`; bp.onclick=()=>play(best,bp); if(playingEl!==bp&&!(playingEl&&playingEl.id==="bFirst")) showSpec($("bSpec"),best,specCap(best,true)); }
   const hours=Array(24).fill(0); ((st.t[0]||{}).bins||[]).forEach(b=>{hours[Math.floor(b.key)%24]+=b.count});
   const busy=hours.indexOf(Math.max(...hours)), sun=sunHours(D), firstHr=hours.findIndex(v=>v>0);
@@ -1446,9 +1468,7 @@ $("resolved").addEventListener("click",e=>{
   if(u) undoVerdict(u.dataset.undo);
   else if(pl&&VERD[pl.dataset.play]) play(verdDet(pl.dataset.play,VERD[pl.dataset.play]),pl);
 });
-function paintBoost(){ $("boostBtn").textContent=boostOn?"Songs are cleaned of background hiss and turned up (tap to play them as recorded).":"Songs play as recorded (tap to clean them and turn them up)."; }
-$("boostBtn").onclick=()=>{ boostOn=!boostOn; try{localStorage.setItem("haus-boost",boostOn?"1":"0")}catch(e){} if(!player.paused) player.pause(); paintBoost(); document.querySelectorAll(".spec").forEach(paintCap); };
-paintBoost();
+$("boostBtn").onclick=nextSound; paintSound();
 const SHOW={day:showDay,summary:showSummary,patterns:showPatterns,unsure:showUnsure,bird:showBird};
 function current(){if(birdId())return "bird"; const v=location.hash.slice(1);return SHOW[v]&&v!=="bird"?v:"now"}
 function route(byHand){
