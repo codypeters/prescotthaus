@@ -269,6 +269,7 @@ footer a{color:inherit}
 #intro h2{font:800 clamp(42px,min(13.5vw,9.4vh),108px)/.9 var(--display);letter-spacing:-.042em;margin:0}
 #intro h2 span{display:block}
 #intro .ip{font:400 clamp(16px,4.4vw,19px)/1.5 var(--body);color:var(--muted);max-width:34ch;margin:22px 0 0}
+#intro .isign{font:italic 400 clamp(19px,5.2vw,23px)/1.3 var(--body);color:var(--ink);margin:22px 0 0}
 #intro .icard{margin:22px 0 0;max-width:520px}
 #intro .spec{margin:0;background:repeating-linear-gradient(to top,transparent 0 calc(20% - 1px),rgba(255,255,255,.1) calc(20% - 1px) 20%),rgba(255,255,255,.05)}
 #intro .spec canvas{filter:invert(1)}
@@ -463,6 +464,7 @@ footer a{color:inherit}
     <p class="ik" id="iMerry">Merry Christmas</p>
     <h2><span>It’s yours.</span></h2>
     <p class="ip">Open it whenever you like to see who is singing, hear them again, and watch the Haus list grow.</p>
+    <p class="isign">Love, your Dad</p>
     <button class="go" id="iGo" type="button">See who’s singing</button>
   </section>
   <div class="inav"><span class="dots" id="iDots" aria-hidden="true"></span><button class="next" id="iNext" type="button">Next</button></div>
@@ -470,7 +472,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-24.18";
+const VERSION="2026-12-24.19";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
