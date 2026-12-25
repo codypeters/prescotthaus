@@ -311,6 +311,12 @@ footer a{color:inherit}
 .spec .hz b{position:absolute;left:5px;transform:translateY(-50%);font:400 9.5px/1 var(--mono);color:var(--muted)}
 .spec .cap{position:absolute;right:0;top:0;font:400 10.5px/1 var(--mono);color:var(--muted);background:var(--paper);padding:5px 7px}
 .takes .spec{margin:0 0 12px}
+.twinbox{margin:0 0 14px;padding:12px 14px;border:1px solid var(--rule);border-radius:6px}
+.twinbox .reflead{font:600 13.5px/1.3 var(--body);color:var(--ink);margin:0 0 10px}
+.takes .twinbox .spec{margin:12px 0 0}
+.twinbox .refplay{display:inline-flex;align-items:center;gap:8px;color:var(--ink);position:relative;overflow:hidden}
+.twinbox .refplay svg{width:11px;height:11px;fill:currentColor;flex:none}
+.twinbox .refplay.playing{background:var(--jay);border-color:var(--jay);color:var(--on-jay)}
 /* a bird's own page */
 .backrow{margin:0 0 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .mastr{display:flex;align-items:center;gap:8px;min-width:0}
@@ -650,7 +656,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.16";
+const VERSION="2026-12-25.17";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -661,7 +667,7 @@ let UNSURE={ids:new Set(),names:new Set()};
 /* Look-alikes. When a bird that is unlikely here is heard within a minute of a far likelier bird of the same genus (a Gilded Flicker
    six seconds after a Northern Flicker), the microphone has probably named one bird twice. The unlikely one waits in Not sure with
    its twin named beside it, however sure the microphone sounded, until it is judged by ear. */
-const TWIN_GAP=60, TWIN_KEY="haus-twins"; let TWIN={key:null,extra:{},pair:{},sp:{}}; try{TWIN=JSON.parse(localStorage.getItem(TWIN_KEY))||TWIN}catch(e){}
+const TWIN_GAP=60, TWIN_KEY="haus-twins2"; let TWIN={key:null,extra:{},pair:{},sp:{}}; try{TWIN=JSON.parse(localStorage.getItem(TWIN_KEY))||TWIN}catch(e){}
 const barFor=p=>{ for(const [lt,c] of LADDER) if(p<lt) return c; return 0.70; };
 const twinWhen=g=>Math.abs(g)<2?"at the same moment":plural(Math.abs(g),"second")+(g<0?" earlier":" later");
 async function findTwins(life){
@@ -676,12 +682,12 @@ async function findTwins(life){
       .filter(d=>d.probability!=null&&d.probability<rareLt).slice(0,12);
     for(let i=0;i<mine.length;i+=3){                                         /* three detection fields a request is BirdWeather's limit */
       const part=mine.slice(i,i+3);
-      const st=await gql(part.map((d,k)=>`t${k}:detections(first:20,speciesIds:${q(sib[d.species.id])},period:{from:"${new Date(at(d)-TWIN_GAP*1000).toISOString()}",to:"${new Date(at(d)+TWIN_GAP*1000).toISOString()}"}){nodes{timestamp probability species{id commonName}}}`).join(" "));
+      const st=await gql(part.map((d,k)=>`t${k}:detections(first:20,speciesIds:${q(sib[d.species.id])},period:{from:"${new Date(at(d)-TWIN_GAP*1000).toISOString()}",to:"${new Date(at(d)+TWIN_GAP*1000).toISOString()}"}){nodes{id timestamp confidence probability soundscape{url startTime endTime} species{id commonName}}}`).join(" "));
       part.forEach((d,k)=>{
         const near=((st["t"+k]||{}).nodes||[]).filter(o=>o.probability!=null&&o.probability>=rareLt&&o.probability>=3*d.probability).sort((a,b)=>Math.abs(at(a)-at(d))-Math.abs(at(b)-at(d)))[0];
         if(!near) return;
-        const tw={id:near.species.id,name:near.species.commonName,gap:Math.round((at(near)-at(d))/1000)};
-        next.pair[d.id]=tw; next.sp[d.species.id]=next.sp[d.species.id]||{...tw,name0:d.species.commonName,tier:d.probability<LADDER[0][0]?0:1};
+        const tw={id:near.species.id,name:near.species.commonName,gap:Math.round((at(near)-at(d))/1000),det:{id:near.id,timestamp:near.timestamp,confidence:near.confidence,soundscape:near.soundscape}};
+        next.pair[d.id]=tw; next.sp[d.species.id]=next.sp[d.species.id]||{id:tw.id,name:tw.name,gap:tw.gap,name0:d.species.commonName,tier:d.probability<LADDER[0][0]?0:1};
         if(d.confidence>=barFor(d.probability)) next.extra[d.species.id]=(next.extra[d.species.id]||0)+1;      /* it would have counted on its own */
       });
     }
@@ -771,6 +777,16 @@ function paintVerdict(){
   bar.innerHTML=v?`<p>${v.v==="yes"?"You agreed: "+art(takes.name)+" "+esc(takes.name)+".":v.v==="maybe"?"You couldn’t tell if this is "+art(takes.name)+" "+esc(takes.name)+".":v.asName?"You called this "+art(v.asName)+" "+esc(v.asName)+", not "+art(takes.name)+" "+esc(takes.name)+".":"You disagreed: not "+art(takes.name)+" "+esc(takes.name)+"."}<small>${when}</small></p><span><button type="button" class="pill" data-v="undo">Undo</button></span>`
     :tw?`<p>${art(takes.name)==="an"?"An":"A"} ${esc(takes.name)}, or the ${esc(tw.name)} heard ${twinWhen(tw.gap)}?<small>${when}</small></p><span><button type="button" class="pill" data-v="yes">${esc(takes.name)}</button><button type="button" class="pill" data-v="as">${esc(tw.name)}</button><button type="button" class="pill" data-v="no">Neither</button><button type="button" class="pill" data-v="maybe">Can’t tell</button></span>`
     :`<p>Is this ${art(takes.name)} ${esc(takes.name)}?<small>${when}</small></p><span><button type="button" class="pill yes" data-v="yes">Agree</button><button type="button" class="pill" data-v="no">Disagree</button><button type="button" class="pill" data-v="maybe">Can’t tell</button></span>`;
+}
+/* Beside a song held for its look-alike: the likelier twin's own recording from the Haus, to play and to look at against it. */
+function paintTwin(){
+  const box=takes&&takes.el.querySelector(".twinbox"); if(!box) return;
+  const d=takes.spec._det, tw=d&&UNSURE.ids.has(String(takes.id))&&(TWIN.pair||{})[d.id];
+  if(!tw||!tw.det||!tw.det.soundscape||!tw.det.soundscape.url){ box.hidden=true; box._for=null; return; }
+  if(box._for===d.id) return; box._for=d.id; box.hidden=false;
+  box.innerHTML=`<p class="reflead">For comparison: the ${esc(tw.name)} heard here ${twinWhen(tw.gap)}</p><button type="button" class="pill refplay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg><span>Hear that ${esc(tw.name)}</span></button><div class="spec" hidden></div>`;
+  const sp=box.querySelector(".spec"), b=box.querySelector("button"); b._spec=sp; sp._owner=b; b.onclick=()=>play(tw.det,b);
+  showSpec(sp,tw.det,specCap(tw.det,false));
 }
 let unsureDone; const unsureReady=new Promise(r=>unsureDone=r);
 /* A day at the Haus is a Phoenix day (no daylight saving there). A bare date would be read as a UTC day, which ends at 5 pm. */
@@ -1061,7 +1077,7 @@ async function showSpec(el,det,cap){
     el.setAttribute("role","button"); el.setAttribute("aria-label","Picture of the song. Tap to play it.");
     el.addEventListener("click",()=>{const d=el._det; if(!d) return; const box=el.closest(".takes"), chip=box&&box.querySelector(`.take[data-id="${d.id}"]`); play(d,chip||el._owner||el);});
   }
-  el._cap=cap||""; el.querySelector(".cap").textContent=el._cap; queueMicrotask(()=>{paintCap(el); if(takes&&el===takes.spec) paintVerdict();});
+  el._cap=cap||""; el.querySelector(".cap").textContent=el._cap; queueMicrotask(()=>{paintCap(el); if(takes&&el===takes.spec){ paintVerdict(); paintTwin(); }});
   if(el._det&&el._det.id===det.id){el._det=det; return;}
   el._det=det;
   try{
@@ -1165,7 +1181,7 @@ function toggleTakes(tr){
   if(takes&&takes.key===o.key){closeTakes(); return;}
   closeTakes();
   const el=document.createElement("div"); el.className="takes fresh"; el.addEventListener("animationend",()=>el.classList.remove("fresh"),{once:true});
-  el.innerHTML='<div class="takes-top"><div class="takes-head"><p>Fetching its songs.</p></div></div><div class="spec" hidden></div><div class="takes-extra"></div><div class="verdict" hidden></div><div class="takes-body"></div>';
+  el.innerHTML='<div class="takes-top"><div class="takes-head"><p>Fetching its songs.</p></div></div><div class="spec" hidden></div><div class="twinbox" hidden></div><div class="takes-extra"></div><div class="verdict" hidden></div><div class="takes-body"></div>';
   const playEl=tr.closest(".plate")||tr, first=latest[o.id];
   takes={...o,el,playEl,spec:el.querySelector(".spec"),named:!tr.closest("li"),sort:"new",nodes:[],cursor:null,total:0,count:+tr.dataset.count||0};
   el.querySelector(".takes-extra").appendChild(refStrip({id:o.id,commonName:o.name}));
