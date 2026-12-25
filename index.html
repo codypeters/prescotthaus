@@ -251,31 +251,44 @@ footer a{color:inherit}
 #bSongsBtn{margin:0 0 4px}
 #bLinks a{white-space:nowrap}
 /* first-time introduction: five full screens, night turning to dawn, then the page itself */
-#intro{position:fixed;inset:0;z-index:60;overflow:hidden;color:var(--ink);background:#060d13;cursor:pointer;-webkit-tap-highlight-color:transparent;
+#intro{position:fixed;inset:0;z-index:60;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-snap-type:y proximity;
+  color:var(--ink);background:#060d13;outline:0;-webkit-tap-highlight-color:transparent;
   --ink:#eef4f7;--muted:#a9bac4;--rule:rgba(255,255,255,.22);--paper:#0b151c;--jay:#74b4f0;--on-jay:#0b1a24;
   transition:transform .85s cubic-bezier(.7,0,.2,1)}
-#intro[data-scene="4"]{--ink:#13222b;--muted:#4c5f69;--rule:#c6d1d7;--paper:#e8eef1;--jay:#2467ad;--on-jay:#ffffff}
+#intro::-webkit-scrollbar{display:none}
+#intro[data-scene="5"]{--ink:#13222b;--muted:#4c5f69;--rule:#c6d1d7;--paper:#e8eef1;--jay:#2467ad;--on-jay:#ffffff}
+#intro[data-scene="4"]{--muted:#dde7ee}
+#intro[data-scene="4"] .wave path{stroke:#ffffff}
+#intro.wait .skip,#intro.wait .inav,#intro.wait .lake{display:none}
+/* The introduction is one tall scroll. The stage stays pinned while the scroll position drives everything on it. */
+#intro .track{position:relative}
+#intro .snap{position:absolute;left:0;width:1px;height:1px;scroll-snap-align:start;pointer-events:none}
+#intro .stage{position:sticky;top:0;height:var(--ih,100vh);overflow:hidden}
+#intro .sky i{position:absolute;inset:0;opacity:0}
+#intro .lake{position:absolute;left:0;top:0;z-index:1;overflow:hidden;background:#a8c6e4;opacity:0;will-change:transform,width,height}
+#intro .lake .bird{position:absolute;left:0;top:0;height:100%;width:auto;aspect-ratio:1;max-width:none;transform-origin:50% 60%;will-change:transform}
+#intro .lake .shore{position:absolute;left:0;right:0;top:59.86%;height:1.42%;background:#1b5391}
+#intro .lake svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+#intro .lake path{fill:none;stroke:#1b5391;stroke-linecap:round;stroke-linejoin:round}
+#intro .scene{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:center;max-width:780px;margin:0 auto;
+  padding:calc(env(safe-area-inset-top) + 64px) 28px calc(env(safe-area-inset-bottom) + 226px);opacity:0;visibility:hidden;pointer-events:none}
+#intro .scene.live{pointer-events:auto}
+#intro .scene>*{transform:translateY(calc(var(--d,0)*var(--m,-56px)))}
+#intro .scene>:nth-child(2){--m:-88px}#intro .scene>:nth-child(3){--m:-120px}#intro .scene>:nth-child(4){--m:-152px}#intro .scene>:nth-child(5){--m:-184px}
+#intro .scene.s-lake{justify-content:flex-start;padding-top:calc(var(--lake,48vh) + 30px)}
+#intro .islot{width:clamp(128px,min(40vw,24vh),208px);aspect-ratio:1;margin:0 0 34px;flex:none}
+#intro.born .lake,#intro.born .scene,#intro.born .inav,#intro.born .skip{animation:ifade 1.5s ease backwards}
+#intro.born .s-lake h2{animation:irise 1.2s cubic-bezier(.2,.75,.2,1) .55s backwards}
+@keyframes ifade{from{opacity:0}}
 #intro.leaving{transform:translateY(-102%)}
-#intro.wait .skip,#intro.wait .inav{display:none}
-#intro .sky i{position:absolute;inset:0;opacity:0;transition:opacity 1.4s ease}
 #intro .sky i:nth-child(1){background:linear-gradient(#060d13,#0c1a25 62%,#13283a);opacity:1}
+#intro .wave{opacity:0}
 #intro .sky i:nth-child(2){background:linear-gradient(#0b1626,#1f2e4b 52%,#54466a 84%,#9c6068)}
 #intro .sky i:nth-child(3){background:linear-gradient(#14294a,#2f4873 44%,#6f6a93 68%,#d79c86 88%,#f2cd9c)}
-#intro[data-scene="3"]{--muted:#dde7ee}
-#intro[data-scene="3"] .wave path{stroke:#ffffff}
 #intro .sky i:nth-child(4){background:linear-gradient(#b9d2e6,#e8eef1 58%)}
-#intro[data-scene="2"] .sky i:nth-child(2),#intro[data-scene="3"] .sky i:nth-child(-n+3),#intro[data-scene="4"] .sky i{opacity:1}
 #intro .wave{position:absolute;left:0;bottom:calc(env(safe-area-inset-bottom) + 92px);width:100%;height:110px}
 #intro .wave path{fill:none;stroke:var(--jay);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;transition:stroke 1.2s}
-#intro .scene{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;max-width:780px;margin:0 auto;
-  padding:calc(env(safe-area-inset-top) + 64px) 28px calc(env(safe-area-inset-bottom) + 226px);opacity:0;visibility:hidden;transition:opacity .35s ease,visibility 0s .35s}
-#intro .scene.on{opacity:1;visibility:visible;transition:opacity .5s ease .15s}
-#intro .scene.on>:not(h2),#intro .scene.on h2 span{animation:irise .85s cubic-bezier(.2,.75,.2,1) backwards}
-#intro .scene.on>:not(h2){animation-delay:.2s}
-#intro .scene.on>h2~*{animation-delay:.85s}#intro .scene.on>h2~*~*{animation-delay:1.05s}#intro .scene.on>h2~*~*~*{animation-delay:1.25s}#intro .scene.on>h2~*~*~*~*{animation-delay:1.45s}
-#intro .scene.on h2 span:nth-child(1){animation-delay:.34s}#intro .scene.on h2 span:nth-child(2){animation-delay:.48s}#intro .scene.on h2 span:nth-child(3){animation-delay:.62s}
 @keyframes irise{from{opacity:0;transform:translateY(28px)}}
-#intro .mark{width:clamp(128px,min(40vw,24vh),208px);height:auto;aspect-ratio:1;border-radius:22%;margin:0 0 34px;box-shadow:0 14px 44px rgba(0,0,0,.5)}
 #intro .ik{font:600 clamp(15.5px,4.4vw,20px)/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--jay);margin:0 0 16px;text-wrap:balance}
 #intro h2{font:800 clamp(42px,min(13.5vw,9.4vh),108px)/.9 var(--display);letter-spacing:-.042em;margin:0}
 #intro h2{text-wrap:balance}
@@ -294,15 +307,20 @@ footer a{color:inherit}
 #intro .inum i{font-style:normal;opacity:.5}
 #intro .ifaces{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 0;max-height:136px;overflow:hidden}
 #intro .ifaces img{width:64px;height:64px;object-fit:cover;background:rgba(255,255,255,.08)}
-#intro .scene.on .ifaces img{animation:irise .6s cubic-bezier(.2,.75,.2,1) backwards;animation-delay:calc(1s + var(--i,0)*70ms)}
+#intro .scene.live .ifaces img{animation:irise .6s cubic-bezier(.2,.75,.2,1) backwards;animation-delay:calc(1s + var(--i,0)*70ms)}
 #intro .go{align-self:flex-start;margin:30px 0 0;border:0;border-radius:999px;background:var(--jay);color:var(--on-jay);font:800 20px/1 var(--display);letter-spacing:-.01em;padding:20px 30px;cursor:pointer}
 #intro .go:active{transform:scale(.97)}
-#intro .skip{position:absolute;right:18px;top:calc(env(safe-area-inset-top) + 14px);z-index:2;background:none;border:0;padding:12px;font:600 12.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);cursor:pointer}
-#intro .inav{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 24px);max-width:780px;margin:0 auto;padding:0 28px;display:flex;align-items:center;justify-content:space-between;min-height:48px}
+#intro .skip{z-index:3;position:absolute;right:18px;top:calc(env(safe-area-inset-top) + 14px);z-index:2;background:none;border:0;padding:12px;font:600 12.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);cursor:pointer}
+#intro .inav{z-index:3;position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 24px);max-width:780px;margin:0 auto;padding:0 28px;display:flex;align-items:center;justify-content:space-between;min-height:48px}
 #intro .dots{display:flex;gap:7px}
 #intro .dots i{width:7px;height:7px;border-radius:7px;background:var(--rule);transition:width .3s,background .3s}
 #intro .dots i.on{width:24px;background:var(--jay)}
-#intro .next{border:0;border-radius:999px;background:var(--ink);color:var(--paper);font:600 13px/1 var(--mono);letter-spacing:.06em;padding:16px 22px;cursor:pointer}
+#intro .cue{display:flex;align-items:center;gap:10px;border:0;background:none;padding:10px 0 10px 14px;font:600 12.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink);cursor:pointer;transition:opacity .4s,color .4s}
+#intro .cue span{opacity:0;transition:opacity .4s}
+#intro .cue.first span{opacity:1}
+#intro .cue.gone{opacity:0;pointer-events:none}
+#intro .cue svg{width:40px;height:40px;padding:10px;border-radius:50%;border:1px solid var(--rule);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;animation:inudge 2.2s ease-in-out infinite}
+@keyframes inudge{50%{transform:translateY(5px)}}
 .linkish{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 /* motion: each one marks something happening (a song playing, a song arriving, a chart being drawn) */
 @property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
@@ -442,14 +460,20 @@ footer a{color:inherit}
 
 <footer>Heard by a thumb-sized microphone at the Haus and named by BirdNET. The less likely a bird is in this area, the surer the microphone must be before it is listed. Data from <a href="https://app.birdweather.com/stations/33206">BirdWeather station 33206</a>. Photos from BirdWeather and Wikimedia Commons contributors. <button class="linkish" id="iAgain" type="button" hidden>Play the introduction</button></footer>
 </div>
-<div id="intro" role="dialog" aria-modal="true" aria-label="Introduction" hidden>
+<div id="intro" role="dialog" aria-modal="true" aria-label="Introduction" tabindex="-1" hidden>
+<div class="track" id="iTrack">
+<i class="snap"></i><i class="snap"></i><i class="snap"></i><i class="snap"></i><i class="snap"></i><i class="snap"></i>
+<div class="stage" id="iStage">
   <div class="sky" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <svg class="wave" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"><path id="iWave" d="M0 100L1000 100"/></svg>
+  <svg class="wave" id="iWaveBox" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"><path id="iWave" d="M0 100L1000 100"/></svg>
+  <div class="lake" id="iLake" aria-hidden="true"><img class="bird" id="iLoon" src="loon-swim.svg" alt=""><i class="shore"></i><svg><path id="iRipple"/></svg></div>
   <button class="skip" id="iSkip" type="button">Skip</button>
-  <section class="scene">
-    <img class="mark" src="icon-loon.png" alt="" width="84" height="84">
+  <section class="scene s-lake">
     <h2><span id="iFor">A Christmas present.</span></h2>
-    <p class="isub">The Haus is listening.</p>
+  </section>
+  <section class="scene">
+    <div class="islot" id="iSlot"></div>
+    <h2><span>The Haus</span> <span>is listening.</span></h2>
   </section>
   <section class="scene">
     <h2><span>The microphone</span> <span>is the size</span> <span>of your thumb.</span></h2>
@@ -479,12 +503,14 @@ footer a{color:inherit}
     <p class="isign">Love, your Dad</p>
     <button class="go" id="iGo" type="button">See who’s singing</button>
   </section>
-  <div class="inav"><span class="dots" id="iDots" aria-hidden="true"></span><button class="next" id="iNext" type="button">Next</button></div>
+  <div class="inav"><span class="dots" id="iDots" aria-hidden="true"></span><button class="cue first" id="iCue" type="button" aria-label="Next"><span>Scroll</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+</div>
+</div>
 </div>
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-24.22";
+const VERSION="2026-12-24.23";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -570,7 +596,7 @@ function countTo(el,n){
   el._raf=requestAnimationFrame(step);
 }
 let seenIds=null, prevCount=null, grow=false;
-const INTRO={scene:0,open:false,data:null,raf:0,level:0};
+const INTRO={beat:-1,p:-1,open:false,data:null,raf:0,level:0,T:0,t0:0,W:0,H:0,span:1,wide:null,icon:null};
 function marks(n){
   const shown=Math.min(n,20); let x=1, out="";
   for(let i=1;i<=shown;i++){
@@ -1103,27 +1129,74 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-tip]");t?t
 addEventListener("scroll",tipHide,{passive:true});
 
 /* ---------- first-time introduction ---------- */
-const iEnergy=[.1,.75,1,.5,.2];
+const BEATS=6, iEnergy=[0,.12,.75,1,.5,.2], clamp01=v=>v<0?0:v>1?1:v, mix=(a,b,t)=>a+(b-a)*t;
 /* the line along the bottom is the microphone's ear: nearly flat in the quiet, busy when the story gets to the birds */
-function introWave(t){
-  if(!INTRO.open) return;
-  const e=INTRO.level+=(iEnergy[INTRO.scene]-INTRO.level)*.05, T=t/1000; let d="";
+function introWave(T){
+  const e=INTRO.level+=(iEnergy[INTRO.beat]-INTRO.level)*.05; let d="";
   for(let x=0;x<=1000;x+=6){
     const burst=Math.pow(Math.max(0,Math.sin(x*.011-T*1.3)),5)+.55*Math.pow(Math.max(0,Math.sin(x*.023+T*.8+2)),7);
     d+=(x?"L":"M")+x+" "+(100+e*(7+80*burst)*(.6*Math.sin(x*.19+T*9)+.4*Math.sin(x*.47-T*13))).toFixed(1);
   }
   $("iWave").setAttribute("d",d);
-  if(!calm.matches) INTRO.raf=requestAnimationFrame(introWave);
 }
-function introNumbers(){ const d=INTRO.data; if(!d) return; ["iSongs","iBirds"].forEach(k=>$(k).textContent="0"); setTimeout(()=>{countTo($("iSongs"),d.songs); countTo($("iBirds"),d.birds);},calm.matches?0:520); }
-function introScene(n){
-  INTRO.scene=n; const box=$("intro"); box.dataset.scene=n;
-  box.querySelectorAll(".scene").forEach((s,i)=>s.classList.toggle("on",i===n));
-  $("iDots").innerHTML=[0,1,2,3,4].map(i=>`<i${i===n?' class="on"':""}></i>`).join("");
-  $("iNext").hidden=$("iSkip").hidden=n===4;
-  if(n===3) introNumbers();
-  if(calm.matches){INTRO.level=iEnergy[n]; introWave(3000);}
+/* The loon swims slowly across a wide band of lake with its call rippling in the water under it.
+   Scrolling folds the band down into the square app icon: same bird, same waterline, same wave. */
+function introLoon(){
+  const a=INTRO.wide, b=INTRO.icon, p=INTRO.p, L=$("iLake"); if(!a||p<0) return;
+  if(p>1.6){ if(L.style.opacity!=="0") L.style.opacity="0"; return; }
+  const t0=clamp01(p), t=t0*t0*(3-2*t0), d1=Math.max(0,p-1), T=calm.matches?0:INTRO.T-INTRO.t0;
+  const w=mix(a.w,b.w,t), h=mix(a.h,b.h,t), st=L.style;
+  st.left=mix(a.x,b.x,t).toFixed(1)+"px"; st.top=mix(a.y,b.y,t).toFixed(1)+"px"; st.width=w.toFixed(1)+"px"; st.height=h.toFixed(1)+"px";
+  st.borderRadius=(.22*b.w*t).toFixed(1)+"px"; st.boxShadow=`0 14px 44px rgba(0,0,0,${(.5*t).toFixed(2)})`;
+  st.opacity=clamp01((.5-d1)/.28).toFixed(3); st.transform=`translateY(${(-130*d1).toFixed(1)}px)`;
+  const swim=calm.matches?a.w/2:-.35*a.h+((T/36+.42)%1)*(a.w+.7*a.h);                 /* where the loon is on the wide lake */
+  const left=mix(swim,b.w/2,t)-h/2, calmly=1-t;
+  $("iLoon").style.transform=`translate(${left.toFixed(1)}px,${(calmly*Math.sin(T*1.15)*h*.008).toFixed(2)}px) rotate(${(calmly*Math.sin(T*.8)*.7).toFixed(2)}deg)`;
+  /* the ripple: exactly the icon's wave when t is 1; wider, travelling and pulsing like a call while the loon swims */
+  const half=.35336*h*mix(1.3,1,t), cx=left+.51235*h, lam=.08836*h, yc=.6849*h;
+  const pulse=Math.pow(.5+.5*Math.sin(T*1.6),1.5), amp=.05078*h*mix(.38+.62*pulse,1,t);
+  let ph=(T*3)%(2*Math.PI); if(ph>Math.PI) ph-=2*Math.PI; ph*=calmly;
+  let d="";
+  for(let i=0;i<=150;i++){
+    const f=i/150, arg=2*Math.PI*(2*half*f)/lam, env=Math.pow(Math.sin(Math.PI*f),.9);
+    d+=(i?"L":"M")+(cx-half+2*half*f).toFixed(1)+" "+(yc+amp*env*(Math.sin(arg-ph)+.22*calmly*Math.sin(arg*2.3+ph*1.7))).toFixed(1);
+  }
+  const r=$("iRipple"); r.setAttribute("d",d); r.setAttribute("stroke-width",(.01422*h).toFixed(2));
 }
+function introTick(ms){
+  if(!INTRO.open) return; INTRO.T=ms/1000;
+  if(INTRO.p>1.2) introWave(INTRO.T);
+  introLoon();
+  if(!calm.matches) INTRO.raf=requestAnimationFrame(introTick);
+}
+function introNumbers(){ const d=INTRO.data; if(!d) return; ["iSongs","iBirds"].forEach(k=>$(k).textContent="0"); setTimeout(()=>{countTo($("iSongs"),d.songs); countTo($("iBirds"),d.birds);},calm.matches?0:350); }
+/* everything that depends on how far she has scrolled */
+function introScroll(){
+  if(!INTRO.open) return;
+  const box=$("intro"), p=Math.max(0,Math.min(BEATS-1,box.scrollTop/INTRO.span)); if(p===INTRO.p) return; INTRO.p=p;
+  box.querySelectorAll(".scene").forEach((sc,i)=>{ const d=p-i, o=clamp01((.5-Math.abs(d))/.28);
+    sc.style.opacity=o.toFixed(3); sc.style.visibility=o>.01?"visible":"hidden"; sc.style.setProperty("--d",d.toFixed(4)); sc.classList.toggle("live",Math.abs(d)<.3); });
+  const sky=box.querySelectorAll(".sky i"); sky[1].style.opacity=clamp01(p-2); sky[2].style.opacity=clamp01(p-3); sky[3].style.opacity=clamp01(p-4);
+  $("iWaveBox").style.opacity=clamp01((p-1.3)/.5);
+  const beat=Math.round(p);
+  if(beat!==INTRO.beat){ INTRO.beat=beat; box.dataset.scene=beat;
+    $("iDots").innerHTML=Array.from({length:BEATS},(_,i)=>`<i${i===beat?' class="on"':""}></i>`).join("");
+    $("iSkip").hidden=beat===BEATS-1; if(beat===4) introNumbers(); }
+  $("iCue").classList.toggle("first",p<.12); $("iCue").classList.toggle("gone",p>BEATS-1.6);
+  if(calm.matches&&p>1.2) introWave(3);
+  introLoon();
+}
+function introSize(){
+  const box=$("intro"); if(!INTRO.open||box.hidden) return;
+  const keep=INTRO.p>0?INTRO.p:0, H=INTRO.H=box.clientHeight, W=INTRO.W=box.clientWidth; INTRO.span=Math.round(H*.85);
+  box.style.setProperty("--ih",H+"px"); $("iTrack").style.height=(H+(BEATS-1)*INTRO.span)+"px";
+  box.querySelectorAll(".snap").forEach((m,i)=>m.style.top=i*INTRO.span+"px");
+  const lh=Math.round(Math.max(170,Math.min(340,H*.36))), ly=Math.round(Math.max(40,H*.13));
+  INTRO.wide={x:0,y:ly,w:W,h:lh}; box.style.setProperty("--lake",(ly+lh)+"px");
+  const slot=$("iSlot"), sc=slot.parentElement; INTRO.icon={x:sc.offsetLeft+slot.offsetLeft,y:sc.offsetTop+slot.offsetTop,w:slot.offsetWidth,h:slot.offsetWidth};
+  box.scrollTop=keep*INTRO.span; INTRO.p=-1; introScroll();
+}
+function introGo(n){ $("intro").scrollTo({top:Math.max(0,Math.min(BEATS-1,n))*INTRO.span,behavior:calm.matches?"auto":"smooth"}); }
 function introFill(){
   const d=INTRO.data; if(!d||!INTRO.open) return;
   const b=d.best, p=$("iPlay");
@@ -1132,24 +1205,27 @@ function introFill(){
     p.onclick=()=>play(b,p); showSpec($("iSpec"),b,specCap(b)); }
   $("iSince").textContent=d.since?"· since "+shortDay(d.since):"";
   if(!$("iFaces").childElementCount) $("iFaces").innerHTML=d.faces.map((u,i)=>`<img src="${esc(u)}" alt="" style="--i:${i}" onerror="this.remove()">`).join("");
-  if(INTRO.scene===3&&$("iSongs").textContent==="0") introNumbers();
+  if(INTRO.beat===4&&$("iSongs").textContent==="0") introNumbers();
 }
 function openIntro(){
-  const box=$("intro"); INTRO.open=true; INTRO.level=0; box.hidden=false; box.classList.remove("leaving"); document.body.style.overflow="hidden";
-  introScene(0); introFill(); cancelAnimationFrame(INTRO.raf); INTRO.raf=requestAnimationFrame(introWave);
+  const box=$("intro"); INTRO.open=true; INTRO.level=0; INTRO.beat=INTRO.p=-1; INTRO.T=INTRO.t0=performance.now()/1000;
+  box.hidden=false; box.classList.remove("leaving"); document.body.style.overflow="hidden";
+  box.scrollTop=0; introSize(); introFill(); try{box.focus({preventScroll:true})}catch(e){}
+  if(!calm.matches){ box.classList.add("born"); setTimeout(()=>box.classList.remove("born"),2400); }
+  cancelAnimationFrame(INTRO.raf); INTRO.raf=requestAnimationFrame(introTick);
 }
 function closeIntro(){
   if(!INTRO.preview) try{localStorage.setItem("haus-intro","1")}catch(e){}
   const box=$("intro"); box.classList.add("leaving"); document.body.style.overflow="";
   setTimeout(()=>{box.hidden=true; INTRO.open=false; if(playingEl===$("iPlay")&&!player.paused) player.pause();},calm.matches?0:900);
 }
-$("intro").addEventListener("click",e=>{ if(e.target.closest("button,.spec,a")) return; if(INTRO.scene<4) introScene(INTRO.scene+1); });
-$("iNext").onclick=()=>introScene(Math.min(4,INTRO.scene+1)); $("iSkip").onclick=$("iGo").onclick=closeIntro; $("iAgain").onclick=()=>{scrollTo(0,0); openIntro()};
+$("intro").addEventListener("scroll",introScroll,{passive:true}); addEventListener("resize",introSize);
+$("iCue").onclick=()=>introGo(Math.floor(INTRO.p+.05)+1); $("iSkip").onclick=$("iGo").onclick=closeIntro; $("iAgain").onclick=()=>{scrollTo(0,0); openIntro()};
 document.addEventListener("keydown",e=>{
   if(!INTRO.open||$("intro").hidden) return;
   if(e.key==="Escape") closeIntro();
-  else if(e.key==="ArrowLeft") introScene(Math.max(0,INTRO.scene-1));
-  else if((e.key==="ArrowRight"||e.key===" "||e.key==="Enter")&&!e.target.closest("button")){e.preventDefault(); INTRO.scene<4?introScene(INTRO.scene+1):closeIntro();}
+  else if(["ArrowUp","ArrowLeft","PageUp"].includes(e.key)){e.preventDefault(); introGo(Math.ceil(INTRO.p-.05)-1);}
+  else if(["ArrowDown","ArrowRight","PageDown"," "].includes(e.key)&&!(e.key===" "&&e.target.closest("button"))){e.preventDefault(); introGo(Math.floor(INTRO.p+.05)+1);}
 });
 /* The introduction is hers alone. Her link carries a key (?for=...); the plain address shows the page as it is to everyone else.
    Her name is not written here: it is stored scrambled, and only her key unscrambles it. The key is remembered on her device. */
