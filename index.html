@@ -569,7 +569,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.3";
+const VERSION="2026-12-25.4";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -868,7 +868,7 @@ function refStrip(sp){
   box.innerHTML=`<button type="button" class="pill refplay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg><span>${label}</span></button><button type="button" class="pill refnext" hidden>Another</button><p class="refcred"></p>`;
   const btn=box.querySelector(".refplay"), words=btn.querySelector("span"), next=box.querySelector(".refnext"), cred=box.querySelector(".refcred");
   const more=()=>data&&data.ml&&/^https:\/\/search\.macaulaylibrary\.org\//.test(data.ml)?` <a href="${esc(data.ml)}" target="_blank" rel="noopener">More at the Macaulay Library</a>`:"";
-  const credit=()=>{const r=data.list[i]; cred.innerHTML=`Recorded${r.by?" by "+esc(r.by):""}${r.place?" · "+esc(r.place):""}${r.lic?" · "+esc(r.lic):""} · <a href="${esc(r.link)}" target="_blank" rel="noopener">confirmed on iNaturalist</a>.${more()}`; next.hidden=data.list.length<2;};
+  const credit=()=>{const r=data.list[i]; cred.innerHTML=`Recorded${r.by?" by "+esc(r.by):""}${r.place?" · "+esc(r.place):""}${r.lic?" · "+esc(r.lic):""} · <a href="${esc(r.link)}" target="_blank" rel="noopener">confirmed on iNaturalist</a>. Birds have several songs and calls, so try a few.${more()}`; next.hidden=data.list.length<2; next.textContent=`Another (${i+1} of ${data.list.length})`;};
   const ready=refList(sp).then(d=>{data=d; if(!d.list.length){btn.disabled=true; words.textContent="No confirmed recording found"; cred.innerHTML=more();}}).catch(()=>{});
   const go=async step=>{
     if(busy) return; if(!step&&playingEl===btn&&!player.paused){player.pause(); return;}
