@@ -245,6 +245,7 @@ footer a{color:inherit}
   transition:transform .85s cubic-bezier(.7,0,.2,1)}
 #intro[data-scene="4"]{--ink:#13222b;--muted:#4c5f69;--rule:#c6d1d7;--paper:#e8eef1;--jay:#2467ad;--on-jay:#ffffff}
 #intro.leaving{transform:translateY(-102%)}
+#intro.wait .skip,#intro.wait .inav{display:none}
 #intro .sky i{position:absolute;inset:0;opacity:0;transition:opacity 1.4s ease}
 #intro .sky i:nth-child(1){background:linear-gradient(#060d13,#0c1a25 62%,#13283a);opacity:1}
 #intro .sky i:nth-child(2){background:linear-gradient(#0b1626,#1f2e4b 52%,#54466a 84%,#9c6068)}
@@ -423,7 +424,7 @@ footer a{color:inherit}
 </div>
 <div id="tip" role="status"></div>
 
-<footer>Heard by a thumb-sized microphone at the Haus and named by BirdNET. The less likely a bird is in this area, the surer the microphone must be before it is listed. Data from <a href="https://app.birdweather.com/stations/33206">BirdWeather station 33206</a>. Photos from BirdWeather and Wikimedia Commons contributors. <button class="linkish" id="iAgain" type="button">Play the introduction</button></footer>
+<footer>Heard by a thumb-sized microphone at the Haus and named by BirdNET. The less likely a bird is in this area, the surer the microphone must be before it is listed. Data from <a href="https://app.birdweather.com/stations/33206">BirdWeather station 33206</a>. Photos from BirdWeather and Wikimedia Commons contributors. <button class="linkish" id="iAgain" type="button" hidden>Play the introduction</button></footer>
 </div>
 <div id="intro" role="dialog" aria-modal="true" aria-label="Introduction" hidden>
   <div class="sky" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -431,7 +432,7 @@ footer a{color:inherit}
   <button class="skip" id="iSkip" type="button">Skip</button>
   <section class="scene">
     <img class="mark" src="icon-loon.png" alt="" width="84" height="84">
-    <p class="ik">A Christmas present</p>
+    <p class="ik" id="iFor">A Christmas present</p>
     <h2><span>The Haus</span> <span>is listening.</span></h2>
   </section>
   <section class="scene">
@@ -459,7 +460,7 @@ footer a{color:inherit}
     <p class="ip">Each one has its time, its recording and a picture of its sound. Play any of them back.</p>
   </section>
   <section class="scene">
-    <p class="ik">Merry Christmas</p>
+    <p class="ik" id="iMerry">Merry Christmas</p>
     <h2><span>It’s yours.</span></h2>
     <p class="ip">Open it whenever you like to see who is singing, hear them again, and watch the Haus list grow.</p>
     <button class="go" id="iGo" type="button">See who’s singing</button>
@@ -469,7 +470,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-24.16";
+const VERSION="2026-12-24.17";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1123,7 +1124,23 @@ document.addEventListener("keydown",e=>{
   else if(e.key==="ArrowLeft") introScene(Math.max(0,INTRO.scene-1));
   else if((e.key==="ArrowRight"||e.key===" "||e.key==="Enter")&&!e.target.closest("button")){e.preventDefault(); INTRO.scene<4?introScene(INTRO.scene+1):closeIntro();}
 });
-{ let seen=true; try{seen=!!localStorage.getItem("haus-intro")}catch(e){} if(!seen||location.hash==="#intro") openIntro(); }
+/* The introduction is hers alone. Her link carries a key (?for=...); the plain address shows the page as it is to everyone else.
+   Her name is not written here: it is stored scrambled, and only her key unscrambles it. The key is remembered on her device. */
+const OWNER={h:"45f14210ac0b680a8a0da9a4d116de3e2409aa256a77dcf027772fe42499614b",c:"P3NxkPPi1w=="}; let owner=null;
+(async()=>{
+  let k=new URLSearchParams(location.search).get("for"), seen=true;
+  try{k=k||localStorage.getItem("haus-owner"); seen=!!localStorage.getItem("haus-intro")}catch(e){}
+  if(!k||!(window.crypto&&crypto.subtle)) return;
+  const box=$("intro"); if(!seen){box.classList.add("wait"); box.hidden=false;}      /* night sky at once, so the page underneath never flashes first */
+  try{
+    const sha=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))];
+    if((await sha("haus|"+k)).map(b=>b.toString(16).padStart(2,"0")).join("")!==OWNER.h) throw 0;
+    const pad=await sha("name|"+k); owner={name:new TextDecoder().decode(Uint8Array.from(atob(OWNER.c),(ch,i)=>ch.charCodeAt(0)^pad[i]))};
+    try{localStorage.setItem("haus-owner",k)}catch(e){}
+    $("iFor").textContent="A Christmas present for "+owner.name; $("iMerry").textContent="Merry Christmas, "+owner.name; $("iAgain").hidden=false;
+    box.classList.remove("wait"); if(!seen) openIntro();
+  }catch(e){ box.classList.remove("wait"); box.hidden=true; }
+})();
 
 route(true); setInterval(()=>{if(!document.hidden&&current()!=="now")route()},120000);
 load(); setInterval(()=>{if(!document.hidden)load()},30000); setInterval(()=>{if(!document.hidden)checkVersion()},600000);
