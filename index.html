@@ -230,6 +230,8 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .ref .refplay.playing{background:var(--jay);border-color:var(--jay);color:var(--on-jay)}
 .ref .refcred{flex:1 1 100%;margin:0;font:400 11.5px/1.5 var(--mono);color:var(--muted)}
 .ref .refcred a{color:inherit}
+.ref .reflink{display:inline-flex;align-items:center;color:var(--ink);text-decoration:none}
+.ref .reflink::after{content:"\2197";margin-left:6px;font-size:11px}
 #bRef .ref{margin:14px 0 0}
 button.nm[aria-expanded="true"],.rowbtn[aria-expanded="true"]{color:var(--jay)}
 .plate:has(.mini[aria-expanded="true"]) .cover{outline:4px solid var(--ink);outline-offset:-4px}
@@ -571,7 +573,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.5";
+const VERSION="2026-12-25.6";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -795,7 +797,7 @@ function boostClip(x,sr){
   for(let i=0;i<n;i++){const f=Math.min(1,i/fade,(n-1-i)/fade); dv.setInt16(44+i*2,Math.round(32767*Math.tanh(y[i]*gain)*f),true);}
   return {url:URL.createObjectURL(new Blob([buf],{type:"audio/wav"})),gain};
 }
-const paintCap=el=>{const c=el&&el.querySelector(".cap"); if(c) c.textContent=(el._cap||"")+(boostOn&&el._det&&BOOST[el._det.id]&&BOOST[el._det.id].gain>=60?" · very quiet, cleaned and turned up":"");};
+const paintCap=el=>{const c=el&&el.querySelector(".cap"); if(c) c.textContent=(el._cap||"")+(boostOn&&el._det&&BOOST[el._det.id]&&BOOST[el._det.id].gain>=60?" · faint, boosted":"");};
 function fft(re,im){
   const n=re.length;
   for(let i=1,j=0;i<n;i++){let bit=n>>1; for(;j&bit;bit>>=1) j^=bit; j^=bit; if(i<j){let t=re[i];re[i]=re[j];re[j]=t; t=im[i];im[i]=im[j];im[j]=t;}}
@@ -874,8 +876,8 @@ const REFS={}, normName=s=>(s||"").toLowerCase().replace(/[^a-z]/g,"");
 async function inat(path){ const r=await fetch("https://api.inaturalist.org/v1/"+path); if(!r.ok) throw new Error("inat "+r.status); return r.json(); }
 function refList(sp){
   return REFS[sp.id]||(REFS[sp.id]=(async()=>{
-    let sci=sp.scientificName, ml=sp.mlUrl;
-    if(!sci){ const d=await root(`{species(id:"${sp.id}"){scientificName mlUrl}}`); sci=d.species.scientificName; ml=d.species.mlUrl; }
+    let sci=sp.scientificName, ml=sp.ebirdUrl;
+    if(!sci){ const d=await root(`{species(id:"${sp.id}"){scientificName ebirdUrl}}`); sci=d.species.scientificName; ml=d.species.ebirdUrl; }
     const want=normName(sp.commonName); let tx=null;
     for(const q of [sp.commonName,sci]){
       const j=await inat(`taxa?q=${encodeURIComponent(q)}&rank=species&is_active=true&per_page=10`);
@@ -892,11 +894,12 @@ function refList(sp){
 function refStrip(sp){
   const box=document.createElement("div"); box.className="ref"; let i=0, data=null, busy=false;
   const label=`Hear a confirmed ${esc(sp.commonName)}`;
-  box.innerHTML=`<button type="button" class="pill refplay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg><span>${label}</span></button><button type="button" class="pill refnext" hidden>Another</button><p class="refcred"></p>`;
+  box.innerHTML=`<button type="button" class="pill refplay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg><span>${label}</span></button><button type="button" class="pill refnext" hidden>Next recording</button><a class="pill reflink" target="_blank" rel="noopener" hidden>Songs and calls on eBird</a><p class="refcred"></p>`;
   const btn=box.querySelector(".refplay"), words=btn.querySelector("span"), next=box.querySelector(".refnext"), cred=box.querySelector(".refcred");
-  const more=()=>data&&data.ml&&/^https:\/\/search\.macaulaylibrary\.org\//.test(data.ml)?` <a href="${esc(data.ml)}" target="_blank" rel="noopener">More at the Macaulay Library</a>`:"";
-  const credit=()=>{const r=data.list[i]; cred.innerHTML=`Recorded${r.by?" by "+esc(r.by):""}${r.place?" · "+esc(r.place):""}${r.lic?" · "+esc(r.lic):""} · <a href="${esc(r.link)}" target="_blank" rel="noopener">confirmed on iNaturalist</a>. Birds have several songs and calls, so try a few.${more()}`; next.hidden=data.list.length<2; next.textContent=`Another (${i+1} of ${data.list.length})`;};
-  const ready=refList(sp).then(d=>{data=d; if(!d.list.length){btn.disabled=true; words.textContent="No confirmed recording found"; cred.innerHTML=more();}}).catch(()=>{});
+  const link=box.querySelector(".reflink"), more=()=>"", setLink=u=>{ if(u&&/^https:\/\/ebird\.org\/species\/[a-z0-9]+$/i.test(u)){ link.href=u; link.hidden=false; } };
+  setLink(sp.ebirdUrl);
+  const credit=()=>{const r=data.list[i]; cred.innerHTML=`Recorded${r.by?" by "+esc(r.by):""}${r.place?" · "+esc(r.place):""}${r.lic?" · "+esc(r.lic):""} · <a href="${esc(r.link)}" target="_blank" rel="noopener">confirmed on iNaturalist</a>. Birds have several songs and calls, so try a few.${more()}`; next.hidden=data.list.length<2; next.textContent=`Next recording (now ${i+1} of ${data.list.length})`;};
+  const ready=refList(sp).then(d=>{data=d; setLink(d.ml); if(!d.list.length){btn.disabled=true; words.textContent="No confirmed recording found"; cred.innerHTML=more();}}).catch(()=>{});
   const go=async step=>{
     if(busy) return; if(!step&&playingEl===btn&&!player.paused){player.pause(); return;}
     if(!data){ busy=true; words.textContent="Finding a recording"; await ready; busy=false; words.innerHTML=label; if(!data){ try{ data=await refList(sp); }catch(e){ cred.textContent="Could not reach the recordings just now."; return; } } }
