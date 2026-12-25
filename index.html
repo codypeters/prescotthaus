@@ -244,6 +244,7 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .ref .refplay{display:inline-flex;align-items:center;gap:8px;color:var(--ink);position:relative;overflow:hidden}
 .ref .refplay svg{width:11px;height:11px;fill:currentColor;flex:none}
 .ref .refplay.playing{background:var(--jay);border-color:var(--jay);color:var(--on-jay)}
+.ref .refkinds{display:flex;flex-wrap:wrap;gap:8px;flex:1 0 100%}
 .ref .reflead{flex:1 0 100%;font:600 13.5px/1.3 var(--body);color:var(--ink)}
 .refcred{flex:1 1 100%;margin:0;font:400 11.5px/1.5 var(--mono);color:var(--muted)}
 .ref .refcred a{color:inherit}
@@ -558,7 +559,7 @@ footer a{color:inherit}
 </dialog>
 <a id="heard" href="#now" role="status" aria-live="polite" hidden><span class="hpic"></span><span class="hwords"><b></b><small></small></span></a>
 
-<footer>Heard by a thumb-sized microphone at the Haus and named by BirdNET. The less likely a bird is in this area, the surer the microphone must be before it is listed. Data from <a href="https://app.birdweather.com/stations/33206">BirdWeather station 33206</a>. Photos from BirdWeather, Wikimedia Commons and iNaturalist contributors. <button class="linkish" id="boostBtn" type="button"></button> <button class="linkish" id="reqBtn" type="button" hidden>Ask for a change</button> <button class="linkish" id="iAgain" type="button" hidden>Play the introduction</button></footer>
+<footer>Heard by a thumb-sized microphone at the Haus and named by BirdNET. The less likely a bird is in this area, the surer the microphone must be before it is listed. Data from <a href="https://app.birdweather.com/stations/33206">BirdWeather station 33206</a>. Photos from BirdWeather, Wikimedia Commons and iNaturalist contributors. Reference recordings from xeno-canto contributors. <button class="linkish" id="boostBtn" type="button"></button> <button class="linkish" id="reqBtn" type="button" hidden>Ask for a change</button> <button class="linkish" id="iAgain" type="button" hidden>Play the introduction</button></footer>
 </div>
 <div id="intro" role="dialog" aria-modal="true" aria-label="Introduction" tabindex="-1" hidden>
 <div class="track" id="iTrack">
@@ -610,7 +611,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.9";
+const VERSION="2026-12-25.10";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -852,8 +853,8 @@ function upgrade(det){
     player.play().catch(()=>{swapping=false; stopAll();}); if(liveSpec) paintCap(liveSpec);
   }).catch(()=>{});
 }
-function playRef(el,url){
-  stopAll(); playingEl=el; playingId=null; stopAt=20; headT0=0; el.classList.add("playing"); el.style.setProperty("--dur","20.4s");
+function playRef(el,url,cap=20){
+  stopAll(); playingEl=el; playingId=null; stopAt=cap; headT0=0; el.classList.add("playing"); el.style.setProperty("--dur",(cap+.4)+"s");
   player.onloadedmetadata=null; player.src=url; return player.play();
 }
 function stopAll(){document.querySelectorAll(".playing,.sounding,.live").forEach(e=>e.classList.remove("playing","sounding","live")); liveSpec=null; $("hPlayText").textContent="Hear the recording"; playingEl=null; playingId=null;}
@@ -1030,15 +1031,37 @@ function refList(sp){
    iNaturalist in the page; those were too uneven to compare against, so they are no longer offered. */
 const EBIRD={};
 const audubonSlug=n=>(n||"").toLowerCase().replace(/['’`]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+/* Recordings that play in the page come from xeno-canto, the archive bird researchers share recordings through. A small
+   builder picks them once a day: only this exact species, only clips rated A or B, 3 to 30 seconds, sorted by what the
+   bird is doing (song, call, alarm call, flight call). The list is refs.json, beside this page. */
+const XC_KINDS=["song","call","alarm","flight","other"], XC_WORDS={song:"Song",call:"Call",alarm:"Alarm call",flight:"Flight call",other:"Other sound"};
+let XCP=null;
+const xcRefs=()=>XCP||(XCP=fetch("refs.json").then(r=>r.ok?r.json():null).then(d=>(d&&d.species)||{}).catch(()=>({})));
 function refStrip(sp){
   const box=document.createElement("div"); box.className="ref";
   const okEb=u=>u&&/^https:\/\/ebird\.org\/species\/[a-z0-9]+$/i.test(u)?u:null, eb=okEb(sp.ebirdUrl), au=audubonSlug(sp.commonName);
   box.innerHTML=`<span class="reflead">Compare with a confirmed ${esc(sp.commonName)}</span>`
+    +`<span class="refkinds" hidden></span><button type="button" class="pill refnext" hidden></button><p class="refcred refnow" hidden></p>`
     +`<a class="pill reflink cornell" target="_blank" rel="noopener"${eb?` href="${esc(eb)}"`:" hidden"}>Cornell (eBird)</a>`
     +(au?`<a class="pill reflink" target="_blank" rel="noopener" href="https://www.audubon.org/field-guide/bird/${au}">Audubon</a>`:"")
-    +`<p class="refcred">Their songs and calls open on their own pages.</p>`;
+    +`<p class="refcred refmore">Their songs and calls open on their own pages.</p>`;
   if(!eb&&sp.id) (EBIRD[sp.id]||(EBIRD[sp.id]=root(`{species(id:"${sp.id}"){ebirdUrl}}`).then(d=>okEb(d.species.ebirdUrl)).catch(()=>null)))
     .then(u=>{ const a=box.querySelector(".cornell"); if(u&&a){ a.href=u; a.hidden=false; } });
+  xcRefs().then(all=>{
+    const e=all[sp.id]; if(!e||!e.types) return;
+    const kinds=box.querySelector(".refkinds"), next=box.querySelector(".refnext"), now=box.querySelector(".refnow"), at={}; let cur=null;
+    const ok=r=>r&&/^https:\/\/xeno-canto\.org\/\d+\/download$/.test(r.url)&&/^https:\/\/xeno-canto\.org\/\d+$/.test(r.page||"");
+    const start=b=>{ cur=b; const k=b._k, list=b._list, r=list[at[k]];
+      now.innerHTML=`${XC_WORDS[k]} ${at[k]+1} of ${list.length}${k==="other"&&r.type?" ("+esc(r.type)+")":""} · ${r.len|0} s · ${esc(r.rec||"")}${r.loc?" · "+esc(r.loc):""}${r.lic?" · "+esc(r.lic):""} · <a href="${esc(r.page)}" target="_blank" rel="noopener">xeno-canto ${esc(r.id||"")}</a>`;
+      now.hidden=false; next.hidden=list.length<2; next.textContent=`Next ${XC_WORDS[k].toLowerCase()} (now ${at[k]+1} of ${list.length})`;
+      playRef(b,r.url,Math.min(31,(r.len|0)+1)).catch(()=>{ stopAll(); now.textContent="Tap once more to play it."; }); };
+    XC_KINDS.forEach(k=>{ const list=(e.types[k]||[]).filter(ok); if(!list.length) return; at[k]=0;
+      const b=document.createElement("button"); b.type="button"; b.className="pill refplay"; b._k=k; b._list=list;
+      b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg><span>${XC_WORDS[k]}</span>`;
+      b.onclick=()=>{ if(playingEl===b&&!player.paused){ player.pause(); return; } start(b); }; kinds.appendChild(b); });
+    if(!kinds.children.length) return; kinds.hidden=false; box.querySelector(".refmore").textContent="More on Cornell's and Audubon's own pages.";
+    next.onclick=()=>{ if(!cur) return; at[cur._k]=(at[cur._k]+1)%cur._list.length; start(cur); };
+  });
   return box;
 }
 

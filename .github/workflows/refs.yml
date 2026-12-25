@@ -1,0 +1,57 @@
+name: Refs
+
+# Rebuilds refs.json, the reference recordings (by call type) the bird page plays, from xeno-canto.
+# The xeno-canto key is the repository secret XC_KEY; it never reaches the page.
+# A commit made with the workflow's own token does not start the Site workflow, so this one
+# asks for it by name when refs.json has changed.
+on:
+  schedule:
+    - cron: "23 11 * * *" # 04:23 in Arizona
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: refs
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Keep the schedule alive
+        # Scheduled workflows are switched off after 60 days without repository activity.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/refs.yml/enable" || true
+      - name: Build refs.json
+        # Stops with an error, leaving refs.json alone, if the key is missing or xeno-canto is failing.
+        env:
+          XC_KEY: ${{ secrets.XC_KEY }}
+        run: python3 tools/build_refs.py --out refs.json
+      - name: Commit refs.json if it changed
+        id: commit
+        run: |
+          git add refs.json
+          if git diff --cached --quiet; then
+            echo "refs.json has not changed."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update reference recordings"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Publish the site
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run site.yml --repo "${{ github.repository }}" --ref main
