@@ -336,9 +336,14 @@ footer a{color:inherit}
 .take,.take.playing{display:block;min-height:0;border:0;border-radius:0;padding:0;background:none;color:var(--ink);cursor:default;overflow:visible}
 .take.sounding::after{display:none}
 .takes .take .spec{margin:0}
-.take.sel .spec{border-color:var(--ink)}
+.take.sel{border:1.5px solid var(--ink);border-radius:9px;padding:8px;background:var(--sheet)}
+.take.sel > .spec{background-color:var(--paper)}
+.take .twinbox{margin:12px 0 0}
+.take .twinbox .reflead{margin:0 2px 8px}
+.take .verdict{margin:10px 0 0;padding:4px 2px 2px;border:0;background:none}
+.take[data-v="no"]{opacity:1}
+.take[data-v="no"] > .spec{opacity:.6}
 .take.mute{display:flex;min-height:44px;border:1px solid var(--rule);border-radius:6px;padding:0 12px;color:var(--muted)}
-.takes-grid .twinbox,.takes-grid .verdict{grid-column:1/-1;margin:0}
 .take[data-v] .cap::after{content:"\2713";margin-left:auto;font-size:14px}
 .take[data-v="no"] .cap::after{content:"\2717"}
 .take[data-v="maybe"] .cap::after{content:"?"}
@@ -691,7 +696,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.20";
+const VERSION="2026-12-25.21";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -813,12 +818,12 @@ function paintVerdict(){
     :tw?`<p>${art(takes.name)==="an"?"An":"A"} ${esc(takes.name)}, or the ${esc(tw.name)} heard ${twinWhen(tw.gap)}?<small>${when}</small></p><span><button type="button" class="pill" data-v="yes">${esc(takes.name)}</button><button type="button" class="pill" data-v="as">${esc(tw.name)}</button><button type="button" class="pill" data-v="no">Neither</button><button type="button" class="pill" data-v="maybe">Can’t tell</button></span>`
     :`<p>Is this ${art(takes.name)} ${esc(takes.name)}?<small>${when}</small></p><span><button type="button" class="pill yes" data-v="yes">Agree</button><button type="button" class="pill" data-v="no">Disagree</button><button type="button" class="pill" data-v="maybe">Can’t tell</button></span>`;
 }
-/* The question and the look-alike belong to one song: they sit directly under its picture in the list. */
+/* The question and the look-alike belong to one song: they sit inside that song's own card in the list. */
 function placeJudge(){
   if(!takes) return; const d=takes.spec._det, tb=takes.el.querySelector(".twinbox"), vb=takes.el.querySelector(".verdict"), card=d&&takes.el.querySelector(`.take[data-id="${d.id}"]`);
   takes.el.querySelectorAll(".take.sel").forEach(x=>{ if(x!==card) x.classList.remove("sel"); });
   if(!card||!tb||!vb) return;
-  if(card.nextSibling!==tb) card.after(tb); if(tb.nextSibling!==vb) tb.after(vb);
+  if(tb.parentNode!==card||vb.parentNode!==card) card.append(tb,vb);          /* one framed card: the song, its look-alike, the question */
   card.classList.toggle("sel",!tb.hidden||!vb.hidden);
 }
 /* Beside a song held for its look-alike: the likelier twin's own recording from the Haus, to play and to look at against it. */
@@ -889,7 +894,7 @@ async function inatPhoto(sp){ const t=await inatTaxon(sp), p=t&&t.default_photo;
 /* More photos of the same bird, to swipe through on its page. They come from the photos iNaturalist's curators chose for
    exactly this species (same strict name match as above), openly licensed ones only. Repeats are dropped twice over: by
    photo number, and by a tiny fingerprint of the picture itself, so the same shot from two sources shows once. */
-const GAL={};
+const GAL={}, GAL_KEY="haus-gal"; let GAL_KEPT={}; try{GAL_KEPT=JSON.parse(localStorage.getItem(GAL_KEY))||{}}catch(e){}
 function imgPrint(src){
   return new Promise(res=>{ const im=new Image(); im.crossOrigin="anonymous"; im.onerror=()=>res(null);
     im.onload=()=>{ try{ const c=document.createElement("canvas"); c.width=9; c.height=8; const g=c.getContext("2d",{willReadFrequently:true}); g.drawImage(im,0,0,9,8);
@@ -898,6 +903,9 @@ function imgPrint(src){
 }
 const printGap=(a,b)=>a.reduce((n,v,k)=>n+(v!==b[k]),0), photoNo=u=>(String(u).match(/\/photos\/(\d+)\//)||[])[1]||null;
 function gallery(sp){
+  /* The list is worked out once per bird (fetched, checked, look-alike frames dropped) and kept for a week: the bird's own page
+     and the latest-visitor photo both read this one copy. Only the links are kept, never the pictures. */
+  const kept=GAL_KEPT[sp.id]; if(!GAL[sp.id]&&kept&&Date.now()-kept.t<7*864e5&&kept.list&&kept.list.length>1) GAL[sp.id]=Promise.resolve(kept.list);
   return GAL[sp.id]||(GAL[sp.id]=(async()=>{
     const first=await heroPhoto(sp), all=first?[{src:first,small:first,cred:""}]:[];
     try{
@@ -914,14 +922,19 @@ function gallery(sp){
     all.slice(0,14).forEach((x,k)=>{ x.print=prints[k]; x.no=photoNo(x.src);
       if(keep.some(y=>(x.no&&x.no===y.no)||x.src===y.src||(x.print&&y.print&&printGap(x.print,y.print)<=8))) return;
       keep.push(x); });
-    return keep.slice(0,8);
+    const out=keep.slice(0,8).map(x=>({src:x.src,small:x.small,cred:x.cred}));
+    if(out.length>1){ GAL_KEPT[sp.id]={t:Date.now(),list:out}; const ids=Object.keys(GAL_KEPT).sort((a,b)=>GAL_KEPT[b].t-GAL_KEPT[a].t); ids.slice(60).forEach(k=>delete GAL_KEPT[k]);
+      try{localStorage.setItem(GAL_KEY,JSON.stringify(GAL_KEPT))}catch(e){} }
+    return out;
   })());
 }
-async function drawGallery(sp,id){
-  const box=$("bPic"); if(box.dataset.gal===id) return;
+const clearGallery=box=>{ box.querySelectorAll(".gal,.galdots,.galcred,.galnav").forEach(e=>e.remove()); delete box.dataset.gal; box._gal=null; };
+async function drawGallery(box,sp,id,still){
+  if(box.dataset.gal===id) return box._gal||null;
   let list=[]; try{ list=await gallery(sp); }catch(e){}
-  if(birdId()!==id||box.dataset.gal===id) return; box.dataset.gal=id; box.querySelectorAll(".gal,.galdots,.galcred,.galnav").forEach(e=>e.remove());
-  if(list.length<2) return;
+  if(!still()) return null; if(box.dataset.gal===id) return box._gal||null;
+  clearGallery(box); box.dataset.gal=id;
+  if(list.length<2) return null;
   const gal=document.createElement("div"), dots=document.createElement("div"), cred=document.createElement("span"); gal.className="gal"; dots.className="galdots"; cred.className="galcred"; gal.tabIndex=0;
   gal.setAttribute("aria-label",`${list.length} photos of the ${sp.commonName}. Swipe sideways to see them.`);
   list.forEach((x,k)=>{ const f=document.createElement("figure"), im=document.createElement("img"), d=document.createElement("i");
@@ -931,10 +944,23 @@ async function drawGallery(sp,id){
   const paint=()=>{ const k=Math.min(gal.children.length-1,at()), f=gal.children[k]; [...dots.children].forEach((d,n)=>d.classList.toggle("on",n===k)); cred.textContent=(f&&f._cred)||""; cred.hidden=!cred.textContent; dots.hidden=gal.children.length<2; nav.forEach(b=>b.hidden=gal.children.length<2); };
   const go=step=>gal.scrollTo({left:(at()+step)*gal.clientWidth,behavior:calm.matches?"auto":"smooth"});
   const nav=[[-1,"Previous photo","M15 5l-7 7 7 7"],[1,"Next photo","M9 5l7 7-7 7"]].map(([step,label,path])=>{ const b=document.createElement("button"); b.type="button"; b.className="galnav "+(step<0?"prev":"next"); b.setAttribute("aria-label",label);
-    b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`; b.onclick=()=>go(step); return b; });
+    b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); go(step); }; return b; });
   let tick=0; gal.addEventListener("scroll",()=>{ cancelAnimationFrame(tick); tick=requestAnimationFrame(paint); },{passive:true});
   gal.addEventListener("keydown",e=>{ if(e.key==="ArrowRight"){go(1); e.preventDefault();} else if(e.key==="ArrowLeft"){go(-1); e.preventDefault();} });
-  box.append(gal,dots,cred,...nav); box.setAttribute("role","group"); paint();
+  box.append(gal,dots,cred,...nav); if(box.tagName!=="A") box.setAttribute("role","group"); paint();
+  return box._gal={box,el:gal,count:()=>gal.children.length,to:k=>gal.scrollTo({left:k*gal.clientWidth,behavior:"smooth"})};
+}
+/* When a bird is detected its other photos pass by once, a few seconds each, then the first comes back. Any touch stops it. */
+let slideT=0;
+function slideShow(g,want){
+  clearInterval(slideT); if(!g||calm.matches||g.count()<2) return;
+  let k=0; const evs=["pointerdown","wheel","touchstart","keydown"], stop=()=>{ clearInterval(slideT); evs.forEach(ev=>g.box.removeEventListener(ev,stop)); };
+  evs.forEach(ev=>g.box.addEventListener(ev,stop,{passive:true}));
+  slideT=setInterval(()=>{
+    if(lastId!==want||!g.el.isConnected){ stop(); return; }
+    if(document.hidden||!heroShown()) return;                               /* wait until it can be seen */
+    k++; if(k>=g.count()){ g.to(0); stop(); } else g.to(k);
+  },3500);
 }
 async function heroPhoto(sp,skip=0){
   const key=sp.id+":"+skip; if(PH[key]!==undefined) return PH[key];
@@ -1410,7 +1436,9 @@ async function load(){
     if(d.id!==lastId){
       if(lastId){box.classList.remove("arrive"); void box.offsetWidth; box.classList.add("arrive");}
       $("hPic").style.backgroundImage=`url("${d.species.imageUrl||d.species.thumbnailUrl}")`;
-      {const want=d.id; heroPhoto(d.species).then(u=>{if(u && lastId===want) $("hPic").style.backgroundImage=`url("${u}")`;});}
+      {const want=d.id; heroPhoto(d.species).then(u=>{if(u && lastId===want) $("hPic").style.backgroundImage=`url("${u}")`;});
+       const pic=$("hPic"), gid=String(d.species.id); if(pic.dataset.gal!==gid) clearGallery(pic);                 /* never the last bird's photos over this one */
+       setTimeout(()=>drawGallery(pic,d.species,gid,()=>lastId===want).then(g=>{ if(lastId===want) slideShow(g,want); }).catch(()=>{}),0);}
       $("hPic").setAttribute("aria-label","Open the "+d.species.commonName+" page");
       $("hPic").href="#bird-"+d.species.id; $("hMore").href=learn(d.species);
       $("hMore").textContent="Learn about the "+d.species.commonName;
@@ -1630,7 +1658,7 @@ async function showBird(){
   if(!$("bPic").style.backgroundImage) $("bPic").style.backgroundImage=`url("${sp.imageUrl||sp.thumbnailUrl}")`;
   $("bPic").setAttribute("aria-label",sp.commonName);
   heroPhoto(sp).then(u=>{if(u&&birdId()===id) $("bPic").style.backgroundImage=`url("${u}")`;});
-  drawGallery(sp,id);
+  drawGallery($("bPic"),sp,id,()=>birdId()===id);
   const bp=$("bPlay"); bp.hidden=!best; bp._spec=$("bSpec"); $("bSpec")._owner=bp;
   const br=$("bRef"); if(br.dataset.id!==id){ br.dataset.id=id; br.innerHTML=""; const sr=refStrip(sp); sr.insertBefore(soundPill(),sr.firstChild); br.appendChild(sr); }
   if(best){ $("bPlaySub").textContent=`${whenLong(best.timestamp)} · ${Math.round(best.confidence*100)}% sure`; bp.onclick=()=>play(best,bp); if(playingEl!==bp&&!(playingEl&&playingEl.id==="bFirst")) showSpec($("bSpec"),best,specCap(best,true)); }
