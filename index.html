@@ -224,11 +224,18 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .take[data-v="no"]{opacity:.6}
 .take[data-v="maybe"] small::after{content:" ?"}
 .verdict span{flex-wrap:wrap}
-#reqBox{width:min(92vw,520px);max-height:86vh;border:1px solid var(--ink);border-radius:10px;padding:22px;background:var(--sheet);color:var(--ink)}
-#reqBox::backdrop{background:rgba(10,20,26,.55)}
-#reqBox h3{font:800 24px/1 var(--display);letter-spacing:-.02em;margin:0 0 8px}
-#reqBox h4{font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:20px 0 0}
-#reqBox p{margin:0 0 12px;font-size:15px;color:var(--muted)}
+#reqBox,#micBox{width:min(92vw,520px);max-height:86vh;border:1px solid var(--ink);border-radius:10px;padding:22px;background:var(--sheet);color:var(--ink)}
+#reqBox::backdrop,#micBox::backdrop{background:rgba(10,20,26,.55)}
+#reqBox h3,#micBox h3{font:800 24px/1 var(--display);letter-spacing:-.02em;margin:0 0 8px}
+#reqBox h4,#micBox h4{font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:20px 0 0}
+#reqBox p,#micBox p{margin:0 0 12px;font-size:15px;color:var(--muted)}
+.micsteps{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:14px 0}
+.micsteps button{font:600 15px/1.2 var(--body);padding:13px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--paper);color:var(--ink);cursor:pointer;text-align:left}
+.micsteps button small{display:block;font:400 11.5px/1.35 var(--mono);color:var(--muted);margin-top:4px}
+.micsteps button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.micsteps button[aria-pressed="true"] small{color:inherit;opacity:.75}
+.micsteps button:disabled{opacity:.55;cursor:default}
+#micBox .micfacts{font:400 12px/1.5 var(--mono)}
 #reqBox textarea{display:block;width:100%;box-sizing:border-box;font:400 16px/1.45 var(--body);color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:11px 12px;resize:vertical}
 .reqrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 8px}
 .reqrow small{font:400 12px/1 var(--mono);color:var(--muted)}
@@ -549,6 +556,14 @@ footer a{color:inherit}
 </div>
 <div id="tip" role="status"></div>
 <div id="toast" role="status"></div>
+<dialog id="micBox" aria-labelledby="micTitle">
+  <h3 id="micTitle">Microphone sensitivity</h3>
+  <p>How much the microphone turns up what it hears. Higher reaches quieter and farther birds, but wind and close, loud birds can distort.</p>
+  <div class="micsteps" id="micSteps" role="group" aria-label="Sensitivity"></div>
+  <p id="micSay" role="status"></p>
+  <p class="micfacts" id="micFacts"></p>
+  <div class="reqrow"><small>A change pauses listening for about five seconds.</small><span><button class="pill" id="micClose" type="button">Close</button></span></div>
+</dialog>
 <dialog id="reqBox" aria-labelledby="reqTitle">
   <h3 id="reqTitle">Ask for a change</h3>
   <p>Describe what you would like to be different on this page. Every request is read and reviewed before anything changes.</p>
@@ -559,7 +574,8 @@ footer a{color:inherit}
 </dialog>
 <a id="heard" href="#now" role="status" aria-live="polite" hidden><span class="hpic"></span><span class="hwords"><b></b><small></small></span></a>
 
-<footer>Heard by a thumb-sized microphone at the Haus and named by BirdNET. The less likely a bird is in this area, the surer the microphone must be before it is listed. Data from <a href="https://app.birdweather.com/stations/33206">BirdWeather station 33206</a>. Photos from BirdWeather, Wikimedia Commons and iNaturalist contributors. Reference recordings from xeno-canto contributors. <button class="linkish" id="boostBtn" type="button"></button> <button class="linkish" id="reqBtn" type="button" hidden>Ask for a change</button> <button class="linkish" id="iAgain" type="button" hidden>Play the introduction</button></footer>
+<footer>Heard by a thumb-sized microphone at the Haus and named by BirdNET. The less likely a bird is in this area, the surer the microphone must be before it is listed. Data from <a href="https://app.birdweather.com/stations/33206">BirdWeather station 33206</a>. Photos from BirdWeather, Wikimedia Commons and iNaturalist contributors. Reference recordings from xeno-canto contributors. <button class="linkish" id="boostBtn" type="button"></button> <button class="linkish" id="reqBtn" type="button" hidden>Ask for a change</button>
+<button class="linkish" id="micBtn" type="button" hidden>Microphone sensitivity</button> <button class="linkish" id="iAgain" type="button" hidden>Play the introduction</button></footer>
 </div>
 <div id="intro" role="dialog" aria-modal="true" aria-label="Introduction" tabindex="-1" hidden>
 <div class="track" id="iTrack">
@@ -611,7 +627,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.10";
+const VERSION="2026-12-25.11";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1474,6 +1490,29 @@ async function openRequests(){
   $("reqSay").textContent=""; $("reqBox").showModal();
   try{ const r=await fetch(`${RELAY}/requests`,{headers:relayHead()}); if(r.ok) drawRequests((await r.json()).requests); }catch(e){}
 }
+/* Microphone sensitivity. She picks one of four fixed steps; the relay keeps the wish, the Home Assistant box at the Haus
+   applies it to the microphone within a minute or two and reports back what the microphone is really set to. */
+const MIC_WORDS={12:["Low","windy days, close birds"],24:["Normal","the everyday setting"],36:["High","quiet, still days"],48:["Very high","farthest reach, most distortion"]};
+let MIC=null, micT=0;
+const micName=g=>MIC_WORDS[g]?MIC_WORDS[g][0]:"Custom ("+g+")";
+function drawMic(busy){
+  const m=MIC||{}, have=m.have, want=m.want, cur=have?Math.round(have.gain):null, wish=want?want.gain:null;
+  const pending=wish!=null&&cur!=null&&wish!==cur&&(!have||new Date(want.at)>new Date(have.at)-12e4);
+  $("micSteps").innerHTML=(m.steps||[12,24,36,48]).filter(g=>MIC_WORDS[g]).map(g=>`<button type="button" data-gain="${g}" aria-pressed="${(pending?wish:cur)===g}"${busy?" disabled":""}>${MIC_WORDS[g][0]}<small>${MIC_WORDS[g][1]}</small></button>`).join("");
+  $("micSay").textContent=busy?"Sending…":pending?`Changing to ${micName(wish)}. The microphone takes it up within a minute or two.`:cur!=null?`The microphone is on ${micName(cur)}.`:"Waiting to hear from the microphone.";
+  $("micFacts").textContent=have?`Last report ${ago(have.at)} · loudest lately ${Math.round(have.peak)} dB (0 is the ceiling) · distorted moments counted: ${have.clips}`:"";
+}
+async function loadMic(){ try{ const r=await fetch(`${RELAY}/mic`); if(r.ok){ MIC=await r.json(); drawMic(); } }catch(e){} }
+async function openMic(){ $("micBox").showModal(); drawMic(); await loadMic(); clearInterval(micT); micT=setInterval(()=>{ if($("micBox").open) loadMic(); else clearInterval(micT); },20000); }
+$("micSteps").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-gain]"); if(!b||b.disabled||b.getAttribute("aria-pressed")==="true") return;
+  drawMic(true);
+  try{ const r=await fetch(`${RELAY}/mic`,{method:"PUT",headers:relayHead(),body:JSON.stringify({gain:+b.dataset.gain})});
+    if(r.ok){ const j=await r.json(); MIC={steps:(MIC&&MIC.steps)||[12,24,36,48],want:j.want,have:j.have}; drawMic(); }
+    else{ drawMic(); $("micSay").textContent=r.status===429?"That is enough changes for one day. Try again tomorrow.":"Could not send that just now."; }
+  }catch(err){ drawMic(); $("micSay").textContent="Could not send that just now."; }
+});
+$("micBtn").onclick=openMic; $("micClose").onclick=()=>$("micBox").close();
 $("reqBtn").onclick=openRequests; $("reqClose").onclick=()=>$("reqBox").close();
 $("reqText").oninput=()=>{ $("reqCount").textContent=$("reqText").value.length+" / 500"; };
 $("reqSend").onclick=async()=>{
@@ -1681,7 +1720,7 @@ const OWNER={h:"45f14210ac0b680a8a0da9a4d116de3e2409aa256a77dcf027772fe42499614b
     if((await sha("haus|"+k)).map(b=>b.toString(16).padStart(2,"0")).join("")!==OWNER.h) throw 0;
     const pad=await sha("name|"+k); owner={name:new TextDecoder().decode(Uint8Array.from(atob(OWNER.c),(ch,i)=>ch.charCodeAt(0)^pad[i]))};
     if(!INTRO.preview) try{localStorage.setItem("haus-owner",k)}catch(e){}
-    $("iFor").textContent="A Christmas present for "+owner.name+"."; $("iMerry").textContent="Merry Christmas, "+owner.name+"."; $("iAgain").hidden=false; ownerOn=true; ownerKey=k; $("reqBtn").hidden=!RELAY; if(agreedSp().size){doubtKey=null; load();} else drawDoubt(true);
+    $("iFor").textContent="A Christmas present for "+owner.name+"."; $("iMerry").textContent="Merry Christmas, "+owner.name+"."; $("iAgain").hidden=false; ownerOn=true; ownerKey=k; $("reqBtn").hidden=!RELAY; $("micBtn").hidden=!RELAY; if(agreedSp().size){doubtKey=null; load();} else drawDoubt(true);
     box.classList.remove("wait"); if(!seen) openIntro();
   }catch(e){ box.classList.remove("wait"); box.hidden=true; }
 })().finally(()=>{ relaySync(); setInterval(()=>{if(!document.hidden) relaySync()},120000); document.addEventListener("visibilitychange",()=>{if(!document.hidden) relaySync()}); });
