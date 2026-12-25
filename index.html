@@ -220,10 +220,8 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .verdict span{display:flex;gap:6px}
 .verdict .pill{color:var(--ink);border-color:var(--ink)}
 .verdict .pill.yes{background:var(--ink);color:var(--paper)}
-.take[data-v] small::after{content:" \2713"}
-.take[data-v="no"] small::after{content:" \2717"}
+
 .take[data-v="no"]{opacity:.6}
-.take[data-v="maybe"] small::after{content:" ?"}
 .verdict span{flex-wrap:wrap}
 #reqBox,#micBox,#setBox{width:min(92vw,520px);max-height:86vh;border:1px solid var(--ink);border-radius:10px;padding:22px;background:var(--sheet);color:var(--ink)}
 #reqBox::backdrop,#micBox::backdrop,#setBox::backdrop{background:rgba(10,20,26,.55)}
@@ -696,7 +694,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.21";
+const VERSION="2026-12-25.22";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -759,7 +757,7 @@ function agreedSp(){ return new Set(verdOn()?Object.values(VERD).filter(v=>v.v==
 const relayHead=()=>({"Content-Type":"application/json","X-Haus-Key":ownerKey||""});
 async function pushVerdict(id){
   const v=VERD[id]; if(!RELAY||!ownerKey||!v) return false;
-  try{ const r=await fetch(`${RELAY}/verdicts/${id}`,{method:"PUT",headers:relayHead(),body:JSON.stringify({v:v.v,as:v.as,asName:v.asName,sp:v.sp,name:v.name,ts:v.ts,c:v.c,s:v.s})});
+  try{ const r=await fetch(`${RELAY}/verdicts/${id}`,{method:"PUT",headers:relayHead(),body:JSON.stringify({v:v.v,as:v.as,asName:v.asName,nb:v.nb,sp:v.sp,name:v.name,ts:v.ts,c:v.c,s:v.s})});
        if(r.ok&&VERD[id]){ VERD[id].ok=1; saveVerd(); } return r.ok; }catch(e){ return false; }
 }
 async function dropVerdict(id){
@@ -803,7 +801,7 @@ function drawResolved(){
   const mine=isOwner(), list=verdOn()?Object.entries(VERD).sort((a,b)=>b[1].at-a[1].at):[];
   $("resolvedSec").hidden=!list.length; if(!list.length) return;
   $("resolvedNote").textContent=mine?"Songs you have judged. A bird you agree with joins the Haus list; one you disagree with, or can’t tell, stays off it. A bird already on the Haus list comes off it once you have disagreed with every one of its songs. "+(RELAY?"Your verdicts show for everyone who opens the page.":"For now your verdicts are kept on this device only."):"Songs that have been judged by ear at the Haus. A bird that was agreed with joins the Haus list; the others stay off it, and a listed bird comes off once every one of its songs has been disagreed with.";
-  $("resolved").innerHTML=list.map(([id,v])=>`<li class="resrow"><button type="button" class="dbt" data-play="${esc(id)}"><span class="dwho"><span class="dname">${esc(v.name)}</span><span class="dlike">${shortDay(v.ts)} · ${clockS(v.ts)} · ${Math.round(v.c*100)}% sure</span></span></button><span class="resv ${v.v}">${v.v==="yes"?"Agreed":v.v==="maybe"?"Can’t tell":v.asName?esc(v.asName)+" instead":"Disagreed"}</span>${mine?`<button type="button" class="pill" data-undo="${esc(id)}">Undo</button>`:""}</li>`).join("");
+  $("resolved").innerHTML=list.map(([id,v])=>`<li class="resrow"><button type="button" class="dbt" data-play="${esc(id)}"><span class="dwho"><span class="dname">${esc(v.name)}</span><span class="dlike">${shortDay(v.ts)} · ${clockS(v.ts)} · ${Math.round(v.c*100)}% sure</span></span></button><span class="resv ${v.v}">${v.v==="yes"?"Agreed":v.v==="maybe"?"Can’t tell":v.asName?esc(v.asName)+" instead":v.nb?"Not a bird":"Disagreed"}</span>${mine?`<button type="button" class="pill" data-undo="${esc(id)}">Undo</button>`:""}</li>`).join("");
 }
 function verdictChanged(before,msg){
   saveVerd(); if(takes){ takes.el.querySelectorAll(".take").forEach(b=>{const v=VERD[b.dataset.id]; if(v) b.dataset.v=v.v; else delete b.dataset.v;}); paintVerdict(); }
@@ -814,9 +812,9 @@ const agreedKey=()=>{ const no=vetoCount(); return [...agreedSp()].sort().join()
 function paintVerdict(){
   const bar=takes&&takes.vbar; if(!bar) return; const d=takes.spec._det; bar.hidden=!d; if(!d) return;
   const v=VERD[d.id], tw=(TWIN.pair||{})[d.id], when=`${shortDay(d.timestamp)} · ${clockS(d.timestamp)} · ${Math.round(d.confidence*100)}% sure`;
-  bar.innerHTML=v?`<p>${v.v==="yes"?"You agreed: "+art(takes.name)+" "+esc(takes.name)+".":v.v==="maybe"?"You couldn’t tell if this is "+art(takes.name)+" "+esc(takes.name)+".":v.asName?"You called this "+art(v.asName)+" "+esc(v.asName)+", not "+art(takes.name)+" "+esc(takes.name)+".":"You disagreed: not "+art(takes.name)+" "+esc(takes.name)+"."}<small>${when}</small></p><span><button type="button" class="pill" data-v="undo">Undo</button></span>`
-    :tw?`<p>${art(takes.name)==="an"?"An":"A"} ${esc(takes.name)}, or the ${esc(tw.name)} heard ${twinWhen(tw.gap)}?<small>${when}</small></p><span><button type="button" class="pill" data-v="yes">${esc(takes.name)}</button><button type="button" class="pill" data-v="as">${esc(tw.name)}</button><button type="button" class="pill" data-v="no">Neither</button><button type="button" class="pill" data-v="maybe">Can’t tell</button></span>`
-    :`<p>Is this ${art(takes.name)} ${esc(takes.name)}?<small>${when}</small></p><span><button type="button" class="pill yes" data-v="yes">Agree</button><button type="button" class="pill" data-v="no">Disagree</button><button type="button" class="pill" data-v="maybe">Can’t tell</button></span>`;
+  bar.innerHTML=v?`<p>${v.v==="yes"?"You agreed: "+art(takes.name)+" "+esc(takes.name)+".":v.v==="maybe"?"You couldn’t tell if this is "+art(takes.name)+" "+esc(takes.name)+".":v.nb?"You said this isn’t a bird at all.":v.asName?"You called this "+art(v.asName)+" "+esc(v.asName)+", not "+art(takes.name)+" "+esc(takes.name)+".":"You disagreed: not "+art(takes.name)+" "+esc(takes.name)+"."}<small>${when}</small></p><span><button type="button" class="pill" data-v="undo">Undo</button></span>`
+    :tw?`<p>${art(takes.name)==="an"?"An":"A"} ${esc(takes.name)}, or the ${esc(tw.name)} heard ${twinWhen(tw.gap)}?<small>${when}</small></p><span><button type="button" class="pill" data-v="yes">${esc(takes.name)}</button><button type="button" class="pill" data-v="as">${esc(tw.name)}</button><button type="button" class="pill" data-v="no">Neither</button><button type="button" class="pill" data-v="nb">Not a bird</button><button type="button" class="pill" data-v="maybe">Can’t tell</button></span>`
+    :`<p>Is this ${art(takes.name)} ${esc(takes.name)}?<small>${when}</small></p><span><button type="button" class="pill yes" data-v="yes">Agree</button><button type="button" class="pill" data-v="no">Disagree</button><button type="button" class="pill" data-v="nb">Not a bird</button><button type="button" class="pill" data-v="maybe">Can’t tell</button></span>`;
 }
 /* The question and the look-alike belong to one song: they sit inside that song's own card in the list. */
 function placeJudge(){
@@ -1310,8 +1308,8 @@ function toggleTakes(tr){
     bar.onclick=e=>{ const k=e.target.dataset.v, d=takes&&takes.spec._det; if(!k||!d) return; const before=agreedKey();
       if(k==="undo"){ undoVerdict(d.id); return; }
       const tw=k==="as"?(TWIN.pair||{})[d.id]:null; if(k==="as"&&!tw) return;          /* "it was the twin": a disagreement that names the likelier bird */
-      VERD[d.id]={v:tw?"no":k,...(tw?{as:tw.id,asName:tw.name}:{}),sp:takes.id,name:takes.name,ts:d.timestamp,c:d.confidence,s:d.soundscape,at:Date.now()};
-      verdictChanged(before,k==="yes"?(inDoubt?takes.name+" joins the Haus list":"Agreed"):tw?"Noted as "+art(tw.name)+" "+tw.name:"Moved to Resolved"); pushVerdict(d.id); };
+      VERD[d.id]={v:tw||k==="nb"?"no":k,...(tw?{as:tw.id,asName:tw.name}:{}),...(k==="nb"?{nb:true}:{}),sp:takes.id,name:takes.name,ts:d.timestamp,c:d.confidence,s:d.soundscape,at:Date.now()};
+      verdictChanged(before,k==="yes"?(inDoubt?takes.name+" joins the Haus list":"Agreed"):tw?"Noted as "+art(tw.name)+" "+tw.name:k==="nb"?"Noted: not a bird":"Moved to Resolved"); pushVerdict(d.id); };
   }
   placeTakes(tr,el); tr.setAttribute("aria-expanded","true");
   if(o.autoplay&&first) play(first,playEl);          /* straight from the tap, so phones allow the sound */
@@ -1368,7 +1366,8 @@ function drawTakes(tk){
     grid.appendChild(b);
   });
   body.appendChild(grid);
-  if(!tk.spec._det&&tk.nodes[0]) showSpec(tk.spec,tk.nodes[0],specCap(tk.nodes[0],tk.multi)); else placeJudge();
+  const open=(tk.vbar&&tk.nodes.find(n=>!VERD[n.id]))||tk.nodes[0];                /* with her link, start on the first song still to judge */
+  if(!tk.spec._det&&open) showSpec(tk.spec,open,specCap(open,tk.multi)); else placeJudge();
   if(tk.cursor&&left>0){
     const m=pill(`Show ${Math.min(TAKES,left)} more (${left} left)`); m.classList.add("takes-more");
     m.onclick=()=>{m.disabled=true; fetchTakes(tk,true)}; body.appendChild(m);
