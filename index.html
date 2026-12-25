@@ -311,7 +311,9 @@ footer a{color:inherit}
 .spec .cut{position:absolute;top:0;bottom:0;width:0;background:color-mix(in srgb,var(--paper) 66%,transparent);pointer-events:none}
 .spec .cut.l{left:0;border-right:1px dashed var(--rule)}.spec .cut.r{right:0;border-left:1px dashed var(--rule)}
 .spec .cut[style*="width: 0"]{border:0}
-.takes .spec .cut{bottom:auto;height:120px}
+.takes .spec .cut{bottom:auto;height:var(--ph)}
+.spec{touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.spec .pick{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--jay) 24%,transparent);border-inline:1.5px solid var(--jay);pointer-events:none}
 #intro .spec .cut{display:none}
 .spec .hz b{position:absolute;left:5px;transform:translateY(-50%);font:400 9.5px/1 var(--mono);color:var(--muted)}
 .spec .cap{position:absolute;right:0;top:0;font:400 10.5px/1 var(--mono);color:var(--muted);background:var(--paper);padding:5px 7px}
@@ -322,18 +324,31 @@ footer a{color:inherit}
 .takes-body{margin:0 0 14px}
 .takes-extra .ref:last-child{margin-bottom:0}
 /* In a song list the picture is the player: the song's picture on top, and fused beneath it a bar with the play mark, the time and how sure. */
-.takes .spec{height:auto;margin-bottom:8px;border:1px solid var(--rule);border-radius:6px;background-size:100% 120px;background-repeat:no-repeat}
-.takes .spec canvas{height:120px}
-.takes .spec .head{bottom:auto;height:120px}
-.takes .spec .hz{position:absolute;left:0;top:0;width:100%;height:120px;pointer-events:none}
+.takes .spec{--ph:120px;height:auto;margin-bottom:8px;border:1px solid var(--rule);border-radius:6px;background-size:100% var(--ph);background-repeat:no-repeat}
+.takes .spec canvas{height:var(--ph)}
+.takes .spec .head,.takes .spec .pick{bottom:auto;height:var(--ph)}
+.takes .spec .hz{position:absolute;left:0;top:0;width:100%;height:var(--ph);pointer-events:none}
+.takes > .spec{display:none!important}                                       /* keeps track of the song in hand; the pictures in the list are what is seen */
+.takes-grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;align-items:start}
+.takes.dated .takes-grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.takes-grid .spec{--ph:92px}
+.takes.solo .takes-grid .spec{--ph:120px}
+.take,.take.playing{display:block;min-height:0;border:0;border-radius:0;padding:0;background:none;color:var(--ink);cursor:default;overflow:visible}
+.take.sounding::after{display:none}
+.takes .take .spec{margin:0}
+.take.sel .spec{border-color:var(--ink)}
+.take.mute{display:flex;min-height:44px;border:1px solid var(--rule);border-radius:6px;padding:0 12px;color:var(--muted)}
+.takes-grid .twinbox,.takes-grid .verdict{grid-column:1/-1;margin:0}
+.take[data-v] .cap::after{content:"\2713";margin-left:auto;font-size:14px}
+.take[data-v="no"] .cap::after{content:"\2717"}
+.take[data-v="maybe"] .cap::after{content:"?"}
+.spec.wait canvas{opacity:0}
 .takes .spec .cap{position:static;display:flex;align-items:center;gap:10px;min-height:44px;box-sizing:border-box;padding:8px 12px;font:600 12.5px/1.3 var(--mono);color:var(--ink);background:var(--sheet);border-top:1px solid var(--rule)}
 .takes .spec .cap::before{content:"";flex:none;width:28px;height:28px;background:var(--ink);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 0a12 12 0 1 0 0 24a12 12 0 0 0 0-24zM9.6 7v10l8-5z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 0a12 12 0 1 0 0 24a12 12 0 0 0 0-24zM9.6 7v10l8-5z'/%3E%3C/svg%3E") center/contain no-repeat}
 .takes .spec.live .cap::before{background:var(--jay);-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 0a12 12 0 1 0 0 24a12 12 0 0 0 0-24zM8 7h3v10H8zM13 7h3v10h-3z'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 0a12 12 0 1 0 0 24a12 12 0 0 0 0-24zM8 7h3v10H8zM13 7h3v10h-3z'/%3E%3C/svg%3E")}
 .takes .spec.live{border-color:var(--jay)}
 .takes .twinbox .spec{margin:0}
-.takes.solo .takes-grid{display:none}
-.takes.solo .takes-body{margin:0}
-.takes.solo .takes-body:has(.takes-more){margin:0 0 14px}
+.takes-grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 .twinbox .refplay{display:inline-flex;align-items:center;gap:8px;color:var(--ink);position:relative;overflow:hidden}
 .twinbox .refplay svg{width:11px;height:11px;fill:currentColor;flex:none}
 .twinbox .refplay.playing{background:var(--jay);border-color:var(--jay);color:var(--on-jay)}
@@ -676,7 +691,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.19";
+const VERSION="2026-12-25.20";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -797,6 +812,14 @@ function paintVerdict(){
   bar.innerHTML=v?`<p>${v.v==="yes"?"You agreed: "+art(takes.name)+" "+esc(takes.name)+".":v.v==="maybe"?"You couldn’t tell if this is "+art(takes.name)+" "+esc(takes.name)+".":v.asName?"You called this "+art(v.asName)+" "+esc(v.asName)+", not "+art(takes.name)+" "+esc(takes.name)+".":"You disagreed: not "+art(takes.name)+" "+esc(takes.name)+"."}<small>${when}</small></p><span><button type="button" class="pill" data-v="undo">Undo</button></span>`
     :tw?`<p>${art(takes.name)==="an"?"An":"A"} ${esc(takes.name)}, or the ${esc(tw.name)} heard ${twinWhen(tw.gap)}?<small>${when}</small></p><span><button type="button" class="pill" data-v="yes">${esc(takes.name)}</button><button type="button" class="pill" data-v="as">${esc(tw.name)}</button><button type="button" class="pill" data-v="no">Neither</button><button type="button" class="pill" data-v="maybe">Can’t tell</button></span>`
     :`<p>Is this ${art(takes.name)} ${esc(takes.name)}?<small>${when}</small></p><span><button type="button" class="pill yes" data-v="yes">Agree</button><button type="button" class="pill" data-v="no">Disagree</button><button type="button" class="pill" data-v="maybe">Can’t tell</button></span>`;
+}
+/* The question and the look-alike belong to one song: they sit directly under its picture in the list. */
+function placeJudge(){
+  if(!takes) return; const d=takes.spec._det, tb=takes.el.querySelector(".twinbox"), vb=takes.el.querySelector(".verdict"), card=d&&takes.el.querySelector(`.take[data-id="${d.id}"]`);
+  takes.el.querySelectorAll(".take.sel").forEach(x=>{ if(x!==card) x.classList.remove("sel"); });
+  if(!card||!tb||!vb) return;
+  if(card.nextSibling!==tb) card.after(tb); if(tb.nextSibling!==vb) tb.after(vb);
+  card.classList.toggle("sel",!tb.hidden||!vb.hidden);
 }
 /* Beside a song held for its look-alike: the likelier twin's own recording from the Haus, to play and to look at against it. */
 function paintTwin(){
@@ -946,14 +969,17 @@ function marks(n){
 
 function play(det, el){
   if(!det||!det.soundscape||!det.soundscape.url) return;
-  if(playingEl===el && !player.paused){wholeNext=false; player.pause(); return;}
+  if(playingEl===el && !player.paused && !rangeNext){wholeNext=false; player.pause(); return;}
+  const range=nowRange=rangeNext; rangeNext=null;
   WHOLE=wholeNext?det.id:null; wholeNext=false;
   stopAll(); playingEl=el; playingId=det.id; el.classList.add("playing");
   if(el.id==="hPlay") $("hPlayText").textContent="Playing";
-  const s=det.soundscape, bo=boostFor(det.id), cut=cutFor(det.id), tail=cut&&cut.b<cut.secs-.01; nowDet=det; stopAt=s.endTime>s.startTime?s.endTime:null;
+  const s=det.soundscape, bo=boostFor(det.id), cut=range||cutFor(det.id), tail=cut&&cut.b<cut.secs-.01; nowDet=det; stopAt=s.endTime>s.startTime?s.endTime:null;
   el.style.setProperty("--dur",(stopAt?stopAt-s.startTime+.4:3.4).toFixed(1)+"s");
-  const sp=el.classList.contains("spec")?el:el._spec||(takes&&(takes.el.contains(el)||el===takes.playEl)?takes.spec:null);
-  if(sp){ if(sp!==el) showSpec(sp,det,specCap(det,takes&&sp===takes.spec&&takes.multi)); liveSpec=sp; }
+  let sp=el.classList.contains("spec")?el:el._spec||(takes&&(takes.el.contains(el)||el===takes.playEl)?takes.spec:null);
+  if(sp&&takes&&sp===takes.spec){ const card=takes.el.querySelector(`.take[data-id="${det.id}"]`); if(card&&card._spec) sp=card._spec; }      /* its own picture in the list */
+  if(sp){ if(sp!==el) showSpec(sp,det,sp._det&&sp._det.id===det.id&&sp._cap?sp._cap:specCap(det,takes&&sp===takes.spec&&takes.multi)); liveSpec=sp; }
+  if(takes&&sp&&sp!==takes.spec&&takes.el.contains(sp)&&!sp.closest(".twinbox")) showSpec(takes.spec,det,specCap(det,takes.multi));     /* the song in hand: the question and the look-alike follow it */
   if(bo){ stopAt=tail?cut.b-.4:null; headT0=0; player.onloadedmetadata=cut&&cut.a?()=>{try{player.currentTime=cut.a}catch(e){}}:null; player.src=bo.url; }       /* a quiet song, already turned up */
   else{ headT0=s.startTime||0; if(tail) stopAt=headT0+cut.b-.4; player.src=s.url; player.onloadedmetadata=()=>{try{player.currentTime=headT0+(cut?cut.a:0)}catch(e){}}; upgrade(det); }
   player.play().catch(()=>{ if(!swapping) stopAll(); });                     /* a swap to the turned-up copy cancels this first start: not a failure */
@@ -962,7 +988,7 @@ function play(det, el){
 function upgrade(det){
   specData(det).then(()=>{
     if(playingId!==det.id||player.currentTime-headT0>1.2) return;
-    const bo=boostFor(det.id), cut=cutFor(det.id), tail=cut&&cut.b<cut.secs-.01;
+    const bo=boostFor(det.id), cut=nowRange||cutFor(det.id), tail=cut&&cut.b<cut.secs-.01;
     if(!bo){ if(cut){ if(cut.a>player.currentTime-headT0+.05){ try{player.currentTime=headT0+cut.a}catch(e){} } if(tail) stopAt=headT0+cut.b-.4; } return; }   /* the blank run-in, found just after it started */
     swapping=true; setTimeout(()=>{swapping=false},1500); stopAt=tail?cut.b-.4:null; headT0=0; player.onloadedmetadata=cut&&cut.a?()=>{try{player.currentTime=cut.a}catch(e){}}:null; player.src=bo.url;
     player.play().catch(()=>{swapping=false; stopAll();}); if(liveSpec) paintCap(liveSpec);
@@ -1106,29 +1132,57 @@ function specData(det){
   })();
 }
 const specCap=(det,dated)=>(dated?shortDay(det.timestamp)+" · ":"")+clockS(det.timestamp)+(det.confidence?" · "+Math.round(det.confidence*100)+"%":"");
-async function showSpec(el,det,cap){
+/* Pictures in a long list are worked out one at a time, and only once they scroll near the screen: each clip is a fifth of a megabyte. */
+let specQ=Promise.resolve(), rangeNext=null, nowRange=null;
+const specSeen=window.IntersectionObserver?new IntersectionObserver(es=>es.forEach(x=>{ if(!x.isIntersecting) return; const el=x.target; specSeen.unobserve(el);
+  specQ=specQ.then(()=>el._det&&el.isConnected?showSpec(el,el._det,el._cap):null).catch(()=>{}); }),{rootMargin:"300px 0px"}):null;
+function specPlay(el){ const d=el._det, box=el.closest(".takes"), chip=box&&box.querySelector(`.take[data-id="${d.id}"]`); play(d,chip||el._owner||el); }
+/* A tap plays the part with the bird in it; a tap on a faded part plays the whole clip. */
+function specTap(el,e){
+  const d=el._det; if(!d||(el._noClick&&Date.now()-el._noClick<450)) return;
+  const c=CUT[d.id], pic=el.querySelector("canvas").getBoundingClientRect(), f=pic.width?(e.clientX-pic.left)/pic.width:.5;
+  wholeNext=!!(c&&e.clientX&&e.clientY<=pic.bottom&&(f<c.a/c.secs||f>c.b/c.secs)); el.querySelector(".pick").hidden=true;
+  specPlay(el);
+}
+/* Press, drag across the picture and let go: just that stretch plays. */
+function specDrag(el){
+  const pick=()=>el.querySelector(".pick"), frac=(x,g)=>Math.min(1,Math.max(0,(x-g.left)/g.width));
+  el.addEventListener("pointerdown",e=>{ if(e.button||!el._det||!el._secs) return; const g=el.querySelector("canvas").getBoundingClientRect(); if(e.clientY>g.bottom) return; el._drag={x:e.clientX,g,on:false}; });
+  el.addEventListener("pointermove",e=>{ const d=el._drag; if(!d) return;
+    if(!d.on){ if(Math.abs(e.clientX-d.x)<8) return; d.on=true; try{el.setPointerCapture(e.pointerId)}catch(_){} }
+    d.a=frac(Math.min(d.x,e.clientX),d.g); d.b=frac(Math.max(d.x,e.clientX),d.g); const p=pick(); p.style.left=d.a*100+"%"; p.style.width=(d.b-d.a)*100+"%"; p.hidden=false; });
+  const end=e=>{ const d=el._drag; el._drag=null; if(!d||!d.on) return; el._noClick=Date.now();
+    const secs=el._secs, a=d.a*secs, b=d.b*secs; if(e.type!=="pointerup"||b-a<.12){ pick().hidden=true; return; }
+    rangeNext={a,b,secs}; specPlay(el); };
+  el.addEventListener("pointerup",end); el.addEventListener("pointercancel",end);
+}
+async function showSpec(el,det,cap,lazy){
   if(!el||!det||!det.soundscape||!det.soundscape.url) return;
   if(!el.firstChild){
-    el.innerHTML=`<canvas width="${SPECW}" height="256"></canvas><i class="cut l"></i><i class="cut r"></i><i class="head"></i><span class="hz">${[8,6,4,2].map(k=>`<b style="top:${100-k*10}%">${k}${k===8?" kHz":""}</b>`).join("")}</span><span class="cap"></span>`;
-    el.setAttribute("role","button"); el.setAttribute("aria-label","Picture of the song. Tap to play it.");
-    el.addEventListener("click",e=>{const d=el._det; if(!d) return; const c=CUT[d.id], r=el.getBoundingClientRect(), f=r.width?(e.clientX-r.left)/r.width:.5, pic=el.querySelector("canvas").getBoundingClientRect();
-      wholeNext=!!(c&&e.clientX&&e.clientY<=pic.bottom&&(f<c.a/c.secs||f>c.b/c.secs)); const box=el.closest(".takes"), chip=box&&box.querySelector(`.take[data-id="${d.id}"]`); play(d,chip||el._owner||el);});
+    el.innerHTML=`<canvas width="${SPECW}" height="256"></canvas><i class="cut l"></i><i class="cut r"></i><i class="pick" hidden></i><i class="head"></i><span class="hz">${[8,6,4,2].map(k=>`<b style="top:${100-k*10}%">${k}${k===8?" kHz":""}</b>`).join("")}</span><span class="cap"></span>`;
+    el.setAttribute("role","button"); el.tabIndex=0; el.setAttribute("aria-label",(el._label||"Picture of the song.")+" Tap to play it.");
+    el.addEventListener("click",e=>specTap(el,e));
+    el.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); specTap(el,{clientX:0,clientY:0}); } });
+    specDrag(el);
   }
-  el._cap=cap||""; el.querySelector(".cap").textContent=el._cap; queueMicrotask(()=>{paintCap(el); if(takes&&el===takes.spec){ paintVerdict(); paintTwin(); }});
-  if(el._det&&el._det.id===det.id){el._det=det; return;}
-  el._det=det;
+  el._cap=cap||""; el.querySelector(".cap").textContent=el._cap; queueMicrotask(()=>{paintCap(el); if(takes&&el===takes.spec){ paintVerdict(); paintTwin(); placeJudge(); }});
+  if(lazy&&specSeen&&el._asked!==det.id&&!SPECS[det.id]){ el._det=det; el.classList.add("wait"); specSeen.observe(el); return; }   /* drawn when it comes near the screen, or when it is played */
+  if(el._asked===det.id){el._det=det; return;}
+  el._asked=det.id; el._det=det;
   try{
     const d=await specData(det); if(!el._det||el._det.id!==det.id) return;
     const cv=el.querySelector("canvas"); cv.height=d.bins; const g=cv.getContext("2d"), im=g.createImageData(SPECW,d.bins);
     for(let c=0;c<SPECW;c++) for(let b=0;b<d.bins;b++) im.data[((d.bins-1-b)*SPECW+c)*4+3]=d.a[c*d.bins+b];
     g.putImageData(im,0,0); paintCap(el); el._secs=d.secs;
     { const c=CUT[det.id]; el.querySelector(".cut.l").style.width=c?(c.a/c.secs*100)+"%":"0"; el.querySelector(".cut.r").style.width=c?((1-c.b/c.secs)*100)+"%":"0";
-      el.setAttribute("aria-label",c?"Picture of the song. Tap to play the part with the bird in it, or tap a faded part to hear the whole clip.":"Picture of the song. Tap to play it."); } el.querySelector(".head").style.left="0%"; el.hidden=false;
-  }catch(e){ if(el._det&&el._det.id===det.id){el._det=null; el.hidden=true;} }
+      el.setAttribute("aria-label",(el._label||"Picture of the song.")+(c?" Tap to play the part with the bird in it, or tap a faded part to hear the whole clip.":" Tap to play it.")); }
+    el.querySelector(".pick").hidden=true; el.querySelector(".head").style.left="0%"; el.classList.remove("wait"); el.hidden=false;
+  }catch(e){ if(el._det&&el._det.id===det.id){ el._asked=null; if(!el.closest(".take")){el._det=null; el.hidden=true;} } }
 }
 /* the playhead follows the audio itself, so it stays true however the page is redrawn */
 function headLoop(){
   if(!liveSpec||player.paused) return;
+  if(stopAt&&player.currentTime>=stopAt+.4){ player.pause(); return; }           /* stop on the mark, not at the next quarter-second tick */
   const t0=headT0;
   liveSpec.querySelector(".head").style.left=Math.min(100,Math.max(0,(player.currentTime-t0)/(liveSpec._secs||3)*100))+"%";
   requestAnimationFrame(headLoop);
@@ -1261,9 +1315,11 @@ async function fetchTakes(tk,more){
 }
 function drawTakes(tk){
   const el=tk.el, left=tk.total-tk.nodes.length, dated=tk.multi&&tk.sort==="clear", pill=(label,on)=>{const p=document.createElement("button"); p.type="button"; p.className="pill"; p.textContent=label; if(on!==undefined)p.setAttribute("aria-pressed",String(on)); return p;};
-  const top=el.querySelector(".takes-top"), body=el.querySelector(".takes-body"); top.innerHTML=""; body.innerHTML=""; el.classList.toggle("dated",dated);
+  const top=el.querySelector(".takes-top"), body=el.querySelector(".takes-body"), extra=el.querySelector(".takes-extra");
+  el.insertBefore(el.querySelector(".twinbox"),extra); el.insertBefore(el.querySelector(".verdict"),extra);      /* they sit under a song in the list: lift them out before it is redrawn */
+  top.innerHTML=""; body.innerHTML=""; el.classList.toggle("dated",dated);
   const head=document.createElement("div"); head.className="takes-head";
-  head.innerHTML=`<p>${tk.total} ${tk.named?esc(tk.name)+" ":""}${tk.total===1?"song":"songs"} ${esc(tk.words)}. ${tk.total===1?"Tap the picture to hear it":"Tap a time to hear that one"}.</p>`; el.classList.toggle("solo",tk.total===1);
+  head.innerHTML=`<p>${tk.total} ${tk.named?esc(tk.name)+" ":""}${tk.total===1?"song":"songs"} ${esc(tk.words)}. ${tk.total===1?"Tap the picture to hear it, or drag across it to hear just that part":"Tap a picture to hear that song, or drag across one to hear just that part"}.</p>`; el.classList.toggle("solo",tk.total===1);
   const sort=document.createElement("div"); sort.className="takes-sort";
   if(tk.total>1) [["new","Newest"],["clear","Clearest"]].forEach(([k,label])=>{
     const p=pill(label,tk.sort===k);
@@ -1276,16 +1332,17 @@ function drawTakes(tk){
   const grid=document.createElement("div"); grid.className="takes-grid"; let day="";
   tk.nodes.forEach(n=>{
     if(tk.multi&&!dated&&n.timestamp.slice(0,10)!==day){day=n.timestamp.slice(0,10); const h=document.createElement("p"); h.className="takes-day"; h.textContent=niceDay(day); grid.appendChild(h);}
-    const b=document.createElement("button"); b.type="button"; b.className="take"; b.dataset.id=n.id; const pct=Math.round(n.confidence*100), when=(dated?shortDay(n.timestamp)+" · ":"")+clockS(n.timestamp);
-    b.setAttribute("aria-label",`Play the ${tk.name} song from ${tk.multi?niceDay(n.timestamp.slice(0,10))+", ":""}${clockS(n.timestamp)}, ${pct}% sure`);
-    b.innerHTML=`<span>${when}</span><small>${pct}%</small>`;
-    if(!n.soundscape||!n.soundscape.url) b.disabled=true;
+    const b=document.createElement("div"); b.className="take"; b.dataset.id=n.id; const pct=Math.round(n.confidence*100), when=(dated?shortDay(n.timestamp)+" · ":"")+clockS(n.timestamp);
+    if(!n.soundscape||!n.soundscape.url){ b.classList.add("mute"); b.innerHTML=`<span>${when}</span><small>${pct}% · no recording kept</small>`; }
+    else{ const sp=document.createElement("div"); sp.className="spec"; sp._label=`${tk.name} song from ${tk.multi?niceDay(n.timestamp.slice(0,10))+", ":""}${clockS(n.timestamp)}, ${pct}% sure.`;
+      b.appendChild(sp); b._spec=sp; sp._owner=b; showSpec(sp,n,when+" · "+pct+"%",true); }
     if(tk.vbar&&VERD[n.id]) b.dataset.v=VERD[n.id].v;
-    if(playingId===n.id&&!player.paused&&(!playingEl||!playingEl.isConnected)){b.classList.add("playing"); playingEl=b;}
-    b.onclick=()=>play(n,b); grid.appendChild(b);
+    if(playingId===n.id&&!player.paused){ if(!playingEl||!playingEl.isConnected||playingEl.classList.contains("take")){b.classList.add("playing","sounding"); playingEl=b;}
+      if(b._spec){ showSpec(b._spec,n,b._spec._cap); liveSpec=b._spec; b._spec.classList.add("live"); } }
+    grid.appendChild(b);
   });
   body.appendChild(grid);
-  if(!tk.spec._det&&tk.nodes[0]) showSpec(tk.spec,tk.nodes[0],specCap(tk.nodes[0],tk.multi));
+  if(!tk.spec._det&&tk.nodes[0]) showSpec(tk.spec,tk.nodes[0],specCap(tk.nodes[0],tk.multi)); else placeJudge();
   if(tk.cursor&&left>0){
     const m=pill(`Show ${Math.min(TAKES,left)} more (${left} left)`); m.classList.add("takes-more");
     m.onclick=()=>{m.disabled=true; fetchTakes(tk,true)}; body.appendChild(m);
