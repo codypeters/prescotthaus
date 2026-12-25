@@ -271,14 +271,16 @@ footer a{color:inherit}
   padding:calc(env(safe-area-inset-top) + 64px) 28px calc(env(safe-area-inset-bottom) + 226px);opacity:0;visibility:hidden;transition:opacity .35s ease,visibility 0s .35s}
 #intro .scene.on{opacity:1;visibility:visible;transition:opacity .5s ease .15s}
 #intro .scene.on>:not(h2),#intro .scene.on h2 span{animation:irise .85s cubic-bezier(.2,.75,.2,1) backwards}
-#intro .scene.on>:nth-child(1){animation-delay:.2s}#intro .scene.on>:nth-child(2){animation-delay:.3s}#intro .scene.on>:nth-child(3){animation-delay:.75s}
-#intro .scene.on>:nth-child(4){animation-delay:.95s}#intro .scene.on>:nth-child(5){animation-delay:1.15s}
+#intro .scene.on>:not(h2){animation-delay:.2s}
+#intro .scene.on>h2~*{animation-delay:.85s}#intro .scene.on>h2~*~*{animation-delay:1.05s}#intro .scene.on>h2~*~*~*{animation-delay:1.25s}#intro .scene.on>h2~*~*~*~*{animation-delay:1.45s}
 #intro .scene.on h2 span:nth-child(1){animation-delay:.34s}#intro .scene.on h2 span:nth-child(2){animation-delay:.48s}#intro .scene.on h2 span:nth-child(3){animation-delay:.62s}
 @keyframes irise{from{opacity:0;transform:translateY(28px)}}
 #intro .mark{width:clamp(128px,min(40vw,24vh),208px);height:auto;aspect-ratio:1;border-radius:22%;margin:0 0 34px;box-shadow:0 14px 44px rgba(0,0,0,.5)}
 #intro .ik{font:600 clamp(15.5px,4.4vw,20px)/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--jay);margin:0 0 16px;text-wrap:balance}
 #intro h2{font:800 clamp(42px,min(13.5vw,9.4vh),108px)/.9 var(--display);letter-spacing:-.042em;margin:0}
+#intro h2{text-wrap:balance}
 #intro h2 span{display:block}
+#intro .isub{font:700 clamp(27px,min(7.6vw,5.4vh),50px)/1.05 var(--display);letter-spacing:-.025em;color:var(--ink);margin:18px 0 0}
 #intro .ip{font:400 clamp(16px,4.4vw,19px)/1.5 var(--body);color:var(--muted);max-width:34ch;margin:22px 0 0}
 #intro .isign{font:italic 400 clamp(19px,5.2vw,23px)/1.3 var(--body);color:var(--ink);margin:22px 0 0}
 #intro .icard{margin:22px 0 0;max-width:520px}
@@ -446,17 +448,15 @@ footer a{color:inherit}
   <button class="skip" id="iSkip" type="button">Skip</button>
   <section class="scene">
     <img class="mark" src="icon-loon.png" alt="" width="84" height="84">
-    <p class="ik" id="iFor">A Christmas present</p>
-    <h2><span>The Haus</span> <span>is listening.</span></h2>
+    <h2><span id="iFor">A Christmas present.</span></h2>
+    <p class="isub">The Haus is listening.</p>
   </section>
   <section class="scene">
-    <p class="ik">The microphone</p>
-    <h2><span>It is the size</span> <span>of your thumb.</span></h2>
+    <h2><span>The microphone</span> <span>is the size</span> <span>of your thumb.</span></h2>
     <p class="ip">It sits outside and listens from first light until the last bird goes quiet. Every day, all year.</p>
   </section>
   <section class="scene">
-    <p class="ik">The ear</p>
-    <h2><span>When a bird sings,</span> <span>it knows who.</span></h2>
+    <h2><span>When a bird sings,</span> <span>the Haus knows who.</span></h2>
     <p class="ip">Each song is compared with thousands of species, then checked against the birds that live around Prescott.</p>
     <div class="icard">
       <div class="spec" id="iSpec" hidden></div>
@@ -467,15 +467,14 @@ footer a{color:inherit}
     </div>
   </section>
   <section class="scene">
-    <p class="ik">The record</p>
     <h2><span>Every song</span> <span>is kept.</span></h2>
     <p class="inum"><b id="iSongs">0</b> songs <i>·</i> <b id="iBirds">0</b> birds <span id="iSince"></span></p>
     <div class="ifaces" id="iFaces"></div>
     <p class="ip">Each one has its time, its recording and a picture of its sound. Play any of them back.</p>
   </section>
   <section class="scene">
-    <p class="ik" id="iMerry">Merry Christmas</p>
-    <h2><span>It’s yours.</span></h2>
+    <h2><span id="iMerry">Merry Christmas.</span></h2>
+    <p class="isub">It’s yours.</p>
     <p class="ip">Open it whenever you like to see who is singing, hear them again, and watch the Haus list grow.</p>
     <p class="isign">Love, your Dad</p>
     <button class="go" id="iGo" type="button">See who’s singing</button>
@@ -485,7 +484,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-24.21";
+const VERSION="2026-12-24.22";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1169,7 +1168,7 @@ const OWNER={h:"45f14210ac0b680a8a0da9a4d116de3e2409aa256a77dcf027772fe42499614b
     if((await sha("haus|"+k)).map(b=>b.toString(16).padStart(2,"0")).join("")!==OWNER.h) throw 0;
     const pad=await sha("name|"+k); owner={name:new TextDecoder().decode(Uint8Array.from(atob(OWNER.c),(ch,i)=>ch.charCodeAt(0)^pad[i]))};
     if(!INTRO.preview) try{localStorage.setItem("haus-owner",k)}catch(e){}
-    $("iFor").textContent="A Christmas present for "+owner.name; $("iMerry").textContent="Merry Christmas, "+owner.name; $("iAgain").hidden=false;
+    $("iFor").textContent="A Christmas present for "+owner.name+"."; $("iMerry").textContent="Merry Christmas, "+owner.name+"."; $("iAgain").hidden=false;
     box.classList.remove("wait"); if(!seen) openIntro();
   }catch(e){ box.classList.remove("wait"); box.hidden=true; }
 })();
