@@ -325,8 +325,8 @@ footer a{color:inherit}
 #intro .scene.live .ifaces img{animation:irise .6s cubic-bezier(.2,.75,.2,1) backwards;animation-delay:calc(1s + var(--i,0)*70ms)}
 #intro .go{align-self:flex-start;margin:30px 0 0;border:0;border-radius:999px;background:var(--jay);color:var(--on-jay);font:800 20px/1 var(--display);letter-spacing:-.01em;padding:20px 30px;cursor:pointer}
 #intro .go:active{transform:scale(.97)}
-#intro .skip{z-index:3;position:absolute;right:18px;top:calc(env(safe-area-inset-top) + 14px);z-index:2;background:none;border:0;padding:12px;font:600 12.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);cursor:pointer}
-#intro .inav{z-index:3;position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 24px);max-width:780px;margin:0 auto;padding:0 28px;display:flex;align-items:center;justify-content:space-between;min-height:48px}
+#intro .skip{z-index:4;position:absolute;right:18px;top:calc(env(safe-area-inset-top) + 14px);background:none;border:0;padding:12px;font:600 12.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);cursor:pointer}
+#intro .inav{z-index:4;position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 24px);max-width:780px;margin:0 auto;padding:0 28px;display:flex;align-items:center;justify-content:space-between;min-height:48px}
 #intro .dots{display:flex;gap:7px}
 #intro .dots i{width:7px;height:7px;border-radius:7px;background:var(--rule);transition:width .3s,background .3s}
 #intro .dots i.on{width:24px;background:var(--jay)}
@@ -532,7 +532,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.1";
+const VERSION="2026-12-25.2";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
