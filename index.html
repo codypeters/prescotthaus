@@ -222,6 +222,8 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .take[data-v] small::after{content:" \2713"}
 .take[data-v="no"] small::after{content:" \2717"}
 .take[data-v="no"]{opacity:.6}
+.take[data-v="maybe"] small::after{content:" ?"}
+.verdict span{flex-wrap:wrap}
 .ref{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin:0 0 14px}
 .ref .refplay{display:inline-flex;align-items:center;gap:8px;color:var(--ink);position:relative;overflow:hidden}
 .ref .refplay svg{width:11px;height:11px;fill:currentColor;flex:none}
@@ -569,7 +571,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.4";
+const VERSION="2026-12-25.5";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -615,8 +617,8 @@ const verdDet=(id,v)=>({id,timestamp:v.ts,confidence:v.c,soundscape:v.s});
 function drawResolved(){
   const list=isOwner()?Object.entries(VERD).sort((a,b)=>b[1].at-a[1].at):[];
   $("resolvedSec").hidden=!list.length; if(!list.length) return;
-  $("resolvedNote").textContent="Songs you have judged. A bird you agree with joins the Haus list; one you disagree with stays off it. For now your verdicts are kept on this device only.";
-  $("resolved").innerHTML=list.map(([id,v])=>`<li class="resrow"><button type="button" class="dbt" data-play="${esc(id)}"><span class="dwho"><span class="dname">${esc(v.name)}</span><span class="dlike">${shortDay(v.ts)} · ${clockS(v.ts)} · ${Math.round(v.c*100)}% sure</span></span></button><span class="resv ${v.v}">${v.v==="yes"?"Agreed":"Disagreed"}</span><button type="button" class="pill" data-undo="${esc(id)}">Undo</button></li>`).join("");
+  $("resolvedNote").textContent="Songs you have judged. A bird you agree with joins the Haus list; one you disagree with, or can’t tell, stays off it. For now your verdicts are kept on this device only.";
+  $("resolved").innerHTML=list.map(([id,v])=>`<li class="resrow"><button type="button" class="dbt" data-play="${esc(id)}"><span class="dwho"><span class="dname">${esc(v.name)}</span><span class="dlike">${shortDay(v.ts)} · ${clockS(v.ts)} · ${Math.round(v.c*100)}% sure</span></span></button><span class="resv ${v.v}">${v.v==="yes"?"Agreed":v.v==="maybe"?"Can’t tell":"Disagreed"}</span><button type="button" class="pill" data-undo="${esc(id)}">Undo</button></li>`).join("");
 }
 function verdictChanged(before,msg){
   saveVerd(); if(takes){ takes.el.querySelectorAll(".take").forEach(b=>{const v=VERD[b.dataset.id]; if(v) b.dataset.v=v.v; else delete b.dataset.v;}); paintVerdict(); }
@@ -627,8 +629,8 @@ const agreedKey=()=>[...agreedSp()].sort().join();
 function paintVerdict(){
   const bar=takes&&takes.vbar; if(!bar) return; const d=takes.spec._det; bar.hidden=!d; if(!d) return;
   const v=VERD[d.id], when=`${shortDay(d.timestamp)} · ${clockS(d.timestamp)} · ${Math.round(d.confidence*100)}% sure`;
-  bar.innerHTML=v?`<p>${v.v==="yes"?"You agreed: "+art(takes.name)+" "+esc(takes.name)+".":"You disagreed: not "+art(takes.name)+" "+esc(takes.name)+"."}<small>${when}</small></p><span><button type="button" class="pill" data-v="undo">Undo</button></span>`
-    :`<p>Is this ${art(takes.name)} ${esc(takes.name)}?<small>${when}</small></p><span><button type="button" class="pill yes" data-v="yes">Agree</button><button type="button" class="pill" data-v="no">Disagree</button></span>`;
+  bar.innerHTML=v?`<p>${v.v==="yes"?"You agreed: "+art(takes.name)+" "+esc(takes.name)+".":v.v==="maybe"?"You couldn’t tell if this is "+art(takes.name)+" "+esc(takes.name)+".":"You disagreed: not "+art(takes.name)+" "+esc(takes.name)+"."}<small>${when}</small></p><span><button type="button" class="pill" data-v="undo">Undo</button></span>`
+    :`<p>Is this ${art(takes.name)} ${esc(takes.name)}?<small>${when}</small></p><span><button type="button" class="pill yes" data-v="yes">Agree</button><button type="button" class="pill" data-v="no">Disagree</button><button type="button" class="pill" data-v="maybe">Can’t tell</button></span>`;
 }
 let unsureDone; const unsureReady=new Promise(r=>unsureDone=r);
 /* A day at the Haus is a Phoenix day (no daylight saving there). A bare date would be read as a UTC day, which ends at 5 pm. */
@@ -754,21 +756,46 @@ player.addEventListener("playing",()=>{
 const SPECW=560, SPECN=1024, SPECS={}, specKeys=[], BOOST={}; let liveSpec=null, headT0=0, swapping=false, boostOn=true;
 try{boostOn=localStorage.getItem("haus-boost")!=="0"}catch(e){}
 /* Faint songs are turned up before they play: rumble below 180 Hz comes out, the loudest moments are brought to a
-   comfortable level (never more than 40 times), and anything that would clip is rounded off. */
+   comfortable level (never more than 400 times), and anything that would clip is rounded off. The steady background
+   hiss is filtered out first, so it is the bird that gets louder. */
+/* The noise filter: learn how loud the steady background is at every pitch (the level each pitch sits at for the quietest
+   third of the clip), take that much away, and keep a tenth of what is left underneath so the result still sounds natural. */
+function denoise(x){
+  const N=1024, H=256, B=N/2+1, n=x.length, FLOOR=.1; if(n<N*4) return x;
+  const F=Math.floor((n-N)/H)+1, win=new Float32Array(N); for(let i=0;i<N;i++) win[i]=.5-.5*Math.cos(2*Math.PI*i/N);
+  const re=new Float32Array(N), im=new Float32Array(N), mag=new Float32Array(F*B);
+  for(let f=0;f<F;f++){ const o=f*H; for(let i=0;i<N;i++){re[i]=x[o+i]*win[i]; im[i]=0;} fft(re,im); for(let b=0;b<B;b++) mag[f*B+b]=Math.hypot(re[b],im[b]); }
+  const noise=new Float32Array(B), col=new Float32Array(F);
+  for(let b=0;b<B;b++){ for(let f=0;f<F;f++) col[f]=mag[f*B+b]; col.sort(); noise[b]=col[Math.floor(F*.3)]; }
+  const y=new Float32Array(n), norm=new Float32Array(n), g=new Float32Array(B), held=new Float32Array(B).fill(FLOOR);
+  for(let f=0;f<F;f++){
+    const o=f*H; for(let i=0;i<N;i++){re[i]=x[o+i]*win[i]; im[i]=0;} fft(re,im);
+    for(let b=0;b<B;b++){ const m=mag[f*B+b], v=m>0?(m-2.6*noise[b])/m:0; g[b]=v<FLOOR?FLOOR:v; }
+    for(let b=0;b<B;b++){
+      const v=(g[b?b-1:0]+2*g[b]+g[b<B-1?b+1:b])/4, h=Math.max(v,held[b]*.7); held[b]=h;      /* smoothed across pitch, and let go gently in time */
+      re[b]*=h; im[b]*=-h; if(b>0&&b<N/2){re[N-b]*=h; im[N-b]*=-h;}
+    }
+    fft(re,im);                                                                            /* the conjugate went in, so this is the way back */
+    for(let i=0;i<N;i++){ y[o+i]+=re[i]/N*win[i]; norm[o+i]+=win[i]*win[i]; }
+  }
+  for(let i=0;i<n;i++) y[i]=norm[i]>1e-3?y[i]/norm[i]:0;
+  return y;
+}
 function boostClip(x,sr){
   const n=x.length; if(n<sr/4) return null;
   const w=2*Math.PI*180/sr, cs=Math.cos(w), al=Math.sin(w)/Math.SQRT2, a0=1+al, b0=(1+cs)/2/a0, b1=-(1+cs)/a0, a1=-2*cs/a0, a2=(1-al)/a0;
-  const y=new Float32Array(n); let x1=0,x2=0,y1=0,y2=0;
+  let y=new Float32Array(n), x1=0,x2=0,y1=0,y2=0;
   for(let i=0;i<n;i++){const v=b0*x[i]+b1*x1+b0*x2-a1*y1-a2*y2; x2=x1; x1=x[i]; y2=y1; y1=v; y[i]=v;}
+  y=denoise(y);
   const m=new Float32Array(Math.ceil(n/4)); for(let i=0,k=0;i<n;i+=4,k++) m[k]=Math.abs(y[i]); m.sort();
-  const peak=m[Math.floor(m.length*.998)]||0, gain=Math.min(40,.5/Math.max(peak,1e-5)); if(gain<1.8) return null;
+  const peak=m[Math.floor(m.length*.998)]||0, gain=Math.min(400,.5/Math.max(peak,1e-5)); if(gain<1.8) return null;
   const buf=new ArrayBuffer(44+n*2), dv=new DataView(buf), str=(o,t)=>{for(let i=0;i<t.length;i++) dv.setUint8(o+i,t.charCodeAt(i))}, fade=Math.floor(sr*.012);
   str(0,"RIFF"); dv.setUint32(4,36+n*2,true); str(8,"WAVEfmt "); dv.setUint32(16,16,true); dv.setUint16(20,1,true); dv.setUint16(22,1,true);
   dv.setUint32(24,sr,true); dv.setUint32(28,sr*2,true); dv.setUint16(32,2,true); dv.setUint16(34,16,true); str(36,"data"); dv.setUint32(40,n*2,true);
   for(let i=0;i<n;i++){const f=Math.min(1,i/fade,(n-1-i)/fade); dv.setInt16(44+i*2,Math.round(32767*Math.tanh(y[i]*gain)*f),true);}
   return {url:URL.createObjectURL(new Blob([buf],{type:"audio/wav"})),gain};
 }
-const paintCap=el=>{const c=el&&el.querySelector(".cap"); if(c) c.textContent=(el._cap||"")+(boostOn&&el._det&&BOOST[el._det.id]&&BOOST[el._det.id].gain>=4?" · quiet, turned up":"");};
+const paintCap=el=>{const c=el&&el.querySelector(".cap"); if(c) c.textContent=(el._cap||"")+(boostOn&&el._det&&BOOST[el._det.id]&&BOOST[el._det.id].gain>=60?" · very quiet, cleaned and turned up":"");};
 function fft(re,im){
   const n=re.length;
   for(let i=1,j=0;i<n;i++){let bit=n>>1; for(;j&bit;bit>>=1) j^=bit; j^=bit; if(i<j){let t=re[i];re[i]=re[j];re[j]=t; t=im[i];im[i]=im[j];im[j]=t;}}
@@ -912,7 +939,7 @@ function toggleTakes(tr){
     const bar=takes.vbar=el.querySelector(".verdict");
     bar.onclick=e=>{ const k=e.target.dataset.v, d=takes&&takes.spec._det; if(!k||!d) return; const before=agreedKey();
       if(k==="undo") delete VERD[d.id]; else VERD[d.id]={v:k,sp:takes.id,name:takes.name,ts:d.timestamp,c:d.confidence,s:d.soundscape,at:Date.now()};
-      verdictChanged(before,k==="yes"?takes.name+" joins the Haus list":k==="no"?"Moved to Resolved":""); };
+      verdictChanged(before,k==="yes"?takes.name+" joins the Haus list":k==="undo"?"":"Moved to Resolved"); };
   }
   placeTakes(tr,el); tr.setAttribute("aria-expanded","true");
   if(o.autoplay&&first) play(first,playEl);          /* straight from the tap, so phones allow the sound */
@@ -1277,7 +1304,7 @@ $("resolved").addEventListener("click",e=>{
   if(u){ const before=agreedKey(); delete VERD[u.dataset.undo]; verdictChanged(before,"Back in Not sure"); }
   else if(pl&&VERD[pl.dataset.play]) play(verdDet(pl.dataset.play,VERD[pl.dataset.play]),pl);
 });
-function paintBoost(){ $("boostBtn").textContent=boostOn?"Quiet songs are turned up (tap to play them as recorded).":"Quiet songs play as recorded (tap to turn them up)."; }
+function paintBoost(){ $("boostBtn").textContent=boostOn?"Songs are cleaned of background hiss and turned up (tap to play them as recorded).":"Songs play as recorded (tap to clean them and turn them up)."; }
 $("boostBtn").onclick=()=>{ boostOn=!boostOn; try{localStorage.setItem("haus-boost",boostOn?"1":"0")}catch(e){} if(!player.paused) player.pause(); paintBoost(); document.querySelectorAll(".spec").forEach(paintCap); };
 paintBoost();
 const SHOW={day:showDay,summary:showSummary,patterns:showPatterns,unsure:showUnsure,bird:showBird};
