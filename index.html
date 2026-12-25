@@ -192,7 +192,8 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .rank button.nm{display:block;width:100%;min-height:24px}
 .rowbtn{font:inherit;display:block;width:100%;min-height:26px}
 button.nm[aria-expanded="true"],.rowbtn[aria-expanded="true"]{color:var(--jay)}
-.plate:has(.mini[aria-expanded="true"]){outline:4px solid var(--ink);outline-offset:-4px}
+.plate:has(.mini[aria-expanded="true"]) .cover{outline:4px solid var(--ink);outline-offset:-4px}
+.plate .mini[aria-expanded="true"]{border-bottom-color:var(--ink)}
 
 /* log */
 .log{list-style:none;margin:14px 0 0;padding:0 0 0 18px;border-left:2px solid var(--rule)}
@@ -205,17 +206,21 @@ button.nm[aria-expanded="true"],.rowbtn[aria-expanded="true"]{color:var(--jay)}
 .line.playing .who{color:var(--jay)}
 .line.playing time::after{content:"  playing"}
 
-/* life list album */
-.album{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;margin-top:14px}
-.plate{position:relative;aspect-ratio:1/1;background:var(--rule) center/cover no-repeat;overflow:hidden;color:#fff}
-.plate .cover{position:absolute;inset:0;z-index:2}
-.plate .mini{position:absolute;right:8px;top:8px;z-index:3;width:40px;height:40px;border-radius:50%;border:0;background:var(--jay);color:var(--on-jay);display:grid;place-items:center;cursor:pointer}
-.plate .mini svg{width:14px;height:14px;fill:currentColor;margin-left:2px}
-.plate::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,18,24,0) 48%,rgba(8,18,24,.82))}
-.plate .nm{position:absolute;left:10px;right:10px;bottom:9px;z-index:1;pointer-events:none;font:800 16px/1.05 var(--display);letter-spacing:-.015em}
-.plate .n{position:absolute;top:0;left:0;z-index:1;font:600 11.5px/1 var(--mono);background:var(--ink);color:var(--paper);padding:6px 7px}
-.plate.playing{outline:4px solid var(--jay);outline-offset:-4px}
-.slot{aspect-ratio:1/1;border:2px dashed var(--rule);display:grid;place-items:center;text-align:center;color:var(--muted);font:400 12.5px/1.4 var(--mono);padding:10px}
+/* life list album: the photo stays clear, the play control sits in the caption under it */
+.album{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 10px;margin-top:14px}
+.plate{position:relative;color:var(--ink);display:grid;grid-template-rows:auto 1fr}
+.plate .cover{display:block;aspect-ratio:1/1;background:var(--rule) center/cover no-repeat}
+.plate .mini{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:start;align-content:start;width:100%;min-height:56px;background:none;border:0;border-bottom:1px solid var(--rule);padding:9px 0;color:inherit;text-align:left;cursor:pointer}
+.plate .mini .disc{width:36px;height:36px}
+.plate .mini .disc svg{width:13px;height:13px;margin-left:2px}
+.plate .mini .bars{height:15px;gap:2px}
+.plate .mini .bars span{width:3px}
+.plate .mini:active .disc{transform:scale(.94)}
+.plate .nm{display:block;padding-top:3px;font:800 15.5px/1.1 var(--display);letter-spacing:-.015em}
+.plate .n{display:block;font:400 12px/1.2 var(--mono);color:var(--muted);margin-top:4px}
+.plate.playing .cover{outline:4px solid var(--jay);outline-offset:-4px}
+.plate.playing .nm{color:var(--jay)}
+.slot{align-self:start;aspect-ratio:1/1;border:2px dashed var(--rule);display:grid;place-items:center;text-align:center;color:var(--muted);font:400 12.5px/1.4 var(--mono);padding:10px}
 
 footer{color:var(--muted);font:400 12px/1.6 var(--mono);margin-top:54px;padding-top:14px;border-top:1px solid var(--rule)}
 footer a{color:inherit}
@@ -311,7 +316,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-24.12";
+const VERSION="2026-12-24.13";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -577,14 +582,14 @@ async function load(){
   });
 
   const lg=$("life"); lg.innerHTML="";
-  $("lifeNote").textContent=life.length?`${life.length} species heard here so far. Press play on a bird to hear every song it has sung here. Your own life list is the ones you catch yourself.`:"Every species the microphone has ever heard here.";
+  $("lifeNote").textContent=life.length?`${life.length} species heard here so far. Tap a photo to learn about the bird, or its name to hear every song it has sung here. Your own life list is the ones you catch yourself.`:"Every species the microphone has ever heard here.";
   life.forEach(t=>{
     const b=document.createElement("div"); b.className="plate";
-    b.style.backgroundImage=`url("${t.species.thumbnailUrl||t.species.imageUrl}")`;
-    b.innerHTML=`<a class="cover" href="${esc(learn(t.species))}" target="_blank" rel="noopener" aria-label="Learn about the ${esc(t.species.commonName)}"></a>
-      <span class="n">${t.count}×</span><span class="nm">${esc(t.species.commonName)}</span>`;
-    const pb=document.createElement("button"); pb.className="mini"; pb.type="button"; pb.setAttribute("aria-label","Hear every "+t.species.commonName+" song");
-    pb.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg>';
+    b.innerHTML=`<a class="cover" href="${esc(learn(t.species))}" target="_blank" rel="noopener" aria-label="Learn about the ${esc(t.species.commonName)}"></a>`;
+    b.firstChild.style.backgroundImage=`url("${t.species.thumbnailUrl||t.species.imageUrl}")`;
+    const pb=document.createElement("button"); pb.className="mini"; pb.type="button"; pb.setAttribute("aria-label","Hear every "+t.species.commonName+" song, "+plural(t.count,"song"));
+    pb.innerHTML=`<span class="disc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg><span class="bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span></span>
+      <span><span class="nm">${esc(t.species.commonName)}</span><span class="n">${plural(t.count,"song")}</span></span>`;
     pb.dataset.takes=takesKey("life",t.species,{words:"since the microphone went up",multi:true,autoplay:true}); pb.dataset.count=t.count; pb.setAttribute("aria-expanded","false");
     b.appendChild(pb);
     lg.appendChild(b);
