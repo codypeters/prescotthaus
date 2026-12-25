@@ -275,8 +275,8 @@ footer a{color:inherit}
 #intro .scene.on>:nth-child(4){animation-delay:.95s}#intro .scene.on>:nth-child(5){animation-delay:1.15s}
 #intro .scene.on h2 span:nth-child(1){animation-delay:.34s}#intro .scene.on h2 span:nth-child(2){animation-delay:.48s}#intro .scene.on h2 span:nth-child(3){animation-delay:.62s}
 @keyframes irise{from{opacity:0;transform:translateY(28px)}}
-#intro .mark{width:84px;height:84px;border-radius:22%;margin:0 0 28px;box-shadow:0 10px 34px rgba(0,0,0,.45)}
-#intro .ik{font:600 12.5px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--jay);margin:0 0 16px}
+#intro .mark{width:clamp(128px,min(40vw,24vh),208px);height:auto;aspect-ratio:1;border-radius:22%;margin:0 0 34px;box-shadow:0 14px 44px rgba(0,0,0,.5)}
+#intro .ik{font:600 clamp(15.5px,4.4vw,20px)/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--jay);margin:0 0 16px;text-wrap:balance}
 #intro h2{font:800 clamp(42px,min(13.5vw,9.4vh),108px)/.9 var(--display);letter-spacing:-.042em;margin:0}
 #intro h2 span{display:block}
 #intro .ip{font:400 clamp(16px,4.4vw,19px)/1.5 var(--body);color:var(--muted);max-width:34ch;margin:22px 0 0}
@@ -485,7 +485,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-24.20";
+const VERSION="2026-12-24.21";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
