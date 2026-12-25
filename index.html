@@ -470,7 +470,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-24.17";
+const VERSION="2026-12-24.18";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1112,7 +1112,7 @@ function openIntro(){
   introScene(0); introFill(); cancelAnimationFrame(INTRO.raf); INTRO.raf=requestAnimationFrame(introWave);
 }
 function closeIntro(){
-  try{localStorage.setItem("haus-intro","1")}catch(e){}
+  if(!INTRO.preview) try{localStorage.setItem("haus-intro","1")}catch(e){}
   const box=$("intro"); box.classList.add("leaving"); document.body.style.overflow="";
   setTimeout(()=>{box.hidden=true; INTRO.open=false; if(playingEl===$("iPlay")&&!player.paused) player.pause();},calm.matches?0:900);
 }
@@ -1128,15 +1128,19 @@ document.addEventListener("keydown",e=>{
    Her name is not written here: it is stored scrambled, and only her key unscrambles it. The key is remembered on her device. */
 const OWNER={h:"45f14210ac0b680a8a0da9a4d116de3e2409aa256a77dcf027772fe42499614b",c:"P3NxkPPi1w=="}; let owner=null;
 (async()=>{
-  let k=new URLSearchParams(location.search).get("for"), seen=true;
-  try{k=k||localStorage.getItem("haus-owner"); seen=!!localStorage.getItem("haus-intro")}catch(e){}
+  /* For trying it out: add &preview to her link and the introduction plays every time, with nothing remembered on that device.
+     ?for=reset forgets a device that was marked as hers. */
+  const q=new URLSearchParams(location.search); let k=q.get("for"), seen=true; INTRO.preview=q.has("preview");
+  if(k==="reset"){ try{localStorage.removeItem("haus-owner"); localStorage.removeItem("haus-intro")}catch(e){} return; }
+  if(INTRO.preview) seen=false;
+  else try{k=k||localStorage.getItem("haus-owner"); seen=!!localStorage.getItem("haus-intro")}catch(e){}
   if(!k||!(window.crypto&&crypto.subtle)) return;
   const box=$("intro"); if(!seen){box.classList.add("wait"); box.hidden=false;}      /* night sky at once, so the page underneath never flashes first */
   try{
     const sha=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))];
     if((await sha("haus|"+k)).map(b=>b.toString(16).padStart(2,"0")).join("")!==OWNER.h) throw 0;
     const pad=await sha("name|"+k); owner={name:new TextDecoder().decode(Uint8Array.from(atob(OWNER.c),(ch,i)=>ch.charCodeAt(0)^pad[i]))};
-    try{localStorage.setItem("haus-owner",k)}catch(e){}
+    if(!INTRO.preview) try{localStorage.setItem("haus-owner",k)}catch(e){}
     $("iFor").textContent="A Christmas present for "+owner.name; $("iMerry").textContent="Merry Christmas, "+owner.name; $("iAgain").hidden=false;
     box.classList.remove("wait"); if(!seen) openIntro();
   }catch(e){ box.classList.remove("wait"); box.hidden=true; }
