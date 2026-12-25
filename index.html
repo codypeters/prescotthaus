@@ -649,7 +649,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.14";
+const VERSION="2026-12-25.15";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -664,6 +664,9 @@ function setUnsure(st,life){
   const ids=new Set(Object.keys(n).filter(id=>n[id]>=(total[id]||0)));     /* every detection of it fell short */
   const tier={}; LADDER.forEach((_,i)=>(st["u"+i]||[]).forEach(x=>{if(!(x.species.id in tier)) tier[x.species.id]=i;}));
   agreedSp().forEach(id=>ids.delete(id));                                  /* a bird she has confirmed by ear is no longer in doubt */
+  /* A bird whose every song she has disagreed with comes off the lists too, even one the microphone was sure of. It returns if it sings again. */
+  const no=vetoCount();
+  life.forEach(t=>{ const id=t.species.id; if(no[id]>=t.count&&!ids.has(id)){ ids.add(id); n[id]=t.count; nm[id]=t.species.commonName; if(!(id in tier)) tier[id]=0; } });
   UNSURE={ids,names:new Set([...ids].map(id=>nm[id])),n,nm,tier};
 }
 /* The birds that rule holds back get a list of their own on the Now tab: named, never counted, there to be listened to. */
@@ -672,6 +675,7 @@ const VKEY="haus-verdicts"; let VERD={}; try{VERD=JSON.parse(localStorage.getIte
 const saveVerd=()=>{try{localStorage.setItem(VKEY,JSON.stringify(VERD))}catch(e){}};
 let RELAY="https://haus-relay.prescotthaus.workers.dev";                      /* the relay's address, once it exists: it shares verdicts with every device and takes change requests */
 let VSHARED=false, ownerKey=null; const verdOn=()=>isOwner()||VSHARED;
+function vetoCount(){ const no={}; if(verdOn()) Object.values(VERD).forEach(v=>{ if(v.v==="no"){ const k=String(v.sp); no[k]=(no[k]||0)+1; } }); return no; }
 function agreedSp(){ return new Set(verdOn()?Object.values(VERD).filter(v=>v.v==="yes").map(v=>String(v.sp)):[]); }
 const relayHead=()=>({"Content-Type":"application/json","X-Haus-Key":ownerKey||""});
 async function pushVerdict(id){
@@ -719,15 +723,15 @@ const verdDet=(id,v)=>({id,timestamp:v.ts,confidence:v.c,soundscape:v.s});
 function drawResolved(){
   const mine=isOwner(), list=verdOn()?Object.entries(VERD).sort((a,b)=>b[1].at-a[1].at):[];
   $("resolvedSec").hidden=!list.length; if(!list.length) return;
-  $("resolvedNote").textContent=mine?"Songs you have judged. A bird you agree with joins the Haus list; one you disagree with, or can’t tell, stays off it. "+(RELAY?"Your verdicts show for everyone who opens the page.":"For now your verdicts are kept on this device only."):"Songs that have been judged by ear at the Haus. A bird that was agreed with joins the Haus list; the others stay off it.";
+  $("resolvedNote").textContent=mine?"Songs you have judged. A bird you agree with joins the Haus list; one you disagree with, or can’t tell, stays off it. A bird already on the Haus list comes off it once you have disagreed with every one of its songs. "+(RELAY?"Your verdicts show for everyone who opens the page.":"For now your verdicts are kept on this device only."):"Songs that have been judged by ear at the Haus. A bird that was agreed with joins the Haus list; the others stay off it, and a listed bird comes off once every one of its songs has been disagreed with.";
   $("resolved").innerHTML=list.map(([id,v])=>`<li class="resrow"><button type="button" class="dbt" data-play="${esc(id)}"><span class="dwho"><span class="dname">${esc(v.name)}</span><span class="dlike">${shortDay(v.ts)} · ${clockS(v.ts)} · ${Math.round(v.c*100)}% sure</span></span></button><span class="resv ${v.v}">${v.v==="yes"?"Agreed":v.v==="maybe"?"Can’t tell":"Disagreed"}</span>${mine?`<button type="button" class="pill" data-undo="${esc(id)}">Undo</button>`:""}</li>`).join("");
 }
 function verdictChanged(before,msg){
   saveVerd(); if(takes){ takes.el.querySelectorAll(".take").forEach(b=>{const v=VERD[b.dataset.id]; if(v) b.dataset.v=v.v; else delete b.dataset.v;}); paintVerdict(); }
   if(msg) toast(msg);
-  if([...agreedSp()].sort().join()!==before){ doubtKey=null; load(); } else drawDoubt(true);
+  if(agreedKey()!==before){ doubtKey=null; load(); } else drawDoubt(true);
 }
-const agreedKey=()=>[...agreedSp()].sort().join();
+const agreedKey=()=>{ const no=vetoCount(); return [...agreedSp()].sort().join()+"|"+Object.keys(no).sort().map(k=>k+":"+no[k]).join(); };
 function paintVerdict(){
   const bar=takes&&takes.vbar; if(!bar) return; const d=takes.spec._det; bar.hidden=!d; if(!d) return;
   const v=VERD[d.id], when=`${shortDay(d.timestamp)} · ${clockS(d.timestamp)} · ${Math.round(d.confidence*100)}% sure`;
@@ -1131,12 +1135,12 @@ function toggleTakes(tr){
   const playEl=tr.closest(".plate")||tr, first=latest[o.id];
   takes={...o,el,playEl,spec:el.querySelector(".spec"),named:!tr.closest("li"),sort:"new",nodes:[],cursor:null,total:0,count:+tr.dataset.count||0};
   el.querySelector(".takes-extra").appendChild(refStrip({id:o.id,commonName:o.name}));
-  if(isOwner()&&/^doubt-/.test(o.key)){
-    const bar=takes.vbar=el.querySelector(".verdict");
+  if(isOwner()){                                       /* her say covers every song: the ones in doubt, and the ones already on the lists */
+    const bar=takes.vbar=el.querySelector(".verdict"), inDoubt=/^doubt-/.test(o.key);
     bar.onclick=e=>{ const k=e.target.dataset.v, d=takes&&takes.spec._det; if(!k||!d) return; const before=agreedKey();
       if(k==="undo"){ undoVerdict(d.id); return; }
       VERD[d.id]={v:k,sp:takes.id,name:takes.name,ts:d.timestamp,c:d.confidence,s:d.soundscape,at:Date.now()};
-      verdictChanged(before,k==="yes"?takes.name+" joins the Haus list":"Moved to Resolved"); pushVerdict(d.id); };
+      verdictChanged(before,k==="yes"?(inDoubt?takes.name+" joins the Haus list":"Agreed"):"Moved to Resolved"); pushVerdict(d.id); };
   }
   placeTakes(tr,el); tr.setAttribute("aria-expanded","true");
   if(o.autoplay&&first) play(first,playEl);          /* straight from the tap, so phones allow the sound */
@@ -1204,9 +1208,10 @@ function applyFind(){
   document.querySelectorAll("#life .plate").forEach(p=>{ const hit=words.every(w=>(p.dataset.find||"").includes(w)); p.hidden=!hit; if(hit) n++; });
   const slot=document.querySelector("#life .slot"); if(slot) slot.hidden=words.length>0;
   if(!words.length){ note.hidden=true; return; }
-  const doubt=[...(UNSURE.ids||[])].map(id=>(UNSURE.nm||{})[id]).filter(nm=>nm&&words.every(w=>nm.toLowerCase().includes(w))).sort();
+  const no=vetoCount(), match=id=>{ const nm=(UNSURE.nm||{})[id]; return nm&&words.every(w=>nm.toLowerCase().includes(w)); }, out=id=>no[id]>=((UNSURE.n||{})[id]||Infinity);
+  const doubt=[...(UNSURE.ids||[])].filter(id=>match(id)&&!out(id)).map(id=>UNSURE.nm[id]).sort(), gone=[...(UNSURE.ids||[])].filter(id=>match(id)&&out(id)).map(id=>UNSURE.nm[id]).sort();
   note.hidden=false;
-  note.innerHTML=(n?`${plural(n,"bird")} on the Haus list.`:`Nothing on the Haus list has “${esc(findQ.trim())}” in its name.`)+(doubt.length?` Not sure yet: <a href="#unsure">${doubt.map(esc).join(", ")}</a>.`:"");
+  note.innerHTML=(n?`${plural(n,"bird")} on the Haus list.`:`Nothing on the Haus list has “${esc(findQ.trim())}” in its name.`)+(doubt.length?` Not sure yet: <a href="#unsure">${doubt.map(esc).join(", ")}</a>.`:"")+(gone.length?` Disagreed with: <a href="#unsure">${gone.map(esc).join(", ")}</a>.`:"");
 }
 $("find").addEventListener("input",e=>{ findQ=e.target.value; closeTakes(); applyFind(); });
 async function load(){
@@ -1222,8 +1227,8 @@ async function load(){
     if(!st){unsureDone(); $("status").classList.remove("on"); $("statusText").textContent="Checking in with the station. One moment."; return;}
   }
   setUnsure(st,st.life||[]); unsureDone(); drawDoubt();
-  const keep=t=>!UNSURE.ids.has(t.species.id);
-  const dets=st.detections.nodes.filter(keep), today=(st.today||[]).filter(keep), life=(st.life||[]).filter(keep);
+  const keep=t=>!UNSURE.ids.has(t.species.id), notVetoed=d=>!(verdOn()&&VERD[d.id]&&VERD[d.id].v==="no");   /* a song she disagreed with is not shown as that bird */
+  const dets=st.detections.nodes.filter(keep).filter(notVetoed), today=(st.today||[]).filter(keep), life=(st.life||[]).filter(keep);
   latest={}; dets.forEach(d=>{latest[d.species.id]??=d});
   INTRO.data={best:[...dets].sort((a,b)=>b.confidence-a.confidence)[0],songs:life.reduce((a,t)=>a+t.count,0),birds:life.length,since:st.earliestDetectionAt,
     faces:life.slice(0,12).map(t=>t.species.thumbnailUrl||t.species.imageUrl).filter(Boolean)}; introFill();
@@ -1512,7 +1517,7 @@ async function showBird(){
 }
 async function showUnsure(){ await drawDoubt(true); }
 async function undoVerdict(id){
-  const was=VERD[id]; if(!was) return; const before=agreedKey(); delete VERD[id]; verdictChanged(before,"Back in Not sure");
+  const was=VERD[id]; if(!was) return; const before=agreedKey(); delete VERD[id]; verdictChanged(before,"Verdict undone");
   if(was.ok&&!(await dropVerdict(id))){ const b=agreedKey(); VERD[id]=was; verdictChanged(b,"Could not save that just now"); }
 }
 /* ---------- asking for a change: her words go to the relay, where every request waits to be reviewed ---------- */
