@@ -251,7 +251,7 @@ footer a{color:inherit}
 #bSongsBtn{margin:0 0 4px}
 #bLinks a{white-space:nowrap}
 /* first-time introduction: five full screens, night turning to dawn, then the page itself */
-#intro{position:fixed;inset:0;z-index:60;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-snap-type:y proximity;
+#intro{position:fixed;inset:0;z-index:60;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;
   color:var(--ink);background:#060d13;outline:0;-webkit-tap-highlight-color:transparent;
   --ink:#eef4f7;--muted:#a9bac4;--rule:rgba(255,255,255,.22);--paper:#0b151c;--jay:#74b4f0;--on-jay:#0b1a24;
   transition:transform .85s cubic-bezier(.7,0,.2,1)}
@@ -510,7 +510,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-24.23";
+const VERSION="2026-12-24.24";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1148,20 +1148,22 @@ function introLoon(){
   const w=mix(a.w,b.w,t), h=mix(a.h,b.h,t), st=L.style;
   st.left=mix(a.x,b.x,t).toFixed(1)+"px"; st.top=mix(a.y,b.y,t).toFixed(1)+"px"; st.width=w.toFixed(1)+"px"; st.height=h.toFixed(1)+"px";
   st.borderRadius=(.22*b.w*t).toFixed(1)+"px"; st.boxShadow=`0 14px 44px rgba(0,0,0,${(.5*t).toFixed(2)})`;
-  st.opacity=clamp01((.5-d1)/.28).toFixed(3); st.transform=`translateY(${(-130*d1).toFixed(1)}px)`;
+  st.opacity=clamp01((.5-d1)/.2).toFixed(3); st.transform=`translateY(${(-130*d1).toFixed(1)}px)`;
   const swim=calm.matches?a.w/2:-.35*a.h+((T/36+.42)%1)*(a.w+.7*a.h);                 /* where the loon is on the wide lake */
   const left=mix(swim,b.w/2,t)-h/2, calmly=1-t;
   $("iLoon").style.transform=`translate(${left.toFixed(1)}px,${(calmly*Math.sin(T*1.15)*h*.008).toFixed(2)}px) rotate(${(calmly*Math.sin(T*.8)*.7).toFixed(2)}deg)`;
-  /* the ripple: exactly the icon's wave when t is 1; wider, travelling and pulsing like a call while the loon swims */
-  const half=.35336*h*mix(1.3,1,t), cx=left+.51235*h, lam=.08836*h, yc=.6849*h;
-  const pulse=Math.pow(.5+.5*Math.sin(T*1.6),1.5), amp=.05078*h*mix(.38+.62*pulse,1,t);
-  let ph=(T*3)%(2*Math.PI); if(ph>Math.PI) ph-=2*Math.PI; ph*=calmly;
+  /* Under the water, the sound: the same restless line as the one along the bottom later on. It stays put across the whole
+     lake while the loon glides over it, and only as the lake folds into the icon does it gather into the icon's seven waves. */
+  const lx=mix(a.x,b.x,t), half=.35336*h, mid=left+.51235*h, x0=mix(0,mid-half,t), x1=mix(w,mid+half,t), yc=mix(.745,.6849,t)*h;
+  const loud=.62*h*.0017*calmly, tidy=.05078*h*t;
   let d="";
-  for(let i=0;i<=150;i++){
-    const f=i/150, arg=2*Math.PI*(2*half*f)/lam, env=Math.pow(Math.sin(Math.PI*f),.9);
-    d+=(i?"L":"M")+(cx-half+2*half*f).toFixed(1)+" "+(yc+amp*env*(Math.sin(arg-ph)+.22*calmly*Math.sin(arg*2.3+ph*1.7))).toFixed(1);
+  for(let i=0;i<=170;i++){
+    const f=i/170, x=x0+(x1-x0)*f, X=(lx+x)/INTRO.W*1000;
+    const burst=Math.pow(Math.max(0,Math.sin(X*.011-T*1.3)),5)+.55*Math.pow(Math.max(0,Math.sin(X*.023+T*.8+2)),7);
+    const live=loud*(7+80*burst)*(.6*Math.sin(X*.19+T*9)+.4*Math.sin(X*.47-T*13));
+    d+=(i?"L":"M")+x.toFixed(1)+" "+(yc+live+tidy*Math.pow(Math.sin(Math.PI*f),.9)*Math.sin(16*Math.PI*f)).toFixed(1);
   }
-  const r=$("iRipple"); r.setAttribute("d",d); r.setAttribute("stroke-width",(.01422*h).toFixed(2));
+  const r=$("iRipple"); r.setAttribute("d",d); r.setAttribute("stroke-width",mix(2,.01422*h,t).toFixed(2));
 }
 function introTick(ms){
   if(!INTRO.open) return; INTRO.T=ms/1000;
@@ -1174,7 +1176,7 @@ function introNumbers(){ const d=INTRO.data; if(!d) return; ["iSongs","iBirds"].
 function introScroll(){
   if(!INTRO.open) return;
   const box=$("intro"), p=Math.max(0,Math.min(BEATS-1,box.scrollTop/INTRO.span)); if(p===INTRO.p) return; INTRO.p=p;
-  box.querySelectorAll(".scene").forEach((sc,i)=>{ const d=p-i, o=clamp01((.5-Math.abs(d))/.28);
+  box.querySelectorAll(".scene").forEach((sc,i)=>{ const d=p-i, o=clamp01((.5-Math.abs(d))/.2);
     sc.style.opacity=o.toFixed(3); sc.style.visibility=o>.01?"visible":"hidden"; sc.style.setProperty("--d",d.toFixed(4)); sc.classList.toggle("live",Math.abs(d)<.3); });
   const sky=box.querySelectorAll(".sky i"); sky[1].style.opacity=clamp01(p-2); sky[2].style.opacity=clamp01(p-3); sky[3].style.opacity=clamp01(p-4);
   $("iWaveBox").style.opacity=clamp01((p-1.3)/.5);
@@ -1188,7 +1190,7 @@ function introScroll(){
 }
 function introSize(){
   const box=$("intro"); if(!INTRO.open||box.hidden) return;
-  const keep=INTRO.p>0?INTRO.p:0, H=INTRO.H=box.clientHeight, W=INTRO.W=box.clientWidth; INTRO.span=Math.round(H*.85);
+  const keep=INTRO.p>0?INTRO.p:0, H=INTRO.H=box.clientHeight, W=INTRO.W=box.clientWidth; INTRO.span=Math.round(H*.6);
   box.style.setProperty("--ih",H+"px"); $("iTrack").style.height=(H+(BEATS-1)*INTRO.span)+"px";
   box.querySelectorAll(".snap").forEach((m,i)=>m.style.top=i*INTRO.span+"px");
   const lh=Math.round(Math.max(170,Math.min(340,H*.36))), ly=Math.round(Math.max(40,H*.13));
@@ -1219,7 +1221,15 @@ function closeIntro(){
   const box=$("intro"); box.classList.add("leaving"); document.body.style.overflow="";
   setTimeout(()=>{box.hidden=true; INTRO.open=false; if(playingEl===$("iPlay")&&!player.paused) player.pause();},calm.matches?0:900);
 }
-$("intro").addEventListener("scroll",introScroll,{passive:true}); addEventListener("resize",introSize);
+/* Scrolling is free: no snapping back. Only if she lets go halfway between two screens, where the words are mid-fade,
+   does it glide on to the next screen in the direction she was already going. */
+const iFeel={touch:false,last:0,dir:1,timer:0};
+function introSettle(){ if(!INTRO.open||iFeel.touch) return; const p=INTRO.p, f=p-Math.floor(p); if(f>.28&&f<.72) introGo(iFeel.dir>0?Math.ceil(p):Math.floor(p)); }
+$("intro").addEventListener("scroll",()=>{ const top=$("intro").scrollTop; if(top!==iFeel.last){iFeel.dir=top>iFeel.last?1:-1; iFeel.last=top;}
+  introScroll(); clearTimeout(iFeel.timer); iFeel.timer=setTimeout(introSettle,170); },{passive:true});
+$("intro").addEventListener("touchstart",()=>{iFeel.touch=true; clearTimeout(iFeel.timer)},{passive:true});
+["touchend","touchcancel"].forEach(k=>$("intro").addEventListener(k,()=>{iFeel.touch=false; clearTimeout(iFeel.timer); iFeel.timer=setTimeout(introSettle,220)},{passive:true}));
+addEventListener("resize",introSize);
 $("iCue").onclick=()=>introGo(Math.floor(INTRO.p+.05)+1); $("iSkip").onclick=$("iGo").onclick=closeIntro; $("iAgain").onclick=()=>{scrollTo(0,0); openIntro()};
 document.addEventListener("keydown",e=>{
   if(!INTRO.open||$("intro").hidden) return;
