@@ -860,7 +860,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-26.52";
+const VERSION="2026-12-26.53";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1023,14 +1023,16 @@ const feedClean=l=>l.filter(p=>p&&feedId(p.id)&&typeof p.bird==="string"&&p.bird
 const feedWhen=ts=>{ const d=new Date(ts*1000); return d.toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})+", "+clock(d); };
 const feedSrc=p=>`${RELAY}/feeder/${p.id}.jpg`, feedSure=p=>`${Math.round(p.c)}% sure`;
 const feedHaus=p=>{ const s=String(p.sci||"").toLowerCase(); return s?LIFE_SP.find(o=>String(o.scientificName||SCI[o.id]||"").toLowerCase()===s):null; };   /* the same species, by its exact scientific name */
-/* Our own photo. When a bird the microphone hears has also been photographed at the feeder, and she has chosen to show
-   that photo, it leads: the latest-visitor picture and the bird's own page open on it, with the public photos after it.
+/* Our own photos. When a bird the microphone hears has also been photographed at the feeder, and those photos are
+   showing, they lead, newest first: the latest-visitor picture and the bird's own page open on it, with the public photos after it.
    A photo she has not chosen to show is never used here; the public photo stands in. */
 let heroSp=null;
-const feedOurs=sp=>{ const s=String((sp&&(sp.scientificName||SCI[sp.id]))||"").toLowerCase(); return s?FEED.filter(p=>feedOn(p)&&String(p.sci||"").toLowerCase()===s).sort((a,b)=>b.ts-a.ts)[0]||null:null; };
+const OURS_MOST=12;   /* how many of our own photos lead a bird's gallery, newest first, so the public photos still get a turn */
+const feedOursAll=sp=>{ const s=String((sp&&(sp.scientificName||SCI[sp.id]))||"").toLowerCase(); return s?FEED.filter(p=>feedOn(p)&&String(p.sci||"").toLowerCase()===s).sort((a,b)=>b.ts-a.ts):[]; };
+const feedOurs=sp=>feedOursAll(sp)[0]||null;
 const oursCred=p=>"Our photo · the feeder camera · "+feedWhen(p.ts);
 function heroPics(sp,want){
-  const pic=$("hPic"), mine=feedOurs(sp), gid=String(sp.id)+(mine?":"+mine.id:"");
+  const pic=$("hPic"), ours=feedOursAll(sp), mine=ours[0]||null, gid=String(sp.id)+(mine?":"+mine.id+"x"+Math.min(ours.length,OURS_MOST):"");
   if(mine) pic.style.backgroundImage=`url("${feedSrc(mine)}")`;
   else heroPhoto(sp).then(u=>{ if(u&&lastId===want&&!feedOurs(sp)) pic.style.backgroundImage=`url("${u}")`; });
   if(pic.dataset.gal!==gid) clearGallery(pic);                 /* never the last bird's photos over this one */
@@ -1301,7 +1303,7 @@ const clearGallery=box=>{ box.querySelectorAll(".gal,.galdots,.galcred,.galnav")
 async function drawGallery(box,sp,id,still){
   if(box.dataset.gal===id) return box._gal||null;
   let list=[]; try{ list=await gallery(sp); }catch(e){}
-  { const mine=feedOurs(sp); if(mine) list=[{src:feedSrc(mine),small:feedSrc(mine),cred:oursCred(mine)},...list]; }
+  { const ours=feedOursAll(sp).slice(0,OURS_MOST); if(ours.length) list=[...ours.map(p=>({src:feedSrc(p),small:feedSrc(p),cred:oursCred(p)})),...list]; }
   if(!still()) return null; if(box.dataset.gal===id) return box._gal||null;
   clearGallery(box); box.dataset.gal=id;
   if(list.length<2) return null;
