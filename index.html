@@ -313,6 +313,8 @@ button.nm[aria-expanded="true"],.rowbtn[aria-expanded="true"]{color:var(--jay)}
 .line time{font:400 13px/1 var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
 .line .who{font:600 16px/1.25 var(--body)}
 .line .pct{font:400 12.5px/1 var(--mono);color:var(--muted)}
+.line .kind{font:400 12px/1 var(--mono);color:var(--muted);margin-left:4px}
+.ref [hidden],.album[hidden]{display:none}
 .line.playing .who{color:var(--jay)}
 .line.playing time::after{content:"  playing"}
 
@@ -586,6 +588,11 @@ footer a{color:inherit}
   <p class="lede" id="lifeNote">Every species the microphone has ever heard here. Your own life list is the ones you catch yourself.</p>
   <div class="find"><input type="search" id="find" placeholder="Search the list, such as flicker" aria-label="Search the Haus list by name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><p class="note" id="findNote" aria-live="polite" hidden></p></div>
   <div class="album" id="life"></div>
+  <section class="sec" id="critSec">
+    <h3>Other critters</h3>
+    <p class="note" id="critNote">Mammals, frogs, toads and insects the microphone has named. They are not birds, so they are kept here.</p>
+    <div class="album" id="crit" hidden></div>
+  </section>
 </div>
 
 <div class="view" id="v-unsure" hidden>
@@ -687,7 +694,7 @@ footer a{color:inherit}
 </dialog>
 <a id="heard" href="#now" role="status" aria-live="polite" hidden><span class="hpic"></span><span class="hwords"><b></b><small></small></span></a>
 
-<footer>Heard by a thumb-sized microphone at the Haus and named by BirdNET. The less likely a bird is in this area, the surer the microphone must be before it is listed. Data from <a href="https://app.birdweather.com/stations/33206">BirdWeather station 33206</a>. Photos from BirdWeather, Wikimedia Commons and iNaturalist contributors. Reference recordings from xeno-canto contributors.</footer>
+<footer>Heard by a thumb-sized microphone at the Haus and named by two listening models, BirdNET and Perch. The less likely a bird is in this area, the surer the microphone must be before it is listed. Data from <a href="https://app.birdweather.com/stations/33206">BirdWeather station 33206</a>. Photos from BirdWeather, Wikimedia Commons and iNaturalist contributors. Reference recordings from xeno-canto contributors.</footer>
 </div>
 <div id="intro" role="dialog" aria-modal="true" aria-label="Introduction" tabindex="-1" hidden>
 <div class="track" id="iTrack">
@@ -739,7 +746,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.35";
+const VERSION="2026-12-26.36";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -747,6 +754,14 @@ const STATION="33206", API="https://app.birdweather.com/graphql";
 const LADDER=[[0.05,0.90],[0.20,0.80]];   /* under 5% likely here needs 90% confidence; 5 to 20% needs 80%; likelier birds, the station's own 70% */
 const DOUBT=()=>LADDER.map(([p,c],i)=>`u${i}:timeOfDayDetectionCounts(${ever()},${i?`probabilityGte:${LADDER[i-1][0]},`:""}probabilityLt:${p},confidenceLt:${c}){count species{id commonName}}`).join(" ");
 let UNSURE={ids:new Set(),names:new Set()};
+/* Other critters. The station's second model, Perch, also names mammals, frogs, toads and insects. These are the ones on the
+   station's list for this place that BirdWeather keeps a record of, matched on the exact scientific name and nothing looser.
+   They are kept apart from the birds: off the Haus list, out of every count and chart, and out of the family tree. The same
+   doubt rule applies to them, so an unlikely one waits in Not sure first. */
+const CRITTERS={"ammospermophilus harrisii":"m","anaxyrus punctatus":"a","anaxyrus woodhousii":"a","apis mellifera":"i","bassariscus astutus":"m","canis familiaris":"m","canis latrans":"m","castor canadensis":"m","cervus canadensis":"m|Elk (Wapiti)","corynorhinus townsendii":"m","dryophytes arenicolor":"a","equus asinus":"m","equus caballus":"m","erethizon dorsatum":"m","felis catus":"m","gryllodes sigillatus":"i|Tropical House Cricket","hyliola regilla":"a","lithobates catesbeianus":"a","lontra canadensis":"m","lynx rufus":"m","mephitis mephitis":"m","nasua narica":"m","neotamias dorsalis":"m","odocoileus hemionus":"m","odocoileus virginianus":"m","ondatra zibethicus":"m","otospermophilus beecheyi":"m","otospermophilus variegatus":"m","ovis canadensis":"m","pecari tajacu":"m","procyon lotor":"m","pseudacris regilla":"a","puma concolor":"m","sciurus niger":"m","urocyon cinereoargenteus":"m","ursus americanus":"m","vulpes vulpes":"m"};
+const KIND={m:"mammal",a:"amphibian",i:"insect"}; let CRIT={};
+const isCrit=id=>Object.prototype.hasOwnProperty.call(CRIT,String(id)), kindOf=id=>isCrit(id)?KIND[CRIT[String(id)]]:"", songWord=id=>isCrit(id)?"recording":"song";
+function noteCrit(sp){ const c=sp&&CRITTERS[(sp.scientificName||"").toLowerCase()]; if(!c) return; const [k,nm]=c.split("|"); CRIT[String(sp.id)]=k; if(nm) sp.commonName=nm; }
 /* Look-alikes. When a bird that is unlikely here is heard within a minute of a far likelier bird of the same genus (a Gilded Flicker
    six seconds after a Northern Flicker), the microphone has probably named one bird twice. The unlikely one waits in Not sure with
    its twin named beside it, however sure the microphone sounded, until it is judged by ear. */
@@ -789,6 +804,7 @@ function setUnsure(st,life){
   /* A bird whose every song she has disagreed with comes off the lists too, even one the microphone was sure of. It returns if it sings again. */
   const no=vetoCount();
   life.forEach(t=>{ const id=t.species.id; if(no[id]>=t.count&&!ids.has(id)){ ids.add(id); n[id]=t.count; nm[id]=t.species.commonName; if(!(id in tier)) tier[id]=0; } });
+  life.forEach(t=>{ if(isCrit(t.species.id)&&nm[t.species.id]) nm[t.species.id]=t.species.commonName; });
   UNSURE={ids,names:new Set([...ids].map(id=>nm[id])),n,nm,tier};
 }
 /* The birds that rule holds back get a list of their own on the Now tab: named, never counted, there to be listened to. */
@@ -886,8 +902,9 @@ async function drawDoubt(force){
   const by={}, mine=isOwner(), on=verdOn();
   DOUBTS.forEach(x=>{const b=by[x.species.id]||(by[x.species.id]={best:0,p:null,left:0}); b.best=Math.max(b.best,x.confidence); if(b.p==null&&x.probability!=null) b.p=x.probability; if(!(on&&VERD[x.id])) b.left++;});
   const rows=ids.map(id=>({id,tw:(TWIN.sp||{})[id],name:UNSURE.nm[id],count:UNSURE.n[id],need:LADDER[UNSURE.tier[id]][1],...(by[id]||{best:0,p:null,left:UNSURE.n[id]})})).filter(r=>r.left>0).sort((a,b)=>b.best-a.best||a.name.localeCompare(b.name));
-  $("doubt").innerHTML=rows.map(r=>`<li><button type="button" class="dbt" data-takes="${takesKey("doubt",{id:r.id,commonName:r.name},{words:"so far",multi:true})}" data-count="${r.count}" aria-expanded="false"><span class="dwho"><span class="dname">${esc(r.name)}</span>${SCI[r.id]?`<span class="dlike dsci">${esc(SCI[r.id])}</span>`:""}${r.p!=null?`<span class="dlike">${likely(r.p)} · about ${pctLikely(r.p)} likely this week</span>`:""}${r.tw?`<span class="dlike dtwin">Or was it the ${esc(r.tw.name)} heard ${twinWhen(r.tw.gap)}?</span>`:""}</span><span class="dmeta">${r.left<r.count?`${r.left} of ${r.count} still to judge`:plural(r.count,"song")} · ${r.best?Math.round(r.best*100)+"% sure at best · ":""}${r.tw&&r.best>=r.need?"held for its look-alike":"needs "+Math.round(r.need*100)+"%"}</span></button></li>`).join("");
-  $("doubtNote").textContent=rows.length?`The microphone thought it heard ${rows.length===1?"this bird":"these "+rows.length+" birds"}, but not clearly enough for a bird that is unlikely around here, so ${rows.length===1?"it stays":"they stay"} off the Haus list and out of every count. Tap a name to listen and compare it with a confirmed recording${mine?", then say whether you agree":""}.${rows.some(r=>r.tw)?" Where a likelier close relative was heard within a minute, it is named underneath: the microphone may have named one bird twice.":""}`:"Nothing is in doubt right now. Birds the microphone is unsure about will wait here.";
+  $("doubt").innerHTML=rows.map(r=>`<li><button type="button" class="dbt" data-takes="${takesKey("doubt",{id:r.id,commonName:r.name},{words:"so far",multi:true})}" data-count="${r.count}" aria-expanded="false"><span class="dwho"><span class="dname">${esc(r.name)}</span>${SCI[r.id]?`<span class="dlike dsci">${esc(SCI[r.id])}</span>`:""}${isCrit(r.id)?`<span class="dlike">${art(kindOf(r.id))==="an"?"An":"A"} ${kindOf(r.id)}, not a bird</span>`:""}${r.p!=null?`<span class="dlike">${likely(r.p)} · about ${pctLikely(r.p)} likely this week</span>`:""}${r.tw?`<span class="dlike dtwin">Or was it the ${esc(r.tw.name)} heard ${twinWhen(r.tw.gap)}?</span>`:""}</span><span class="dmeta">${r.left<r.count?`${r.left} of ${r.count} still to judge`:plural(r.count,songWord(r.id))} · ${r.best?Math.round(r.best*100)+"% sure at best · ":""}${r.tw&&r.best>=r.need?"held for its look-alike":"needs "+Math.round(r.need*100)+"%"}</span></button></li>`).join("");
+  const nCrit=rows.filter(r=>isCrit(r.id)).length, dw=!nCrit?["this bird","birds","a bird","the Haus list"]:nCrit===rows.length?["this animal","animals","an animal","the list of other critters"]:["this one","names","anything","the lists"];
+  $("doubtNote").textContent=rows.length?`The microphone thought it heard ${rows.length===1?dw[0]:"these "+rows.length+" "+dw[1]}, but not clearly enough for ${dw[2]} that is unlikely around here, so ${rows.length===1?"it stays":"they stay"} off ${dw[3]} and out of every count. Tap a name to listen${nCrit===rows.length?"":" and compare it with a confirmed recording"}${mine?", then say whether you agree":""}.${rows.some(r=>r.tw)?" Where a likelier close relative was heard within a minute, it is named underneath: the microphone may have named one "+(rows.some(r=>r.tw&&isCrit(r.id))?"animal":"bird")+" twice.":""}`:"Nothing is in doubt right now. Birds the microphone is unsure about will wait here.";
   $("tabN").textContent=rows.length||"";
   drawResolved(); reattachTakes();
 }
@@ -909,14 +926,14 @@ function paintVerdict(){
   const v=VERD[d.id], tw=(TWIN.pair||{})[d.id], when=withModels(`${shortDay(d.timestamp)} · ${clockS(d.timestamp)} · ${Math.round(d.confidence*100)}% sure`,d,takes.id), who=art(takes.name)+" "+esc(takes.name);
   const picking=takes.aopen===d.id; if(picking&&bar._pick===d.id&&bar.querySelector(".alsoq")) return;                /* leave a name being typed alone */
   const asked=UNSURE.ids.has(String(takes.id)), quiet=!v&&!asked&&!picking&&takes.vopen!==d.id;      /* a bird in doubt waits for her; a listed bird only offers her the chance */
-  const more=`<button type="button" class="vlink" data-v="also">Another voice in this one too?</button>`;
+  const more=`<button type="button" class="vlink" data-v="also">Another voice in this one too?</button>`, crit=isCrit(takes.id), nb=crit?"":`<button type="button" class="pill" data-v="nb">Not a bird</button>`;   /* a critter was never claimed to be a bird */
   bar.classList.toggle("quiet",quiet); bar._pick=picking?d.id:null;
   bar.innerHTML=picking?`<p>What else is in this recording?<small>${when} · a label only, the lists stay as they are</small></p><input class="alsoq" type="search" placeholder="Type a bird’s name" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Name of the other bird"><span class="alsores"></span><span><button type="button" class="pill" data-v="aclose">Done</button></span>`
     :v?`<p>${v.v==="yes"?"You agreed: "+who+".":v.v==="maybe"?"You couldn’t tell if this is "+who+".":v.nb?"You said this isn’t a bird at all.":v.asName?"You called this "+art(v.asName)+" "+esc(v.asName)+", not "+who+".":"You disagreed: not "+who+"."}<small>${when}</small></p><span><button type="button" class="pill" data-v="undo">Undo</button></span>${more}`
     :quiet?`<button type="button" class="vlink" data-v="open">Doesn’t sound like ${who}?</button>${more}`
-    :!asked?`<p>Not ${who}?<small>${when} · only if you want to say</small></p><span><button type="button" class="pill" data-v="no">Not this bird</button><button type="button" class="pill" data-v="nb">Not a bird</button><button type="button" class="pill" data-v="close">Never mind</button></span>`
-    :(tw?`<p>${art(takes.name)==="an"?"An":"A"} ${esc(takes.name)}, or the ${esc(tw.name)} heard ${twinWhen(tw.gap)}?<small>${when}</small></p><span><button type="button" class="pill" data-v="yes">${esc(takes.name)}</button><button type="button" class="pill" data-v="as">${esc(tw.name)}</button><button type="button" class="pill" data-v="no">Neither</button><button type="button" class="pill" data-v="nb">Not a bird</button><button type="button" class="pill" data-v="maybe">Can’t tell</button></span>`
-    :`<p>Is this ${who}?<small>${when}</small></p><span><button type="button" class="pill" data-v="yes">Agree</button><button type="button" class="pill" data-v="no">Disagree</button><button type="button" class="pill" data-v="nb">Not a bird</button><button type="button" class="pill" data-v="maybe">Can’t tell</button></span>`)+more;
+    :!asked?`<p>Not ${who}?<small>${when} · only if you want to say</small></p><span><button type="button" class="pill" data-v="no">${crit?"Not this one":"Not this bird"}</button>${nb}<button type="button" class="pill" data-v="close">Never mind</button></span>`
+    :(tw?`<p>${art(takes.name)==="an"?"An":"A"} ${esc(takes.name)}, or the ${esc(tw.name)} heard ${twinWhen(tw.gap)}?<small>${when}</small></p><span><button type="button" class="pill" data-v="yes">${esc(takes.name)}</button><button type="button" class="pill" data-v="as">${esc(tw.name)}</button><button type="button" class="pill" data-v="no">Neither</button>${nb}<button type="button" class="pill" data-v="maybe">Can’t tell</button></span>`
+    :`<p>Is this ${who}?<small>${when}</small></p><span><button type="button" class="pill" data-v="yes">Agree</button><button type="button" class="pill" data-v="no">Disagree</button>${nb}<button type="button" class="pill" data-v="maybe">Can’t tell</button></span>`)+more;
   if(picking){ alsoSearch(bar); const inp=bar.querySelector(".alsoq"); try{ inp.focus({preventScroll:true}); }catch(e){} }
 }
 /* The question and the look-alike belong to one song: they sit inside that song's own card in the list. */
@@ -1405,13 +1422,14 @@ let XCP=null;
 const xcRefs=()=>XCP||(XCP=fetch("refs.json").then(r=>r.ok?r.json():null).then(d=>(d&&d.species)||{}).catch(()=>({})));
 function refStrip(sp){
   const box=document.createElement("div"); box.className="ref";
-  const okEb=u=>u&&/^https:\/\/ebird\.org\/species\/[a-z0-9]+$/i.test(u)?u:null, eb=okEb(sp.ebirdUrl), au=audubonSlug(sp.commonName);
-  box.innerHTML=`<span class="reflead">Compare with a confirmed ${esc(sp.commonName)}</span>`
+  /* Cornell's and Audubon's guides are bird guides: something that is not a bird gets no link to them, and no strip at all unless xeno-canto has it. */
+  const crit=isCrit(sp.id), okEb=u=>!crit&&u&&/^https:\/\/ebird\.org\/species\/[a-z0-9]+$/i.test(u)?u:null, eb=okEb(sp.ebirdUrl), au=crit?"":audubonSlug(sp.commonName);
+  box.innerHTML=`<span class="reflead"${crit?" hidden":""}>Compare with a confirmed ${esc(sp.commonName)}</span>`
     +`<span class="refkinds" hidden></span><button type="button" class="pill refnext" hidden></button><p class="refcred refnow" hidden></p>`
     +`<a class="pill reflink cornell" target="_blank" rel="noopener"${eb?` href="${esc(eb)}"`:" hidden"}>Cornell (eBird)</a>`
     +(au?`<a class="pill reflink" target="_blank" rel="noopener" href="https://www.audubon.org/field-guide/bird/${au}">Audubon</a>`:"")
-    +`<p class="refcred refmore">Their songs and calls open on their own pages.</p>`;
-  if(!eb&&sp.id) (EBIRD[sp.id]||(EBIRD[sp.id]=root(`{species(id:"${sp.id}"){ebirdUrl}}`).then(d=>okEb(d.species.ebirdUrl)).catch(()=>null)))
+    +`<p class="refcred refmore"${crit?" hidden":""}>Their songs and calls open on their own pages.</p>`;
+  if(!eb&&sp.id&&!crit) (EBIRD[sp.id]||(EBIRD[sp.id]=root(`{species(id:"${sp.id}"){ebirdUrl}}`).then(d=>okEb(d.species.ebirdUrl)).catch(()=>null)))
     .then(u=>{ const a=box.querySelector(".cornell"); if(u&&a){ a.href=u; a.hidden=false; } });
   xcRefs().then(all=>{
     const e=all[sp.id]; if(!e||!e.types) return;
@@ -1425,7 +1443,7 @@ function refStrip(sp){
       const b=document.createElement("button"); b.type="button"; b.className="pill refplay"; b._k=k; b._list=list;
       b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg><span>${XC_WORDS[k]}</span>`;
       b.onclick=()=>{ if(playingEl===b&&!player.paused){ player.pause(); return; } start(b); }; kinds.appendChild(b); });
-    if(!kinds.children.length) return; kinds.hidden=false; box.querySelector(".refmore").textContent="More on Cornell's and Audubon's own pages.";
+    if(!kinds.children.length) return; kinds.hidden=false; box.querySelector(".reflead").hidden=false; if(!crit) box.querySelector(".refmore").textContent="More on Cornell's and Audubon's own pages.";
     next.onclick=()=>{ if(!cur) return; at[cur._k]=(at[cur._k]+1)%cur._list.length; start(cur); };
   });
   return box;
@@ -1477,7 +1495,7 @@ function toggleTakes(tr){
       if(k==="undo"){ undoVerdict(d.id); return; }
       const tw=k==="as"?(TWIN.pair||{})[d.id]:null; if(k==="as"&&!tw) return;          /* "it was the twin": a disagreement that names the likelier bird */
       VERD[d.id]={v:tw||k==="nb"?"no":k,...(tw?{as:tw.id,asName:tw.name}:{}),...(k==="nb"?{nb:true}:{}),sp:takes.id,name:takes.name,ts:d.timestamp,c:d.confidence,s:d.soundscape,at:Date.now()};
-      verdictChanged(before,k==="yes"?(inDoubt?takes.name+" joins the Haus list":"Agreed"):tw?"Noted as "+art(tw.name)+" "+tw.name:k==="nb"?"Noted: not a bird":"Moved to Resolved"); pushVerdict(d.id); };
+      verdictChanged(before,k==="yes"?(inDoubt?takes.name+(isCrit(takes.id)?" joins the other critters":" joins the Haus list"):"Agreed"):tw?"Noted as "+art(tw.name)+" "+tw.name:k==="nb"?"Noted: not a bird":"Moved to Resolved"); pushVerdict(d.id); };
   }
   placeTakes(tr,el); tr.setAttribute("aria-expanded","true");
   if(o.autoplay&&first) play(first,playEl);          /* straight from the tap, so phones allow the sound */
@@ -1511,7 +1529,8 @@ function drawTakes(tk){
   el.insertBefore(el.querySelector(".twinbox"),extra); el.insertBefore(el.querySelector(".verdict"),extra);      /* they sit under a song in the list: lift them out before it is redrawn */
   top.innerHTML=""; body.innerHTML=""; el.classList.toggle("dated",dated);
   const head=document.createElement("div"); head.className="takes-head";
-  head.innerHTML=`<p>${tk.total} ${tk.named?esc(tk.name)+" ":""}${tk.total===1?"song":"songs"} ${esc(tk.words)}. ${tk.total===1?"Tap the picture to hear it, or drag across it to hear just that part":"Tap a picture to hear that song, or drag across one to hear just that part"}.</p>`; el.classList.toggle("solo",tk.total===1);
+  const w=songWord(tk.id);
+  head.innerHTML=`<p>${tk.total} ${tk.named?esc(tk.name)+" ":""}${w}${tk.total===1?"":"s"} ${esc(tk.words)}. ${tk.total===1?"Tap the picture to hear it, or drag across it to hear just that part":"Tap a picture to hear that "+w+", or drag across one to hear just that part"}.</p>`; el.classList.toggle("solo",tk.total===1);
   const sort=document.createElement("div"); sort.className="takes-sort";
   if(tk.total>1) [["new","Newest"],["clear","Clearest"]].forEach(([k,label])=>{
     const p=pill(label,tk.sort===k);
@@ -1526,7 +1545,7 @@ function drawTakes(tk){
     if(tk.multi&&!dated&&n.timestamp.slice(0,10)!==day){day=n.timestamp.slice(0,10); const h=document.createElement("p"); h.className="takes-day"; h.textContent=niceDay(day); grid.appendChild(h);}
     const b=document.createElement("div"); b.className="take"; b.dataset.id=n.id; const pct=Math.round(n.confidence*100), when=(dated?shortDay(n.timestamp)+" · ":"")+clockS(n.timestamp);
     if(!n.soundscape||!n.soundscape.url){ b.classList.add("mute"); b.innerHTML=`<span>${when}</span><small>${pct}% · no recording kept</small>`; }
-    else{ const sp=document.createElement("div"); sp.className="spec"; sp._label=`${tk.name} song from ${tk.multi?niceDay(n.timestamp.slice(0,10))+", ":""}${clockS(n.timestamp)}, ${pct}% sure.`;
+    else{ const sp=document.createElement("div"); sp.className="spec"; sp._label=`${tk.name} ${w} from ${tk.multi?niceDay(n.timestamp.slice(0,10))+", ":""}${clockS(n.timestamp)}, ${pct}% sure.`;
       b.appendChild(sp); b._spec=sp; sp._owner=b; showSpec(sp,n,withModels(when+" · "+pct+"%",n,tk.id),true); }
     if(tk.vbar&&VERD[n.id]) b.dataset.v=VERD[n.id].v;
     if(playingId===n.id&&!player.paused){ if(!playingEl||!playingEl.isConnected||playingEl.classList.contains("take")){b.classList.add("playing","sounding"); playingEl=b;}
@@ -1548,12 +1567,14 @@ let findQ="";
 function applyFind(){
   const words=findQ.toLowerCase().split(/\s+/).filter(Boolean), note=$("findNote"); let n=0;
   document.querySelectorAll("#life .plate").forEach(p=>{ const hit=words.every(w=>(p.dataset.find||"").includes(w)); p.hidden=!hit; if(hit) n++; });
+  let nc=0; document.querySelectorAll("#crit .plate").forEach(p=>{ const hit=words.every(w=>(p.dataset.find||"").includes(w)); p.hidden=!hit; if(hit) nc++; });
+  $("critSec").hidden=words.length>0&&!nc;
   const slot=document.querySelector("#life .slot"); if(slot) slot.hidden=words.length>0;
   if(!words.length){ note.hidden=true; return; }
   const no=vetoCount(), match=id=>{ const nm=(UNSURE.nm||{})[id]; return nm&&words.every(w=>nm.toLowerCase().includes(w)); }, out=id=>no[id]>=((UNSURE.n||{})[id]||Infinity);
   const doubt=[...(UNSURE.ids||[])].filter(id=>match(id)&&!out(id)).map(id=>UNSURE.nm[id]).sort(), gone=[...(UNSURE.ids||[])].filter(id=>match(id)&&out(id)).map(id=>UNSURE.nm[id]).sort();
   note.hidden=false;
-  note.innerHTML=(n?`${plural(n,"bird")} on the Haus list.`:`Nothing on the Haus list has “${esc(findQ.trim())}” in its name.`)+(doubt.length?` Not sure yet: <a href="#unsure">${doubt.map(esc).join(", ")}</a>.`:"")+(gone.length?` Disagreed with: <a href="#unsure">${gone.map(esc).join(", ")}</a>.`:"");
+  note.innerHTML=(n?`${plural(n,"bird")} on the Haus list.`:`Nothing on the Haus list has “${esc(findQ.trim())}” in its name.`)+(nc?` ${nc===1?"One":nc} among the other critters, below.`:"")+(doubt.length?` Not sure yet: <a href="#unsure">${doubt.map(esc).join(", ")}</a>.`:"")+(gone.length?` Disagreed with: <a href="#unsure">${gone.map(esc).join(", ")}</a>.`:"");
 }
 $("find").addEventListener("input",e=>{ findQ=e.target.value; closeTakes(); applyFind(); });
 async function load(){
@@ -1568,12 +1589,14 @@ async function load(){
     try{st=JSON.parse(localStorage.getItem(CACHE))}catch(_){}
     if(!st){unsureDone(); $("status").classList.remove("on"); $("statusText").textContent="Checking in with the station. One moment."; return;}
   }
+  CRIT={}; [...(st.life||[]),...(st.today||[]),...st.detections.nodes].forEach(t=>noteCrit(t.species));
   SCI=Object.fromEntries((st.life||[]).map(t=>[t.species.id,t.species.scientificName||""]));
   try{ await findTwins(st.life||[]); }catch(e){}                                /* on a failed look, the last answer stands */
   setUnsure(st,st.life||[]); unsureDone(); drawDoubt();
   const keep=t=>!UNSURE.ids.has(t.species.id), notVetoed=d=>!(verdOn()&&VERD[d.id]&&VERD[d.id].v==="no");   /* a song she disagreed with is not shown as that bird */
-  const dets=st.detections.nodes.filter(keep).filter(notVetoed), today=(st.today||[]).filter(keep), life=(st.life||[]).filter(keep);
-  latest={}; dets.forEach(d=>{latest[d.species.id]??=d});
+  const bird=x=>!isCrit(x.species.id), heardAll=st.detections.nodes.filter(keep).filter(notVetoed), lifeAll=(st.life||[]).filter(keep);
+  const dets=heardAll.filter(bird), today=(st.today||[]).filter(keep).filter(bird), life=lifeAll.filter(bird), crit=lifeAll.filter(t=>!bird(t));   /* other critters never count as birds */
+  latest={}; heardAll.forEach(d=>{latest[d.species.id]??=d});
   INTRO.data={best:[...dets].sort((a,b)=>b.confidence-a.confidence)[0],songs:life.reduce((a,t)=>a+t.count,0),birds:life.length,since:st.earliestDetectionAt,
     faces:life.slice(0,12).map(t=>t.species.thumbnailUrl||t.species.imageUrl).filter(Boolean)}; introFill();
   LIFE_SP=life.map(t=>t.species);
@@ -1643,28 +1666,32 @@ async function load(){
   prevCount=Object.fromEntries(today.map(t=>[t.species.id,t.count]));
 
   const fd=$("feed"); fd.innerHTML="";
-  dets.slice(0,15).forEach(x=>{
+  heardAll.slice(0,15).forEach(x=>{
     const li=document.createElement("li"), b=document.createElement("button"); b.className="line"; b.type="button";
-    b.innerHTML=`<time>${clock(x.timestamp)}</time><span class="who">${esc(x.species.commonName)}</span><span class="pct">${Math.round(x.confidence*100)}%</span>`;
+    b.innerHTML=`<time>${clock(x.timestamp)}</time><span class="who">${esc(x.species.commonName)}${bird(x)?"":` <small class="kind">${kindOf(x.species.id)}</small>`}</span><span class="pct">${Math.round(x.confidence*100)}%</span>`;
     if(seenIds&&!seenIds.has(x.id)) li.classList.add("arrive");
     b.onclick=()=>play(x,b); li.appendChild(b); fd.appendChild(li);
   });
   if(seenIds){ const fresh=dets.filter(x=>!seenIds.has(x.id)); if(fresh.length) heard(fresh); }
-  seenIds=new Set(dets.map(x=>x.id));
+  seenIds=new Set(heardAll.map(x=>x.id));
 
   const lg=$("life"); lg.innerHTML="";
   $("lifeNote").textContent=life.length?`${life.length} species heard here so far. Tap a photo for the bird’s own page, or its name to hear every song it has sung here. Your own life list is the ones you catch yourself.`:"Every species the microphone has ever heard here.";
-  life.forEach(t=>{
-    const b=document.createElement("div"); b.className="plate"; b.dataset.find=(t.species.commonName+" "+(t.species.scientificName||"")).toLowerCase();
+  const plate=(t,prefix,to)=>{
+    const w=songWord(t.species.id), b=document.createElement("div"); b.className="plate"; b.dataset.find=(t.species.commonName+" "+(t.species.scientificName||"")+" "+kindOf(t.species.id)).toLowerCase();
     b.innerHTML=`<a class="cover" href="#bird-${esc(t.species.id)}" aria-label="Open the ${esc(t.species.commonName)} page"></a>`;
     b.firstChild.style.backgroundImage=`url("${t.species.thumbnailUrl||t.species.imageUrl}")`;
-    const pb=document.createElement("button"); pb.className="mini"; pb.type="button"; pb.setAttribute("aria-label","Hear every "+t.species.commonName+" song, "+plural(t.count,"song"));
+    const pb=document.createElement("button"); pb.className="mini"; pb.type="button"; pb.setAttribute("aria-label","Hear every "+t.species.commonName+" "+w+", "+plural(t.count,w));
     pb.innerHTML=`<span class="disc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg><span class="bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span></span>
-      <span><span class="nm">${esc(t.species.commonName)}</span><span class="sc">${esc(t.species.scientificName||"")}</span><span class="n">${plural(t.count,"song")}</span></span>`;
-    pb.dataset.takes=takesKey("life",t.species,{words:"since the microphone went up",multi:true,autoplay:true}); pb.dataset.count=t.count; pb.setAttribute("aria-expanded","false");
+      <span><span class="nm">${esc(t.species.commonName)}</span><span class="sc">${esc(t.species.scientificName||"")}</span><span class="n">${isCrit(t.species.id)?kindOf(t.species.id)+" · ":""}${plural(t.count,w)}</span></span>`;
+    pb.dataset.takes=takesKey(prefix,t.species,{words:"since the microphone went up",multi:true,autoplay:true}); pb.dataset.count=t.count; pb.setAttribute("aria-expanded","false");
     b.appendChild(pb);
-    lg.appendChild(b);
-  });
+    to.appendChild(b);
+  };
+  life.forEach(t=>plate(t,"life",lg));
+  const cg=$("crit"); cg.innerHTML=""; cg.hidden=!crit.length; crit.forEach(t=>plate(t,"crit",cg));
+  $("critNote").textContent=crit.length?`Not birds, so ${crit.length===1?"it stays":"they stay"} off the Haus list, out of every count and out of the family tree. Tap a photo for its own page, or its name to hear every recording.`
+    :"None yet. The microphone can also name some of the mammals, frogs, toads and insects around Prescott, such as the Cliff Chipmunk, the Rock Squirrel and the Coyote. They are not birds, so they will be kept here, off the Haus list and out of every count.";
   const slot=document.createElement("div"); slot.className="slot"; slot.textContent="saved for whoever sings next"; lg.appendChild(slot);
   reattachTakes();
   applyFind();
@@ -1745,8 +1772,9 @@ async function showDay(){
 async function showSummary(){
   const mine=++seq, p=period(), days=[...Array(14)].map((_,i)=>phx(i-13));
   await unsureReady;
-  /* The 14 daily totals have no species in them, so fetch the unsure birds' own detections to take them back out. */
-  const mine14=UNSURE.ids.size?`x:detections(first:100,speciesIds:[${[...UNSURE.ids].map(i=>`"${i}"`).join(",")}],${span(days[0],days[13])}){nodes{timestamp species{id}}} `:"";
+  /* The 14 daily totals have no species in them, so fetch the unsure birds' and the other critters' own detections to take them back out. */
+  const offIds=[...new Set([...UNSURE.ids,...Object.keys(CRIT)])];
+  const mine14=offIds.length?`x:detections(first:100,speciesIds:[${offIds.map(i=>`"${i}"`).join(",")}],${span(days[0],days[13])}){nodes{timestamp species{id}}} `:"";
   const st=await gql(mine14+`top:topSpecies${arg("limit:40",p)}{count species{id commonName scientificName thumbnailUrl imageUrl ebirdUrl wikipediaUrl}} c:counts${arg(p)}{detections species} t:timeOfDayDetectionCounts${arg(p)}{count species{id commonName} bins{key count}} `+
     days.map((d,i)=>`d${i}:counts(${span(d,d)}){detections species}`).join(" "));
   if(mine!==seq)return; await unsureReady; dropUnsure(st);
@@ -1780,11 +1808,12 @@ async function showPatterns(){
   grid($("patGrid"),rows,sun,{prefix:"pat",period:p,words:rangeWords(),multi:range!=="today"});
   grow=false;
 }
-/* Take unsure birds out of a tab's data, and out of its totals. */
+/* Take unsure birds, and anything that is not a bird, out of a tab's data and out of its totals. */
 function dropUnsure(st){
-  if(st.t){const gone=st.t.filter(x=>UNSURE.names.has(x.species.commonName)); st.t=st.t.filter(x=>!UNSURE.names.has(x.species.commonName));
+  const out=x=>UNSURE.names.has(x.species.commonName)||isCrit(x.species.id);
+  if(st.t){const gone=st.t.filter(out); st.t=st.t.filter(x=>!out(x));
     if(st.c) st.c={detections:st.c.detections-gone.reduce((a,x)=>a+x.count,0),species:st.c.species-gone.length};}
-  if(st.top) st.top=st.top.filter(x=>!UNSURE.ids.has(x.species.id));
+  if(st.top) st.top=st.top.filter(x=>!UNSURE.ids.has(x.species.id)&&!isCrit(x.species.id));
   return st;
 }
 /* ---------- a page for each bird on the Haus list ---------- */
@@ -1817,7 +1846,8 @@ async function showBird(){
     $("bPic").style.backgroundImage=""; $("bPic").innerHTML=""; delete $("bPic").dataset.gal; $("bPic").setAttribute("role","img"); $("bSpec").hidden=true; $("bSpec")._det=null; $("bPlay").hidden=true; $("bSongs").hidden=true; $("bKick").textContent="On the Haus list";
   }
   await unsureReady; if(mine!==seq) return;
-  if(UNSURE.ids.has(id)) return say("Not sure yet","The microphone has not heard this bird clearly enough to list it.");
+  if(UNSURE.ids.has(id)) return say("Not sure yet","The microphone has not heard this one clearly enough to list it.");
+  const crit=isCrit(id), kick=crit?"Other critters · "+kindOf(id):"On the Haus list"; if(crit&&!$("bKick").querySelector(".stamp")) $("bKick").textContent=kick;
   const D=phx(0); let d;
   try{ d=await root(`{species(id:"${id}"){id commonName scientificName imageUrl thumbnailUrl wikipediaSummary ebirdUrl wikipediaUrl mlUrl} station(id:"${STATION}"){earliestDetectionAt best:detections(first:1,speciesId:"${id}",sortBy:"score"){nodes{${DET}}} newest:detections(first:1,speciesId:"${id}"){totalCount nodes{${DET}}} t:timeOfDayDetectionCounts(${ever()},speciesId:"${id}"){count bins{key count}}}}`); }
   catch(e){ if(mine===seq&&!$("bName").textContent) say("One moment","Could not reach the station just now. It will try again shortly."); return; }
@@ -1840,7 +1870,7 @@ async function showBird(){
   const w=sp.wikipediaSummary||""; $("bAbout").textContent=w.length>640?w.slice(0,w.lastIndexOf(". ",640)+1||640):w;
   $("bLinks").innerHTML=[[sp.ebirdUrl,"eBird"],[sp.wikipediaUrl,"Wikipedia"],[sp.mlUrl,"More recordings at the Macaulay Library"]].filter(x=>x[0]).map(([u,l])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${l}</a>`).join(" · ");
   const key=takesKey("bird",sp,{words:"since the microphone went up",multi:true});
-  $("bSongs").hidden=false; $("bSongsBtn").innerHTML=`<button type="button" class="pill" data-takes="${key}" data-count="${total}" aria-expanded="false">All ${plural(total,"song")}</button>`;
+  $("bSongs").hidden=false; $("bSongsBtn").innerHTML=`<button type="button" class="pill" data-takes="${key}" data-count="${total}" aria-expanded="false">All ${plural(total,songWord(id))}</button>`;
   reattachTakes(); if(hand&&!(takes&&takes.key===key)) toggleTakes($("bSongsBtn").firstChild);
   let daysRow="";
   const facts=first=>{$("bFacts").innerHTML=(first?`<li><span>First heard here</span><b>${esc(niceDay(first.timestamp.slice(0,10)))} at ${esc(clockS(first.timestamp))}<button class="pill tiny" id="bFirst" type="button">Hear it</button></b></li>`:"")+
@@ -1861,7 +1891,7 @@ async function showBird(){
   const first=await firstSong(id,firstAt>=0&&(since<=30||firstAt>0)?days[firstAt]:null).catch(()=>null);
   if(mine!==seq||!first) return;
   facts(first);
-  if(startDay<D&&first.timestamp.slice(0,10)===D) $("bKick").innerHTML='On the Haus list <span class="stamp">NEW HERE</span>';
+  if(startDay<D&&first.timestamp.slice(0,10)===D) $("bKick").innerHTML=kick+' <span class="stamp">NEW HERE</span>';
 }
 async function showUnsure(){ await drawDoubt(true); }
 async function undoVerdict(id){
