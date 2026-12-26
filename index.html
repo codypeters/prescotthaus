@@ -8,8 +8,26 @@
 <meta property="og:description" content="Who is singing at the Haus right now, heard by a thumb-sized microphone.">
 <meta property="og:image" content="https://codypeters.github.io/prescotthaus/icon-loon.png">
 <meta name="description" content="A live field sheet of the birds singing at the Haus, with their recordings and a growing yard list.">
-<meta name="theme-color" content="#e8eef1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0e1920" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" id="themeMeta" content="#e9f0e8">
+<script>
+/* Rough sunrise and sunset at the Haus (34.5 N), from the day of the year. Good to about 20 minutes. */
+function isNight(){
+  const parts=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"America/Phoenix",hour:"numeric",minute:"numeric",month:"numeric",day:"numeric",hour12:false}).formatToParts(new Date()).map(p=>[p.type,+p.value]));
+  const doy=Math.floor((Date.UTC(2001,parts.month-1,parts.day)-Date.UTC(2001,0,0))/864e5);
+  const decl=-23.44*Math.cos(2*Math.PI*(doy+10)/365)*Math.PI/180, lat=34.54*Math.PI/180;
+  const half=Math.acos(-Math.tan(lat)*Math.tan(decl))*12/Math.PI, hour=(parts.hour%24)+parts.minute/60;
+  return hour<12.5-half-0.4 || hour>12.5+half+0.4;
+}
+/* Colours: light, dark, or auto. Auto goes dark while it is night at the Haus. */
+const THEMES=["light","dark","auto"], THEME_BAR={light:"#e9f0e8",dark:"#12301f"}; let themeMode="auto";
+try{ const tm=localStorage.getItem("haus-theme"); if(THEMES.includes(tm)) themeMode=tm; }catch(e){}
+function paintTheme(){
+  let dark=themeMode==="dark"; if(themeMode==="auto"){ try{dark=isNight()}catch(e){dark=false} }
+  const th=dark?"dark":"light"; document.documentElement.dataset.theme=th;
+  const m=document.getElementById("themeMeta"); if(m) m.content=THEME_BAR[th];
+}
+paintTheme();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Haus birds">
 <link rel="icon" type="image/png" href="icon-loon.png">
@@ -21,26 +39,25 @@
 /* Layout idea: a birder's day sheet. One full-bleed photo of whoever sang last, then ruled ledger rows
    (not cards) for today's tally, a time-stamped log, and a collector's album for the life list. */
 :root{
-  --paper:#e8eef1;      /* winter-morning sky */
-  --sheet:#f8fafa;
-  --ink:#13222b;
-  --muted:#586a74;
-  --rule:#c6d1d7;
-  --jay:#2467ad;        /* scrub-jay blue, the first bird heard here */
+  color-scheme:light;
+  --paper:#e9f0e8;      /* pale sage, morning in the junipers */
+  --sheet:#f8faf6;
+  --ink:#14261b;
+  --muted:#56695c;
+  --rule:#c5d3c6;
+  --jay:#1f6e43;        /* the accent: juniper green */
   --lifer:#f0ae17;      /* goldfinch yellow, reserved for species new to the Haus list */
   --on-jay:#ffffff;
-  /* how-many ramp: one hue, pale to deep, with the ink each step carries */
-  --s1:#d5e3f1;--s2:#a8c6e4;--s3:#6f9fd2;--s4:#3d7abb;--s5:#1b5391;
-  --s1t:#13222b;--s2t:#13222b;--s3t:#0c1a24;--s4t:#ffffff;--s5t:#ffffff;
+  /* ordinal ramp, fewer to more songs */
+  --s1:#d6e9d6;--s2:#a9d3ae;--s3:#6fb580;--s4:#3b8f58;--s5:#1a6238;
+  --s1t:#14261b;--s2t:#14261b;--s3t:#0c1a12;--s4t:#ffffff;--s5t:#ffffff;
   --display:"Bricolage Grotesque","Arial Narrow",system-ui,sans-serif;
   --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"Spline Sans Mono",ui-monospace,"SF Mono",Menlo,monospace;
 }
-@media (prefers-color-scheme: dark){
-  :root{--paper:#0e1920;--sheet:#16252e;--ink:#e7eff2;--muted:#8da1ac;--rule:#2b3d48;--jay:#74b4f0;--lifer:#f6c343;--on-jay:#0b1a24;color-scheme:dark;
-    --s1:#1b3145;--s2:#244d75;--s3:#2f6ba6;--s4:#5a9bd8;--s5:#a3cdf4;
-    --s1t:#e7eff2;--s2t:#e7eff2;--s3t:#ffffff;--s4t:#0b1a24;--s5t:#0b1a24}
-}
+:root[data-theme="dark"]{--paper:#12301f;--sheet:#1a3d2a;--ink:#eaf3ec;--muted:#a3bcab;--rule:#335843;--jay:#7fd6a0;--lifer:#f6c343;--on-jay:#0b2014;color-scheme:dark;
+    --s1:#24553a;--s2:#2d7149;--s3:#37905a;--s4:#62bd82;--s5:#a8e6bd;
+    --s1t:#eaf3ec;--s2t:#eaf3ec;--s3t:#ffffff;--s4t:#0b2014;--s5t:#0b2014}
 *{box-sizing:border-box}
 html{background:var(--paper)}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.5 var(--body);-webkit-font-smoothing:antialiased;
@@ -177,7 +194,7 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 .more{margin:12px 0 0;font:600 15px/1.3 var(--body)}
 .more a{color:var(--jay);text-underline-offset:3px}
 .stamp{display:inline-block;font:600 11px/1 var(--mono);letter-spacing:.16em;color:var(--ink);background:var(--lifer);padding:5px 7px 4px;transform:rotate(-3deg);vertical-align:middle}
-@media (prefers-color-scheme: dark){.stamp{color:#1a1403}}
+:root[data-theme="dark"] .stamp{color:#1a1403}
 @media (min-width:760px){
   .latest{grid-template-columns:1.05fr 1fr;gap:34px;align-items:end}
   .latest .photo{margin:0;aspect-ratio:1/1}
@@ -307,6 +324,8 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .micsteps button[aria-pressed="true"] small{color:inherit;opacity:.75}
 .micsteps button:disabled{opacity:.55;cursor:default}
 .micsteps.one{grid-template-columns:1fr;margin:10px 0 4px}
+.micsteps.three{grid-template-columns:repeat(3,1fr);margin:10px 0 6px}.micsteps.three button{text-align:center}
+#setBox p.setnote{margin:0;font:400 12px/1.4 var(--mono)}
 #setBox .reqrow{margin-top:18px}
 .mastr .gear{padding:8px 11px}
 @media (max-width:430px){.mastr:has(.gear:not([hidden])) .share:not(.gear) span{display:none}.mastr:has(.gear:not([hidden])) .share:not(.gear){padding:8px 11px}}
@@ -377,7 +396,7 @@ footer a{color:inherit}
 .spec{position:relative;height:120px;margin:16px 0 0;overflow:hidden;cursor:pointer;border-block:1px solid var(--rule);
   background:repeating-linear-gradient(to top,transparent 0 calc(20% - 1px),color-mix(in srgb,var(--rule) 75%,transparent) calc(20% - 1px) 20%),color-mix(in srgb,var(--rule) 30%,transparent)}
 .spec canvas{display:block;width:100%;height:100%}
-@media (prefers-color-scheme: dark){.spec canvas{filter:invert(1)}}
+:root[data-theme="dark"] .spec canvas{filter:invert(1)}
 .spec .head{position:absolute;top:0;bottom:0;left:0;width:2px;margin-left:-1px;background:var(--jay);opacity:0}
 .spec.live .head{opacity:1}
 .spec .cut{position:absolute;top:0;bottom:0;width:0;background:color-mix(in srgb,var(--paper) 66%,transparent);pointer-events:none}
@@ -715,6 +734,9 @@ footer a{color:inherit}
   <h3 id="setTitle">Settings</h3>
   <h4>How songs play</h4>
   <div class="micsteps one" id="soundSteps" role="group" aria-label="How songs play"></div>
+  <h4>Colours</h4>
+  <div class="micsteps three" id="themeSteps" role="group" aria-label="Colours"></div>
+  <p class="setnote" id="themeSay" role="status"></p>
   <h4>The station</h4>
   <div class="micsteps one" id="setList">
     <button id="micBtn" type="button" hidden>Microphone sensitivity<small>How much the microphone turns up what it sends</small></button>
@@ -800,7 +822,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-26.38";
+const VERSION="2026-12-26.39";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1155,15 +1177,6 @@ const ago=ts=>{const s=(Date.now()-new Date(ts))/1000;return s<90?"just now":s<3
 const clock=ts=>new Date(ts).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
 const learn=sp=>sp.ebirdUrl||sp.wikipediaUrl||("https://app.birdweather.com/species/"+sp.id);
 const esc=s=>(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-
-/* Rough sunrise and sunset at the Haus (34.5 N), from the day of the year. Good to about 20 minutes. */
-function isNight(){
-  const parts=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"America/Phoenix",hour:"numeric",minute:"numeric",month:"numeric",day:"numeric",hour12:false}).formatToParts(new Date()).map(p=>[p.type,+p.value]));
-  const doy=Math.floor((Date.UTC(2001,parts.month-1,parts.day)-Date.UTC(2001,0,0))/864e5);
-  const decl=-23.44*Math.cos(2*Math.PI*(doy+10)/365)*Math.PI/180, lat=34.54*Math.PI/180;
-  const half=Math.acos(-Math.tan(lat)*Math.tan(decl))*12/Math.PI, hour=(parts.hour%24)+parts.minute/60;
-  return hour<12.5-half-0.4 || hour>12.5+half+0.4;
-}
 
 /* Photo fallback. A hero photo is never taken on trust: each source is tried in turn, must actually load,
    and must be provably the same species. Anything that can't be matched by name is skipped, not guessed.
@@ -2078,6 +2091,11 @@ $("resolved").addEventListener("click",e=>{
 const SOUND_NOTES={loud:"Quiet songs are turned up",raw:"Nothing is changed"};
 $("soundSteps").innerHTML=SOUNDS.map(m=>`<button type="button" data-mode="${m}" aria-pressed="false">${SOUND_WORDS[m]}<small>${SOUND_NOTES[m]}</small></button>`).join("");
 $("soundSteps").onclick=e=>{ const b=e.target.closest("button[data-mode]"); if(b) setSound(b.dataset.mode); };
+const THEME_WORDS={light:"Light",dark:"Dark",auto:"Auto"}, THEME_NOTES={light:"Light green, all day.",dark:"Dark green, all day.",auto:"Light by day, dark after sunset at the Haus."};
+$("themeSteps").innerHTML=THEMES.map(m=>`<button type="button" data-theme-mode="${m}" aria-pressed="false">${THEME_WORDS[m]}</button>`).join("");
+function paintThemeSteps(){ document.querySelectorAll("#themeSteps button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.themeMode===themeMode))); $("themeSay").textContent=THEME_NOTES[themeMode]; }
+$("themeSteps").onclick=e=>{ const b=e.target.closest("button[data-theme-mode]"); if(!b) return; themeMode=b.dataset.themeMode; try{localStorage.setItem("haus-theme",themeMode)}catch(_){} paintTheme(); paintThemeSteps(); };
+paintThemeSteps(); setInterval(paintTheme,60000); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) paintTheme(); });
 $("gear").onclick=()=>{ $("setVer").textContent="Version "+VERSION; $("setBox").showModal(); };
 $("setClose").onclick=()=>$("setBox").close();
 $("feedSec").addEventListener("click",e=>{
