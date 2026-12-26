@@ -836,7 +836,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-26.42";
+const VERSION="2026-12-26.43";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -2109,7 +2109,7 @@ $("reqAsks").addEventListener("click",async e=>{
   go.disabled=false;
 });
 async function openRequests(){
-  $("reqSay").textContent=""; $("reqBox").showModal();
+  $("reqSay").textContent=""; if(REQS.length) drawRequests(REQS); $("reqBox").showModal();
   try{ const r=await fetch(`${RELAY}/requests`,{headers:relayHead()}); if(r.ok) drawRequests((await r.json()).requests); }catch(e){}
 }
 /* Microphone sensitivity. She picks one of four fixed steps; the relay keeps the wish, the Home Assistant box at the Haus
@@ -2135,7 +2135,7 @@ $("micSteps").addEventListener("click",async e=>{
   }catch(err){ drawMic(); $("micSay").textContent="Could not send that just now."; }
 });
 $("micBtn").onclick=openMic; $("micClose").onclick=()=>$("micBox").close();
-$("reqBox").addEventListener("close",reqLooked);
+$("reqBox").addEventListener("close",()=>{ reqLooked(); if(reqViaGear){ reqViaGear=false; openSettings(); } });
 $("reqBtn").onclick=openRequests; $("reqClose").onclick=()=>$("reqBox").close();
 $("reqText").oninput=()=>{ $("reqCount").textContent=$("reqText").value.length+" / 500"; };
 $("reqSend").onclick=async()=>{
@@ -2161,7 +2161,11 @@ $("themeSteps").innerHTML=THEMES.map(m=>`<button type="button" data-theme-mode="
 function paintThemeSteps(){ document.querySelectorAll("#themeSteps button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.themeMode===themeMode))); $("themeSay").textContent=THEME_NOTES[themeMode]; }
 $("themeSteps").onclick=e=>{ const b=e.target.closest("button[data-theme-mode]"); if(!b) return; themeMode=b.dataset.themeMode; try{localStorage.setItem("haus-theme",themeMode)}catch(_){} paintTheme(); paintThemeSteps(); };
 paintThemeSteps(); setInterval(paintTheme,60000); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) paintTheme(); });
-$("gear").onclick=()=>{ $("setVer").textContent="Version "+VERSION; $("setBox").showModal(); };
+/* The gear opens Settings. While its badge is showing it goes straight to what the badge is about (a question, or news
+   of a finished request); closing that sheet then lands on Settings. */
+let reqViaGear=false;
+const openSettings=()=>{ $("setVer").textContent="Version "+VERSION; $("setBox").showModal(); };
+$("gear").onclick=()=>{ if(!$("gearDot").hidden&&RELAY&&ownerKey){ reqViaGear=true; openRequests(); } else openSettings(); };
 $("setClose").onclick=()=>$("setBox").close();
 $("feedSec").addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b) return; const d=b.dataset;
