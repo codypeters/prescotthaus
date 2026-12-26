@@ -358,6 +358,9 @@ footer a{color:inherit}
 .spec .hz b{position:absolute;left:5px;transform:translateY(-50%);font:400 9.5px/1 var(--mono);color:var(--muted)}
 .spec .cap{position:absolute;right:0;top:0;font:400 10.5px/1 var(--mono);color:var(--muted);background:var(--paper);padding:5px 7px}
 .takes .spec{margin:0 0 12px}
+.takes .second{margin:-4px 2px 14px;font:400 12.5px/1.5 var(--mono);color:var(--muted)}
+.takes .second b{font-weight:600;color:var(--ink)}
+.takes .second[hidden]{display:none}
 .twinbox{margin:0 0 14px;padding:12px 14px;border:1px solid var(--rule);border-radius:6px}
 .twinbox .reflead{font:600 13.5px/1.3 var(--body);color:var(--ink);margin:0 0 10px}
 .twinbox{padding:0;border:0}
@@ -694,7 +697,7 @@ footer a{color:inherit}
 </dialog>
 <a id="heard" href="#now" role="status" aria-live="polite" hidden><span class="hpic"></span><span class="hwords"><b></b><small></small></span></a>
 
-<footer>Heard by a thumb-sized microphone at the Haus and named by two listening models, BirdNET and Perch. The less likely a bird is in this area, the surer the microphone must be before it is listed. Data from <a href="https://app.birdweather.com/stations/33206">BirdWeather station 33206</a>. Photos from BirdWeather, Wikimedia Commons and iNaturalist contributors. Reference recordings from xeno-canto contributors.</footer>
+<footer>Heard by a thumb-sized microphone at the Haus and named by two listening models, BirdNET and Perch. Recordings from before Perch arrived were played to it afterwards; those are marked "Perch later". The less likely a bird is in this area, the surer the microphone must be before it is listed. Data from <a href="https://app.birdweather.com/stations/33206">BirdWeather station 33206</a>. Photos from BirdWeather, Wikimedia Commons and iNaturalist contributors. Reference recordings from xeno-canto contributors.</footer>
 </div>
 <div id="intro" role="dialog" aria-modal="true" aria-label="Introduction" tabindex="-1" hidden>
 <div class="track" id="iTrack">
@@ -746,7 +749,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-26.36";
+const VERSION="2026-12-26.37";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -854,10 +857,22 @@ function alsoSearch(bar){
 /* Which of the station's models heard each song. The station sends this to the relay; BirdWeather itself carries one score and no models.
    Shown beside the score. It changes no list: whether agreement should ease the Not sure rule waits on real numbers. */
 let MODELS={};
+/* Recordings from before Perch arrived were played to the same Perch model afterwards (replay.json, beside this page).
+   A label and a line of text only: no list and no count reads them. */
+let REPLAY=null; fetch("replay.json").then(r=>r.ok?r.json():null).then(j=>{ if(j&&j.d){ REPLAY=j; paintSecond(); } }).catch(()=>{});
+const modelKey=(det,spId)=>{ const id=spId||(det.species&&det.species.id), sci=((det.species&&det.species.scientificName)||SCI[id]||(SP[id]||{}).scientificName||"").toLowerCase(); return sci&&det.timestamp?Math.round(Date.parse(det.timestamp)/1000)+"|"+sci:""; };
+const replayOf=(det,spId)=>{ const k=REPLAY&&modelKey(det,spId); return k?REPLAY.d[k]||null:null; };
 function modelNote(det,spId){
-  const id=spId||(det.species&&det.species.id), sci=((det.species&&det.species.scientificName)||SCI[id]||(SP[id]||{}).scientificName||"").toLowerCase(); if(!sci||!det.timestamp) return "";
-  const m=MODELS[Math.round(Date.parse(det.timestamp)/1000)+"|"+sci]; if(!m||m.length<2) return ""; const heard=m.filter(x=>x[1]>0);
-  return heard.length>=2?"both models":heard.length===1?heard[0][0]+" only":"";
+  const k=modelKey(det,spId); if(!k) return "";
+  const m=MODELS[k]; if(m&&m.length>=2){ const heard=m.filter(x=>x[1]>0); return heard.length>=2?"both models":heard.length===1?heard[0][0]+" only":""; }
+  const r=replayOf(det,spId); return !r?"":r[0]>=REPLAY.bar?"both models, Perch later":"BirdNET only";
+}
+/* Under the big picture of an old song: what Perch made of the same recording, its own pick first. */
+function paintSecond(){
+  const box=takes&&takes.el.querySelector(".second"); if(!box) return;
+  const d=takes.spec._det, r=d&&replayOf(d,takes.id); if(!r){ box.hidden=true; return; }
+  box.innerHTML="Perch, on a later listen: "+(r[1].length?r[1].map(([n,pc],i)=>`${i?"":"<b>"}${esc(REPLAY.names[n]||n)}${i?"":"</b>"} ${pc}%`).join(" · "):"no clear pick")+".";
+  box.hidden=false;
 }
 const withModels=(t,det,spId)=>{ const n=modelNote(det,spId); return n?t+" · "+n:t; };
 const relayHead=()=>({"Content-Type":"application/json","X-Haus-Key":ownerKey||""});
@@ -1358,7 +1373,7 @@ async function showSpec(el,det,cap,lazy){
     el.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); specTap(el,{clientX:0,clientY:0}); } });
     specDrag(el);
   }
-  el._cap=cap||""; el.querySelector(".cap").textContent=el._cap; queueMicrotask(()=>{paintCap(el); if(takes&&el===takes.spec){ paintVerdict(); paintTwin(); placeJudge(); }});
+  el._cap=cap||""; el.querySelector(".cap").textContent=el._cap; queueMicrotask(()=>{paintCap(el); if(takes&&el===takes.spec){ paintVerdict(); paintTwin(); paintSecond(); placeJudge(); }});
   if(lazy&&el._asked!==det.id&&!SPECS[det.id]){ el._det=det; el._miss=0; el.classList.add("wait"); specWait.add(el); specSoon(); return; }   /* drawn when it comes near the screen, or when it is played */
   if(el._asked===det.id){el._det=det; return;}
   el._asked=det.id; el._det=det;
@@ -1478,7 +1493,7 @@ function toggleTakes(tr){
   const dy=tr.getBoundingClientRect().top-y0;
   if(Math.abs(dy)>1){ try{ scrollBy({top:dy,left:0,behavior:"instant"}); }catch(e){ scrollTo(scrollX,scrollY+dy); } }
   const el=document.createElement("div"); el.className="takes fresh"; el.addEventListener("animationend",()=>el.classList.remove("fresh"),{once:true});
-  el.innerHTML='<div class="takes-top"><div class="takes-head"><p>Fetching its songs.</p></div></div><div class="spec" hidden></div><div class="takes-body"></div><div class="twinbox" hidden></div><div class="verdict" hidden></div><div class="takes-extra"></div>';
+  el.innerHTML='<div class="takes-top"><div class="takes-head"><p>Fetching its songs.</p></div></div><div class="spec" hidden></div><p class="second" hidden></p><div class="takes-body"></div><div class="twinbox" hidden></div><div class="verdict" hidden></div><div class="takes-extra"></div>';
   const playEl=tr.closest(".plate")||tr, first=latest[o.id];
   takes={...o,el,playEl,spec:el.querySelector(".spec"),named:!tr.closest("li"),sort:"new",nodes:[],cursor:null,total:0,count:+tr.dataset.count||0};
   el.querySelector(".takes-extra").appendChild(refStrip({id:o.id,commonName:o.name}));
