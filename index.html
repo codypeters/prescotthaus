@@ -860,7 +860,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-26.51";
+const VERSION="2026-12-26.52";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1878,7 +1878,9 @@ async function load(){
   const plate=(t,prefix,to)=>{
     const w=songWord(t.species.id), b=document.createElement("div"); b.className="plate"; b.dataset.find=(t.species.commonName+" "+(t.species.scientificName||"")+" "+kindOf(t.species.id)).toLowerCase();
     b.innerHTML=`<a class="cover" href="#bird-${esc(t.species.id)}" aria-label="Open the ${esc(t.species.commonName)} page"></a>`;
-    b.firstChild.style.backgroundImage=`url("${t.species.thumbnailUrl||t.species.imageUrl}")`;
+    /* The album shows the larger photo (400 wide, sharp on a phone); the small one only if the larger will not load. */
+    { const big=t.species.imageUrl, small=t.species.thumbnailUrl, cv=b.firstChild; cv.style.backgroundImage=`url("${big||small}")`;
+      if(big&&small){ const im=new Image(); im.onerror=()=>{ cv.style.backgroundImage=`url("${small}")`; }; im.src=big; } }
     const pb=document.createElement("button"); pb.className="mini"; pb.type="button"; pb.setAttribute("aria-label","Hear every "+t.species.commonName+" "+w+", "+plural(t.count,w));
     pb.innerHTML=`<span class="disc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg><span class="bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span></span>
       <span><span class="nm">${esc(t.species.commonName)}</span><span class="sc">${esc(t.species.scientificName||"")}</span><span class="n">${isCrit(t.species.id)?kindOf(t.species.id)+" · ":""}${plural(t.count,w)}</span></span>`;
