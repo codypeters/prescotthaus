@@ -380,8 +380,11 @@ button.nm[aria-expanded="true"],.rowbtn[aria-expanded="true"]{color:var(--jay)}
 
 /* log */
 .log{list-style:none;margin:14px 0 0;padding:0 0 0 18px;border-left:2px solid var(--rule)}
-.log li{position:relative}
-.log li::before{content:"";position:absolute;left:-24px;top:17px;width:10px;height:10px;border-radius:50%;background:var(--paper);border:2px solid var(--jay)}
+.log li{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr);gap:0 12px;align-items:center;border-bottom:1px solid var(--rule);padding:5px 0}
+.log li:last-child{border-bottom:0}
+.log .thumb img{width:40px;height:40px}
+.log .takes{padding-top:6px}
+.log li::before{content:"";position:absolute;left:-24px;top:18px;width:10px;height:10px;border-radius:50%;background:var(--paper);border:2px solid var(--jay)}
 .line{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:baseline;width:100%;background:none;border:0;padding:10px 0;cursor:pointer;text-align:left}
 .line time{font:400 13px/1 var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
 .line .who{font:600 16px/1.25 var(--body)}
@@ -390,6 +393,7 @@ button.nm[aria-expanded="true"],.rowbtn[aria-expanded="true"]{color:var(--jay)}
 .ref [hidden],.album[hidden]{display:none}
 .line.playing .who{color:var(--jay)}
 .line.playing time::after{content:"  playing"}
+.line[aria-expanded="true"] .who{color:var(--jay)}
 
 /* life list album: the photo stays clear, the play control sits in the caption under it */
 .album{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 10px;margin-top:14px}
@@ -644,15 +648,15 @@ footer a{color:inherit}
 <p class="empty" id="waiting">The microphone is listening. The first bird of the day will show up here.</p>
 
 <section class="sec">
-  <h3>Today's sheet</h3>
-  <p class="note" id="todayNote">One mark for every song. Tap a photo for the bird’s own page, or its name to hear every song it sang today.</p>
-  <ul class="ledger" id="today"></ul>
+  <h3>Just heard</h3>
+  <p class="note">The last fifteen songs, newest first. Tap a photo for the bird’s own page, or a song to hear just that one.</p>
+  <ol class="log" id="feed"></ol>
 </section>
 
 <section class="sec">
-  <h3>Just heard</h3>
-  <p class="note">The last fifteen songs, newest first.</p>
-  <ol class="log" id="feed"></ol>
+  <h3>Today's sheet</h3>
+  <p class="note" id="todayNote">One mark for every song. Tap a photo for the bird’s own page, or its name to hear every song it sang today.</p>
+  <ul class="ledger" id="today"></ul>
 </section>
 
 <section class="sec" id="feedSec" hidden>
@@ -848,7 +852,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-26.45";
+const VERSION="2026-12-26.46";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1645,7 +1649,7 @@ function toggleTakes(tr){
   if(Math.abs(dy)>1){ try{ scrollBy({top:dy,left:0,behavior:"instant"}); }catch(e){ scrollTo(scrollX,scrollY+dy); } }
   const el=document.createElement("div"); el.className="takes fresh"; el.addEventListener("animationend",()=>el.classList.remove("fresh"),{once:true});
   el.innerHTML='<div class="takes-top"><div class="takes-head"><p>Fetching its songs.</p></div></div><div class="spec" hidden></div><p class="second" hidden></p><div class="takes-body"></div><div class="twinbox" hidden></div><div class="verdict" hidden></div><div class="takes-extra"></div>';
-  const playEl=tr.closest(".plate")||tr, first=latest[o.id];
+  const playEl=tr.closest(".plate")||tr, first=o.single||latest[o.id];
   takes={...o,el,playEl,spec:el.querySelector(".spec"),named:!tr.closest("li"),sort:"new",nodes:[],cursor:null,total:0,count:+tr.dataset.count||0};
   el.querySelector(".takes-extra").appendChild(refStrip({id:o.id,commonName:o.name}));
   const twin=(TWIN.sp||{})[o.id]; if(twin&&UNSURE.ids.has(o.id)) el.querySelector(".takes-extra").appendChild(refStrip({id:twin.id,commonName:twin.name}));
@@ -1681,6 +1685,7 @@ function reattachTakes(){
   if(c&&c!==takes.count&&!takes.el.contains(playingEl)){takes.count=c; takes.cursor=null; fetchTakes(takes);}
 }
 async function fetchTakes(tk,more){
+  if(tk.single){ tk.nodes=[tk.single]; tk.total=1; tk.cursor=null; drawTakes(tk); return; }      /* one song from "Just heard": nothing to fetch */
   try{
     const args=[`first:${TAKES}`,`speciesId:"${tk.id}"`,tk.period,tk.sort==="clear"?'sortBy:"score"':"",more&&tk.cursor?`after:"${tk.cursor}"`:""].filter(Boolean).join(",");
     const st=await gql(`detections(${args}){totalCount pageInfo{hasNextPage endCursor} nodes{id timestamp confidence soundscape{url startTime endTime}}}`);
@@ -1836,7 +1841,10 @@ async function load(){
     const li=document.createElement("li"), b=document.createElement("button"); b.className="line"; b.type="button";
     b.innerHTML=`<time>${clock(x.timestamp)}</time><span class="who">${esc(x.species.commonName)}${bird(x)?"":` <small class="kind">${kindOf(x.species.id)}</small>`}</span><span class="pct">${Math.round(x.confidence*100)}%</span>`;
     if(seenIds&&!seenIds.has(x.id)) li.classList.add("arrive");
-    b.onclick=()=>play(x,b); li.appendChild(b); fd.appendChild(li);
+    const a=document.createElement("a"); a.className="thumb"; a.href="#bird-"+x.species.id; a.setAttribute("aria-label","Open the "+x.species.commonName+" page");
+    SP[x.species.id]=x.species; a.innerHTML=`<img loading="lazy" src="${esc(x.species.thumbnailUrl||x.species.imageUrl)}" alt="" onerror="fixThumb(this,'${esc(x.species.id)}')">`;
+    b.dataset.takes=takesKey("heard"+x.id,x.species,{words:"at "+clock(x.timestamp),autoplay:true,single:x}); b.setAttribute("aria-expanded","false");   /* opens this one song, not every song of the bird */
+    li.appendChild(a); li.appendChild(b); fd.appendChild(li);
   });
   if(seenIds){ const fresh=dets.filter(x=>!seenIds.has(x.id)); if(fresh.length) heard(fresh); }
   seenIds=new Set(heardAll.map(x=>x.id));
