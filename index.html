@@ -662,7 +662,7 @@ footer a{color:inherit}
     <p class="note" id="feedOwnNote"></p>
     <div class="shots" id="feedWait"></div>
   </div>
-  <p class="note onpage" id="feedShownNote" hidden>On the page now, for everyone. Tap one to see it larger, or to take it down.</p>
+  <p class="note onpage" id="feedShownNote" hidden>On the page now, for everyone. Very sure photos arrive here by themselves. Tap one to see it larger, or to take it down.</p>
   <div class="shots" id="feedShown"></div>
   <p class="feedmore" id="feedMoreW" hidden><button class="pill" id="feedMore" type="button"></button></p>
 </section>
@@ -860,7 +860,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-26.49";
+const VERSION="2026-12-26.50";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1013,10 +1013,12 @@ async function relaySync(){
       ALSO=na; saveAlso(); if(JSON.stringify(ALSO)!==wasA) paintAlso(); }
   }catch(e){} finally{ syncing=false; }
 }
-/* At the feeder: close-ups from the camera by the feeder, each named from the picture alone. The relay keeps a photo from
-   everyone but the owner's link until she chooses to show it, and deletes one she keeps private. A bird in a photo never
+/* At the feeder: close-ups from the camera by the feeder, each named from the picture alone. A photo the picture or the
+   microphone makes very sure goes on the page by itself; a less sure one is kept from everyone but the owner's link
+   until she chooses to show it. She can take any photo down, and the relay deletes one she takes down or keeps private. A bird in a photo never
    joins the Haus list, the counts or the tree: only the microphone does that. */
 let FEED=[], feedKey=null, picId=null, feedAll=false; const FEED_FIRST=4; const FEEDPIC={}, feedId=id=>/^[A-Za-z0-9_-]{6,48}$/.test(id||"");
+const feedAuto=p=>p.auto===true;
 const feedClean=l=>l.filter(p=>p&&feedId(p.id)&&typeof p.bird==="string"&&p.bird&&p.ts>0), feedOn=p=>(p.st||"y")==="y";
 const feedWhen=ts=>{ const d=new Date(ts*1000); return d.toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})+", "+clock(d); };
 const feedSrc=p=>`${RELAY}/feeder/${p.id}.jpg`, feedSure=p=>`${Math.round(p.c)}% sure`;
@@ -1047,7 +1049,7 @@ function feedPic(id){
   if(!FEEDPIC[id]) FEEDPIC[id]=fetch(feedSrc({id}),{headers:{"X-Haus-Key":ownerKey||""},cache:"no-store"}).then(r=>{ if(!r.ok) throw 0; return r.blob(); }).then(b=>URL.createObjectURL(b)).catch(e=>{ delete FEEDPIC[id]; throw e; });
   return FEEDPIC[id];
 }
-const shotCard=(p,wait)=>`<figure class="shot" data-id="${p.id}"><button class="pic" type="button" data-big="${p.id}" aria-label="${esc(p.bird)}, larger">${wait?"":`<img alt="${esc(p.bird)} at the feeder" loading="lazy" src="${feedSrc(p)}">`}</button><figcaption><b class="nm">${esc(p.bird)}</b><span class="n">${feedWhen(p.ts)}</span><span class="n">named from the photo, ${feedSure(p)}</span>${wait?`<div class="choose"><button class="pill go" type="button" data-show="${p.id}">Show on the page</button><button class="pill" type="button" data-keep="${p.id}">Keep private</button></div>`:""}</figcaption></figure>`;
+const shotCard=(p,wait)=>`<figure class="shot" data-id="${p.id}"><button class="pic" type="button" data-big="${p.id}" aria-label="${esc(p.bird)}, larger">${wait?"":`<img alt="${esc(p.bird)} at the feeder" loading="lazy" src="${feedSrc(p)}">`}</button><figcaption><b class="nm">${esc(p.bird)}</b><span class="n">${feedWhen(p.ts)}</span><span class="n">named from the photo, ${feedSure(p)}</span>${!wait&&feedAuto(p)&&isOwner()?'<span class="n">shown by itself, it was that sure</span>':""}${wait?`<div class="choose"><button class="pill go" type="button" data-show="${p.id}">Show on the page</button><button class="pill" type="button" data-keep="${p.id}">Keep private</button></div>`:""}</figcaption></figure>`;
 function drawFeeder(force){
   const own=isOwner(), shown=FEED.filter(feedOn), wait=own?FEED.filter(p=>p.st==="p"):[];
   const key=JSON.stringify([own,shown.map(p=>p.id),wait.map(p=>p.id)]); if(key===feedKey&&!force) return; feedKey=key;
@@ -1058,7 +1060,7 @@ function drawFeeder(force){
   $("feedOwn").hidden=!own; $("sFeedW").hidden=!wait.length; $("sFeed").textContent=wait.length; $("sFeedT").textContent=wait.length===1?"photo to decide":"photos to decide";
   if(!own) return;
   $("feedN").textContent=wait.length||""; $("feedWait").hidden=!wait.length;
-  $("feedOwnNote").textContent=wait.length?"Only your link can see these. A photo goes on the page, for everyone, only if you choose to show it.":"Nothing waiting. When the camera names a bird at the feeder, its close-up comes here first, for you alone.";
+  $("feedOwnNote").textContent=wait.length?"The camera was less sure of these, so only your link can see them. One goes on the page, for everyone, only if you choose to show it.":"Nothing waiting. A photo the camera or the microphone is very sure of goes on the page by itself, and you can take it down. A less sure one comes here first, for you alone.";
   $("feedWait").innerHTML=wait.map(p=>shotCard(p,true)).join("");
   for(const p of wait){ const b=$("feedWait").querySelector(`[data-big="${p.id}"]`);
     feedPic(p.id).then(u=>{ if(b.isConnected){ const im=new Image(); im.alt=p.bird+" at the feeder"; im.src=u; b.replaceChildren(im); } }).catch(()=>{ if(b.isConnected) b.textContent="This photo would not load."; }); }
