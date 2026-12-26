@@ -731,7 +731,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.32";
+const VERSION="2026-12-25.33";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1186,11 +1186,12 @@ player.addEventListener("playing",()=>{
 /* ---------- spectrograms: a picture of each recording, worked out on the phone from the same audio it plays ---------- */
 const cutFor=id=>WHOLE===id?null:CUT[id]||null;
 const SPECW=560, SPECN=1024, SPECS={}, specKeys=[], BOOST={}; let liveSpec=null, headT0=0, swapping=false, nowDet=null;
-/* How recordings are played: "loud" turns quiet songs up and changes nothing else (the default), "clean" also eases
-   the background hiss, "raw" plays exactly what the microphone sent. */
-const SOUNDS=["loud","clean","raw"], SOUND_WORDS={loud:"Louder",clean:"Louder, less hiss",raw:"As recorded"}; let soundMode="loud";
+/* How recordings are played: "loud" turns quiet songs up and changes nothing else (the default), "raw" plays exactly
+   what the microphone sent. (A third choice that also eased the background hiss was dropped: it added nothing worth having.
+   Anyone who had picked it gets "loud".) */
+const SOUNDS=["loud","raw"], SOUND_WORDS={loud:"Louder",raw:"As recorded"}; let soundMode="loud";
 try{ const sm=localStorage.getItem("haus-sound"); if(SOUNDS.includes(sm)) soundMode=sm; else if(localStorage.getItem("haus-boost")==="0") soundMode="raw"; }catch(e){}
-const boostFor=id=>{ const b=BOOST[id]; return !b||soundMode==="raw"?null:(soundMode==="clean"&&b.clean)||b.loud||null; };
+const boostFor=id=>{ const b=BOOST[id]; return !b||soundMode==="raw"?null:b.loud||null; };
 function setSound(mode){
   soundMode=mode; try{localStorage.setItem("haus-sound",mode)}catch(e){}
   paintSound(); document.querySelectorAll(".spec").forEach(paintCap);
@@ -1203,42 +1204,14 @@ function paintSound(){
 const nextSound=()=>setSound(SOUNDS[(SOUNDS.indexOf(soundMode)+1)%SOUNDS.length]);
 function soundPill(){ const b=document.createElement("button"); b.type="button"; b.className="pill soundpill"; b.setAttribute("aria-label","Change how recordings are played"); b.textContent="Sound: "+SOUND_WORDS[soundMode].toLowerCase(); b.onclick=e=>{e.stopPropagation(); nextSound();}; return b; }
 /* Faint songs are turned up before they play: rumble below 180 Hz comes out, the loudest moments are brought to a
-   comfortable level (never more than 400 times), and anything that would clip is rounded off. The steady background
-   hiss is filtered out first, so it is the bird that gets louder. */
-/* The hiss filter, kept gentle on purpose. It learns how loud the steady background is at every pitch (the level each
-   pitch sits at for the quietest third of the clip) and turns down only what is close to that level, by 10 dB at most.
-   Anything clearly louder than the background is left almost untouched, so the quiet parts of a call keep their
-   place beside the loud parts. (The first version took 14 to 18 dB off the faint parts of a call, which bent its shape.) */
-function denoise(x){
-  const N=1024, H=256, B=N/2+1, n=x.length, FLOOR=.3; if(n<N*4) return x;
-  const F=Math.floor((n-N)/H)+1, win=new Float32Array(N); for(let i=0;i<N;i++) win[i]=.5-.5*Math.cos(2*Math.PI*i/N);
-  const re=new Float32Array(N), im=new Float32Array(N), G=new Float32Array(F*B);
-  for(let f=0;f<F;f++){ const o=f*H; for(let i=0;i<N;i++){re[i]=x[o+i]*win[i]; im[i]=0;} fft(re,im); for(let b=0;b<B;b++) G[f*B+b]=Math.hypot(re[b],im[b]); }
-  const col=new Float32Array(F);
-  for(let b=0;b<B;b++){
-    for(let f=0;f<F;f++) col[f]=G[f*B+b]; col.sort(); const k=3*col[Math.floor(F*.3)], kk=k*k+1e-20;
-    for(let f=0;f<F;f++){ const m=G[f*B+b], mm=m*m; G[f*B+b]=FLOOR+(1-FLOOR)*mm/(mm+kk); }
-  }
-  /* soften the turning-down across neighbouring moments and pitches, so nothing flutters */
-  const S=new Float32Array(F*B), at=(f,b)=>G[(f<0?0:f>=F?F-1:f)*B+(b<0?0:b>=B?B-1:b)];
-  for(let f=0;f<F;f++) for(let b=0;b<B;b++) S[f*B+b]=(4*at(f,b)+2*(at(f-1,b)+at(f+1,b)+at(f,b-1)+at(f,b+1))+at(f-1,b-1)+at(f+1,b-1)+at(f-1,b+1)+at(f+1,b+1))/16;
-  const y=new Float32Array(n), norm=new Float32Array(n);
-  for(let f=0;f<F;f++){
-    const o=f*H; for(let i=0;i<N;i++){re[i]=x[o+i]*win[i]; im[i]=0;} fft(re,im);
-    for(let b=0;b<B;b++){ const h=S[f*B+b]; re[b]*=h; im[b]*=-h; if(b>0&&b<N/2){re[N-b]*=h; im[N-b]*=-h;} }
-    fft(re,im);                                                                            /* the conjugate went in, so this is the way back */
-    for(let i=0;i<N;i++){ y[o+i]+=re[i]/N*win[i]; norm[o+i]+=win[i]*win[i]; }
-  }
-  for(let i=0;i<n;i++) y[i]=norm[i]>1e-3?y[i]/norm[i]:0;
-  return y;
-}
+   comfortable level (never more than 400 times), and anything that would clip is rounded off. */
 function boostClip(x,sr){
   const n=x.length; if(n<sr/4) return null;
   const w=2*Math.PI*180/sr, cs=Math.cos(w), al=Math.sin(w)/Math.SQRT2, a0=1+al, b0=(1+cs)/2/a0, b1=-(1+cs)/a0, a1=-2*cs/a0, a2=(1-al)/a0;
   let y=new Float32Array(n), x1=0,x2=0,y1=0,y2=0;
   for(let i=0;i<n;i++){const v=b0*x[i]+b1*x1+b0*x2-a1*y1-a2*y2; x2=x1; x1=x[i]; y2=y1; y1=v; y[i]=v;}
-  const loud=wavOf(y,sr,1.8); let clean=null; try{ clean=wavOf(denoise(y),sr,0); }catch(e){}
-  return loud||clean?{loud,clean}:null;
+  const loud=wavOf(y,sr,1.8);
+  return loud?{loud}:null;
 }
 function wavOf(y,sr,least){
   const n=y.length, m=new Float32Array(Math.ceil(n/4)); for(let i=0,k=0;i<n;i+=4,k++) m[k]=Math.abs(y[i]); m.sort();
@@ -1249,7 +1222,7 @@ function wavOf(y,sr,least){
   for(let i=0;i<n;i++){const f=Math.min(1,i/fade,(n-1-i)/fade); dv.setInt16(44+i*2,Math.round(32767*Math.tanh(y[i]*gain)*f),true);}
   return {url:URL.createObjectURL(new Blob([buf],{type:"audio/wav"})),gain};
 }
-const paintCap=el=>{const c=el&&el.querySelector(".cap"); if(c) c.textContent=(el._cap||"")+(()=>{const b=el._det&&boostFor(el._det.id); return !b?"":soundMode==="clean"&&BOOST[el._det.id].clean===b?" · hiss eased":b.gain>=60?" · faint, boosted":"";})();};
+const paintCap=el=>{const c=el&&el.querySelector(".cap"); if(c) c.textContent=(el._cap||"")+(()=>{const b=el._det&&boostFor(el._det.id); return !b?"":b.gain>=60?" · faint, boosted":"";})();};
 function fft(re,im){
   const n=re.length;
   for(let i=1,j=0;i<n;i++){let bit=n>>1; for(;j&bit;bit>>=1) j^=bit; j^=bit; if(i<j){let t=re[i];re[i]=re[j];re[j]=t; t=im[i];im[i]=im[j];im[j]=t;}}
@@ -1262,7 +1235,7 @@ function fft(re,im){
 }
 function specData(det){
   if(SPECS[det.id]) return SPECS[det.id];
-  specKeys.push(det.id); if(specKeys.length>40){const k=specKeys.shift(); delete SPECS[k]; if(BOOST[k]&&playingId!==k){[BOOST[k].loud,BOOST[k].clean].forEach(v=>v&&URL.revokeObjectURL(v.url)); delete BOOST[k];}}
+  specKeys.push(det.id); if(specKeys.length>40){const k=specKeys.shift(); delete SPECS[k]; if(BOOST[k]&&playingId!==k){if(BOOST[k].loud) URL.revokeObjectURL(BOOST[k].loud.url); delete BOOST[k];}}
   /* A clip that fails to arrive or to decode must not stay remembered as a failure: it is forgotten at once, so the next ask tries afresh. */
   const job=(async()=>{
     const s=det.soundscape, stop=window.AbortController?new AbortController():null, tm=setTimeout(()=>stop&&stop.abort(),15000); let raw;
@@ -1932,7 +1905,7 @@ $("resolved").addEventListener("click",e=>{
   if(u) undoVerdict(u.dataset.undo);
   else if(pl&&VERD[pl.dataset.play]) play(verdDet(pl.dataset.play,VERD[pl.dataset.play]),pl);
 });
-const SOUND_NOTES={loud:"Quiet songs are turned up",clean:"Quiet songs are turned up and the background hiss is eased",raw:"Nothing is changed"};
+const SOUND_NOTES={loud:"Quiet songs are turned up",raw:"Nothing is changed"};
 $("soundSteps").innerHTML=SOUNDS.map(m=>`<button type="button" data-mode="${m}" aria-pressed="false">${SOUND_WORDS[m]}<small>${SOUND_NOTES[m]}</small></button>`).join("");
 $("soundSteps").onclick=e=>{ const b=e.target.closest("button[data-mode]"); if(b) setSound(b.dataset.mode); };
 $("gear").onclick=()=>{ $("setVer").textContent="Version "+VERSION; $("setBox").showModal(); };
