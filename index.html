@@ -18,7 +18,7 @@ function isNight(){
   const half=Math.acos(-Math.tan(lat)*Math.tan(decl))*12/Math.PI, hour=(parts.hour%24)+parts.minute/60;
   return hour<12.5-half-0.4 || hour>12.5+half+0.4;
 }
-/* Colours: light, dark, or auto. Auto goes dark while it is night at the Haus. */
+/* Colors: light, dark, or auto. Auto goes dark while it is night at the Haus. */
 const THEMES=["light","dark","auto"], THEME_BAR={light:"#e9f0e8",dark:"#12301f"}; let themeMode="auto";
 try{ const tm=localStorage.getItem("haus-theme"); if(THEMES.includes(tm)) themeMode=tm; }catch(e){}
 function paintTheme(){
@@ -734,8 +734,8 @@ footer a{color:inherit}
   <h3 id="setTitle">Settings</h3>
   <h4>How songs play</h4>
   <div class="micsteps one" id="soundSteps" role="group" aria-label="How songs play"></div>
-  <h4>Colours</h4>
-  <div class="micsteps three" id="themeSteps" role="group" aria-label="Colours"></div>
+  <h4>Colors</h4>
+  <div class="micsteps three" id="themeSteps" role="group" aria-label="Colors"></div>
   <p class="setnote" id="themeSay" role="status"></p>
   <h4>The station</h4>
   <div class="micsteps one" id="setList">
@@ -822,7 +822,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-26.39";
+const VERSION="2026-12-26.40";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
