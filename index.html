@@ -231,6 +231,16 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .verdict span{display:flex;gap:6px}
 .verdict .pill{color:var(--ink);border-color:var(--ink)}
 .verdict.quiet,.take .verdict.quiet{display:block;margin:2px 0 0;padding:0;border:0;background:none}
+.also{margin:7px 2px 0;font:400 13.5px/1.5 var(--body);color:var(--ink)}
+.also b{font:600 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--jay);margin-right:8px}
+.also span{white-space:nowrap}
+.also span + span::before{content:"· ";color:var(--muted)}
+.also a{color:inherit}
+.alsox{background:none;border:0;padding:4px 6px;margin-left:1px;font:400 15px/1 var(--mono);color:var(--muted);cursor:pointer}
+.verdict .alsoq{flex:1 1 100%;min-height:44px;padding:0 12px;border:1px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);font:400 16px/1 var(--body)}
+.verdict .alsores{flex:1 1 100%}
+.verdict .alsores small{font:400 12px/1.4 var(--mono);color:var(--muted);align-self:center}
+.verdict .vlink + .vlink{margin-left:14px}
 .vlink{background:none;border:0;padding:8px 2px;min-height:36px;font:400 12.5px/1.3 var(--mono);color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 
 .take[data-v="no"]{opacity:.6}
@@ -708,7 +718,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.24";
+const VERSION="2026-12-25.25";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -768,6 +778,42 @@ let RELAY="https://haus-relay.prescotthaus.workers.dev";                      /*
 let VSHARED=false, ownerKey=null; const verdOn=()=>isOwner()||VSHARED;
 function vetoCount(){ const no={}; if(verdOn()) Object.values(VERD).forEach(v=>{ if(v.v==="no"){ const k=String(v.sp); no[k]=(no[k]||0)+1; } }); return no; }
 function agreedSp(){ return new Set(verdOn()?Object.values(VERD).filter(v=>v.v==="yes").map(v=>String(v.sp)):[]); }
+/* "Also heard": other things the owner hears in one recording. The station names one bird per three-second clip, so a second
+   voice in it is hers to add. Id "0" stands for something that is not a bird. A label only: it changes no list and no count. */
+const ALSO_KEY="haus-also", NOTBIRD={id:"0",name:"something that isn’t a bird"}; let ALSO={}; try{ALSO=JSON.parse(localStorage.getItem(ALSO_KEY)||"{}")||{}}catch(e){}
+const saveAlso=()=>{try{localStorage.setItem(ALSO_KEY,JSON.stringify(ALSO))}catch(e){}};
+const alsoOf=id=>(verdOn()&&ALSO[id]&&ALSO[id].sp)||[];
+async function pushAlso(id){
+  const a=ALSO[id]; if(!RELAY||!ownerKey||!a) return false;
+  try{ const r=await fetch(`${RELAY}/also/${id}`,{method:"PUT",headers:relayHead(),body:JSON.stringify({sp:a.sp})});
+       if(r.ok&&ALSO[id]===a){ if(a.sp.length) a.ok=1; else delete ALSO[id]; saveAlso(); } return r.ok; }catch(e){ return false; }
+}
+function setAlso(id,list){ ALSO[id]={sp:list}; saveAlso(); paintAlso(); pushAlso(id); }
+function paintAlso(){
+  if(!takes) return;
+  takes.el.querySelectorAll(".take[data-id]").forEach(c=>{
+    const l=alsoOf(c.dataset.id); let p=c.querySelector(":scope > .also");
+    if(!l.length){ if(p) p.remove(); return; }
+    if(!p){ p=document.createElement("p"); p.className="also"; if(c._spec) c._spec.after(p); else c.appendChild(p);
+      p.onclick=e=>{ const x=e.target.closest(".alsox"); if(!x||!isOwner()) return; setAlso(x.dataset.det,alsoOf(x.dataset.det).filter(o=>String(o.id)!==x.dataset.sp)); toast("Label removed"); }; }
+    p.innerHTML="<b>Also heard</b> "+l.map(o=>`<span>${o.id!=="0"&&SP[o.id]?`<a href="#bird-${esc(o.id)}">${esc(o.name)}</a>`:esc(o.name)}${isOwner()?`<button type="button" class="alsox" data-det="${esc(c.dataset.id)}" data-sp="${esc(o.id)}" aria-label="Remove ${esc(o.name)}">×</button>`:""}</span>`).join("");
+  });
+}
+let alsoT=0;
+function alsoSearch(bar){
+  const box=bar.querySelector(".alsores"), inp=bar.querySelector(".alsoq"), d=takes&&takes.spec._det; if(!box||!inp||!d) return;
+  const q=inp.value.trim().toLowerCase(), have=new Set([String(takes.id),...alsoOf(d.id).map(o=>String(o.id))]); clearTimeout(alsoT);
+  const show=(list,done)=>{ const l=list.filter(o=>!have.has(String(o.id))).slice(0,6);
+    box.innerHTML=l.map(o=>`<button type="button" class="pill" data-v="add" data-sp="${esc(o.id)}" data-name="${esc(o.commonName)}">${esc(o.commonName)}</button>`).join("")
+      +(have.has("0")?"":`<button type="button" class="pill" data-v="add" data-sp="0" data-name="${esc(NOTBIRD.name)}">Not a bird (insect, critter…)</button>`)
+      +(q.length>=3&&done&&!l.length?`<small>No bird found by that name.</small>`:""); };
+  const local=LIFE_SP.filter(o=>!q||o.commonName.toLowerCase().includes(q)); show(local,false);
+  if(q.length>=3) alsoT=setTimeout(async()=>{
+    try{ const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:"query($q:String!){searchSpecies(query:$q,first:8){nodes{id commonName}}}",variables:{q}})});
+      const found=((await r.json()).data.searchSpecies.nodes)||[]; if(inp.value.trim().toLowerCase()!==q||!inp.isConnected) return;
+      const ids=new Set(local.map(o=>String(o.id))); show([...local,...found.filter(o=>!ids.has(String(o.id)))],true);
+    }catch(e){ show(local,true); } },350);
+}
 const relayHead=()=>({"Content-Type":"application/json","X-Haus-Key":ownerKey||""});
 async function pushVerdict(id){
   const v=VERD[id]; if(!RELAY||!ownerKey||!v) return false;
@@ -784,10 +830,14 @@ async function relaySync(){
   if(!RELAY||syncing) return; syncing=true;
   try{
     if(ownerKey) for(const id of Object.keys(VERD)) if(!VERD[id].ok) await pushVerdict(id);
+    if(ownerKey) for(const id of Object.keys(ALSO)) if(!ALSO[id].ok) await pushAlso(id);
     const r=await fetch(`${RELAY}/verdicts`); if(!r.ok) throw 0; const j=await r.json(), before=agreedKey(), was=JSON.stringify(VERD), next={};
     for(const [id,v] of Object.entries(j.verdicts||{})) next[id]={...v,ok:1};
     if(ownerKey) for(const [id,v] of Object.entries(VERD)) if(!v.ok&&!next[id]) next[id]=v;          /* not sent yet: keep it and try again */
     VERD=next; VSHARED=true; if(JSON.stringify(VERD)!==was) verdictChanged(before);
+    { const na={}, wasA=JSON.stringify(ALSO); for(const [id,l] of Object.entries(j.also||{})) if(Array.isArray(l)) na[id]={sp:l,ok:1};
+      if(ownerKey) for(const [id,a] of Object.entries(ALSO)) if(!a.ok&&!na[id]) na[id]=a;
+      ALSO=na; saveAlso(); if(JSON.stringify(ALSO)!==wasA) paintAlso(); }
   }catch(e){} finally{ syncing=false; }
 }
 const art=n=>/^[aeiou]/i.test(n)?"an":"a", pctLikely=p=>p<.01?"under 1%":Math.round(p*100)+"%";
@@ -826,13 +876,17 @@ const agreedKey=()=>{ const no=vetoCount(); return [...agreedSp()].sort().join()
 function paintVerdict(){
   const bar=takes&&takes.vbar; if(!bar) return; const d=takes.spec._det; bar.hidden=!d; if(!d) return;
   const v=VERD[d.id], tw=(TWIN.pair||{})[d.id], when=`${shortDay(d.timestamp)} · ${clockS(d.timestamp)} · ${Math.round(d.confidence*100)}% sure`, who=art(takes.name)+" "+esc(takes.name);
-  const asked=UNSURE.ids.has(String(takes.id)), quiet=!v&&!asked&&takes.vopen!==d.id;      /* a bird in doubt waits for her; a listed bird only offers her the chance */
-  bar.classList.toggle("quiet",quiet);
-  bar.innerHTML=v?`<p>${v.v==="yes"?"You agreed: "+who+".":v.v==="maybe"?"You couldn’t tell if this is "+who+".":v.nb?"You said this isn’t a bird at all.":v.asName?"You called this "+art(v.asName)+" "+esc(v.asName)+", not "+who+".":"You disagreed: not "+who+"."}<small>${when}</small></p><span><button type="button" class="pill" data-v="undo">Undo</button></span>`
-    :quiet?`<button type="button" class="vlink" data-v="open">Doesn’t sound like ${who}?</button>`
+  const picking=takes.aopen===d.id; if(picking&&bar._pick===d.id&&bar.querySelector(".alsoq")) return;                /* leave a name being typed alone */
+  const asked=UNSURE.ids.has(String(takes.id)), quiet=!v&&!asked&&!picking&&takes.vopen!==d.id;      /* a bird in doubt waits for her; a listed bird only offers her the chance */
+  const more=`<button type="button" class="vlink" data-v="also">Another voice in this one too?</button>`;
+  bar.classList.toggle("quiet",quiet); bar._pick=picking?d.id:null;
+  bar.innerHTML=picking?`<p>What else is in this recording?<small>${when} · a label only, the lists stay as they are</small></p><input class="alsoq" type="search" placeholder="Type a bird’s name" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Name of the other bird"><span class="alsores"></span><span><button type="button" class="pill" data-v="aclose">Done</button></span>`
+    :v?`<p>${v.v==="yes"?"You agreed: "+who+".":v.v==="maybe"?"You couldn’t tell if this is "+who+".":v.nb?"You said this isn’t a bird at all.":v.asName?"You called this "+art(v.asName)+" "+esc(v.asName)+", not "+who+".":"You disagreed: not "+who+"."}<small>${when}</small></p><span><button type="button" class="pill" data-v="undo">Undo</button></span>${more}`
+    :quiet?`<button type="button" class="vlink" data-v="open">Doesn’t sound like ${who}?</button>${more}`
     :!asked?`<p>Not ${who}?<small>${when} · only if you want to say</small></p><span><button type="button" class="pill" data-v="no">Not this bird</button><button type="button" class="pill" data-v="nb">Not a bird</button><button type="button" class="pill" data-v="close">Never mind</button></span>`
-    :tw?`<p>${art(takes.name)==="an"?"An":"A"} ${esc(takes.name)}, or the ${esc(tw.name)} heard ${twinWhen(tw.gap)}?<small>${when}</small></p><span><button type="button" class="pill" data-v="yes">${esc(takes.name)}</button><button type="button" class="pill" data-v="as">${esc(tw.name)}</button><button type="button" class="pill" data-v="no">Neither</button><button type="button" class="pill" data-v="nb">Not a bird</button><button type="button" class="pill" data-v="maybe">Can’t tell</button></span>`
-    :`<p>Is this ${who}?<small>${when}</small></p><span><button type="button" class="pill" data-v="yes">Agree</button><button type="button" class="pill" data-v="no">Disagree</button><button type="button" class="pill" data-v="nb">Not a bird</button><button type="button" class="pill" data-v="maybe">Can’t tell</button></span>`;
+    :(tw?`<p>${art(takes.name)==="an"?"An":"A"} ${esc(takes.name)}, or the ${esc(tw.name)} heard ${twinWhen(tw.gap)}?<small>${when}</small></p><span><button type="button" class="pill" data-v="yes">${esc(takes.name)}</button><button type="button" class="pill" data-v="as">${esc(tw.name)}</button><button type="button" class="pill" data-v="no">Neither</button><button type="button" class="pill" data-v="nb">Not a bird</button><button type="button" class="pill" data-v="maybe">Can’t tell</button></span>`
+    :`<p>Is this ${who}?<small>${when}</small></p><span><button type="button" class="pill" data-v="yes">Agree</button><button type="button" class="pill" data-v="no">Disagree</button><button type="button" class="pill" data-v="nb">Not a bird</button><button type="button" class="pill" data-v="maybe">Can’t tell</button></span>`)+more;
+  if(picking){ alsoSearch(bar); const inp=bar.querySelector(".alsoq"); try{ inp.focus({preventScroll:true}); }catch(e){} }
 }
 /* The question and the look-alike belong to one song: they sit inside that song's own card in the list. */
 function placeJudge(){
@@ -1360,8 +1414,13 @@ function toggleTakes(tr){
   const twin=(TWIN.sp||{})[o.id]; if(twin&&UNSURE.ids.has(o.id)) el.querySelector(".takes-extra").appendChild(refStrip({id:twin.id,commonName:twin.name}));
   if(isOwner()){                                       /* her say covers every song: the ones in doubt, and the ones already on the lists */
     const bar=takes.vbar=el.querySelector(".verdict"), inDoubt=/^doubt-/.test(o.key);
+    bar.oninput=e=>{ if(e.target.classList.contains("alsoq")) alsoSearch(bar); };
     bar.onclick=e=>{ const k=e.target.dataset.v, d=takes&&takes.spec._det; if(!k||!d) return; const before=agreedKey();
       if(k==="open"||k==="close"){ takes.vopen=k==="open"?d.id:null; paintVerdict(); placeJudge(); return; }
+      if(k==="also"||k==="aclose"){ takes.aopen=k==="also"?d.id:null; paintVerdict(); placeJudge(); return; }
+      if(k==="add"){ const t=e.target, l=alsoOf(d.id).slice(); if(l.length>=4){ toast("Four is the most for one recording"); return; }
+        if(!l.some(o=>String(o.id)===t.dataset.sp)) l.push({id:t.dataset.sp,name:t.dataset.name}); setAlso(d.id,l); toast("Also heard: "+t.dataset.name);
+        const inp=bar.querySelector(".alsoq"); if(inp){ inp.value=""; alsoSearch(bar); } return; }
       if(k==="undo"){ undoVerdict(d.id); return; }
       const tw=k==="as"?(TWIN.pair||{})[d.id]:null; if(k==="as"&&!tw) return;          /* "it was the twin": a disagreement that names the likelier bird */
       VERD[d.id]={v:tw||k==="nb"?"no":k,...(tw?{as:tw.id,asName:tw.name}:{}),...(k==="nb"?{nb:true}:{}),sp:takes.id,name:takes.name,ts:d.timestamp,c:d.confidence,s:d.soundscape,at:Date.now()};
@@ -1421,6 +1480,7 @@ function drawTakes(tk){
       if(b._spec){ showSpec(b._spec,n,b._spec._cap); liveSpec=b._spec; b._spec.classList.add("live"); } }
     grid.appendChild(b);
   });
+  queueMicrotask(paintAlso);
   body.appendChild(grid);
   const open=(tk.vbar&&tk.nodes.find(n=>!VERD[n.id]))||tk.nodes[0];                /* with her link, start on the first song still to judge */
   if(!tk.spec._det&&open) showSpec(tk.spec,open,specCap(open,tk.multi)); else placeJudge();
