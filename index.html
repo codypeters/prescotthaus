@@ -211,7 +211,7 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 .sec h3{font:800 26px/1 var(--display);letter-spacing:-.025em;margin:0}
 .sec .note{color:var(--muted);font-size:14.5px;margin:6px 0 0}
 .empty{color:var(--muted);padding:22px 0;border-block:1px solid var(--rule);margin-top:14px;font-size:15px}
-/* at the feeder: close-ups from the camera. One is shown to everyone only after the owner chooses that from her link. */
+/* at the feeder: close-ups from the camera. Each is seen only on the owner's link until she makes that one public. */
 .shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 10px;margin-top:14px}
 .shots[hidden]{display:none}
 #feedShown{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
@@ -230,11 +230,8 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 .shot .choose .go{background:var(--ink);color:var(--paper)}
 .shot .choose .pill:disabled{opacity:.5;cursor:default}
 .shot .ask{flex:1 0 100%;font:400 12.5px/1.45 var(--mono);color:var(--muted);margin:0}
-.decide{margin-top:16px;padding:14px 14px 6px;border:1px solid var(--rule);border-radius:6px;background:var(--sheet)}
-.decide h4{font:600 12px/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0}
-.decide h4 b{color:var(--ink);margin-left:6px}
-.decide .shots{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));margin-bottom:8px}
-.decide .shot figcaption{border-bottom:0}
+.shot .seen{display:inline-block;margin-top:8px;padding:3px 7px;border:1px solid var(--rule);border-radius:999px;font:600 11px/1.2 var(--mono);letter-spacing:.04em;color:var(--muted)}
+.shot .seen.pub{border-color:var(--ink);color:var(--ink)}
 .sec .note.onpage{margin-top:18px}
 #picBox{width:min(94vw,600px);max-height:92vh;border:1px solid var(--ink);border-radius:10px;padding:16px;background:var(--sheet);color:var(--ink)}
 #picBox::backdrop{background:rgba(10,20,26,.55)}
@@ -628,7 +625,7 @@ footer a{color:inherit}
     <button class="share gear" id="gear" type="button" aria-label="Settings" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><i class="qdot" id="gearDot" hidden></i></button>
   </div>
 </header>
-<p class="tally-line"><span><b id="sToday">0</b> songs today</span><span><b id="sSpecies">0</b> species today</span><a href="#list"><b id="sLife">0</b> on the Haus list</a><a href="#now" id="sFeedW" hidden><b id="sFeed">0</b> <span id="sFeedT">photos to decide</span></a></p>
+<p class="tally-line"><span><b id="sToday">0</b> songs today</span><span><b id="sSpecies">0</b> species today</span><a href="#list"><b id="sLife">0</b> on the Haus list</a><a href="#now" id="sFeedW" hidden><b id="sFeed">0</b> <span id="sFeedT">feeder photos</span></a></p>
 
 <nav class="tabs" aria-label="Views">
   <a href="#now">Now</a><a href="#list"><span class="tw">Haus list</span><span class="tn">List</span></a><a href="#day">Day</a><a href="#summary">Summary</a><a href="#patterns">Patterns</a><a href="#unsure">Not sure<b id="tabN"></b></a>
@@ -657,12 +654,7 @@ footer a{color:inherit}
 <section class="sec" id="feedSec" hidden>
   <h3>At the feeder</h3>
   <p class="note">Our own close-ups, from the camera by the feeder. Each bird here was named from its photo alone, so it stays apart from the Haus list: a photo adds nothing there, only the microphone does.</p>
-  <div class="decide" id="feedOwn" hidden>
-    <h4>Photos to decide<b id="feedN"></b></h4>
-    <p class="note" id="feedOwnNote"></p>
-    <div class="shots" id="feedWait"></div>
-  </div>
-  <p class="note onpage" id="feedShownNote" hidden>Tap a photo to see it larger, or to take it down.</p>
+  <p class="note onpage" id="feedShownNote" hidden>Every photo starts out seen only on your link. Make one public and everyone who opens the page sees it. You can make it private again whenever you like.</p>
   <div class="shots" id="feedShown"></div>
   <p class="feedmore" id="feedMoreW" hidden><button class="pill" id="feedMore" type="button"></button></p>
 </section>
@@ -860,7 +852,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-26.53";
+const VERSION="2026-12-26.54";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1013,28 +1005,29 @@ async function relaySync(){
       ALSO=na; saveAlso(); if(JSON.stringify(ALSO)!==wasA) paintAlso(); }
   }catch(e){} finally{ syncing=false; }
 }
-/* At the feeder: close-ups from the camera by the feeder, each named from the picture alone. A photo the picture or the
-   microphone makes very sure goes on the page by itself; a less sure one is kept from everyone but the owner's link
-   until she chooses to show it. She can take any photo down, and the relay deletes one she takes down or keeps private. A bird in a photo never
-   joins the Haus list, the counts or the tree: only the microphone does that. */
-let FEED=[], feedKey=null, picId=null, feedAll=false; const FEED_FIRST=4; const FEEDPIC={}, feedId=id=>/^[A-Za-z0-9_-]{6,48}$/.test(id||"");
-const feedAuto=p=>p.auto===true;
+/* At the feeder: close-ups from the camera by the feeder, each named from the picture alone. Every photo starts out
+   private: the relay lists it, and hands over its picture, only to the owner's key. A photo becomes public only when
+   she chooses that for that one photo, and she can make it private again or delete it. Without her key this page
+   learns nothing of the private ones, not even how many there are. A bird in a photo never joins the Haus list, the
+   counts or the tree: only the microphone does that. */
+let FEED=[], feedKey=null, picId=null, feedAll=false; const FEED_FIRST=4, FEED_FIRST_OWN=8; const FEEDPIC={}, feedId=id=>/^[A-Za-z0-9_-]{6,48}$/.test(id||"");
 const feedClean=l=>l.filter(p=>p&&feedId(p.id)&&typeof p.bird==="string"&&p.bird&&p.ts>0), feedOn=p=>(p.st||"y")==="y";
 const feedWhen=ts=>{ const d=new Date(ts*1000); return d.toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})+", "+clock(d); };
 const feedSrc=p=>`${RELAY}/feeder/${p.id}.jpg`, feedSure=p=>`${Math.round(p.c)}% sure`;
 const feedHaus=p=>{ const s=String(p.sci||"").toLowerCase(); return s?LIFE_SP.find(o=>String(o.scientificName||SCI[o.id]||"").toLowerCase()===s):null; };   /* the same species, by its exact scientific name */
-/* Our own photos. When a bird the microphone hears has also been photographed at the feeder, and those photos are
-   showing, they lead, newest first: the latest-visitor picture and the bird's own page open on it, with the public photos after it.
-   A photo she has not chosen to show is never used here; the public photo stands in. */
+/* Our own photos. When a bird the microphone hears has also been photographed at the feeder, those photos lead, newest
+   first: the latest-visitor picture and the bird's own page open on them, with the usual photos after. Everyone gets
+   the ones she has made public; her own link gets her private ones as well. */
 let heroSp=null;
-const OURS_MOST=12;   /* how many of our own photos lead a bird's gallery, newest first, so the public photos still get a turn */
-const feedOursAll=sp=>{ const s=String((sp&&(sp.scientificName||SCI[sp.id]))||"").toLowerCase(); return s?FEED.filter(p=>feedOn(p)&&String(p.sci||"").toLowerCase()===s).sort((a,b)=>b.ts-a.ts):[]; };
+const OURS_MOST=12;   /* how many of our own photos lead a bird's gallery, newest first, so the usual photos still get a turn */
+const feedOursAll=sp=>{ const s=String((sp&&(sp.scientificName||SCI[sp.id]))||"").toLowerCase(), own=isOwner(); return s?FEED.filter(p=>(own||feedOn(p))&&String(p.sci||"").toLowerCase()===s).sort((a,b)=>b.ts-a.ts):[]; };
 const feedOurs=sp=>feedOursAll(sp)[0]||null;
-const oursCred=p=>"Our photo · the feeder camera · "+feedWhen(p.ts);
+const oursCred=p=>"Our photo · the feeder camera · "+feedWhen(p.ts)+(isOwner()&&!feedOn(p)?" · only you see it":"");
 function heroPics(sp,want){
-  const pic=$("hPic"), ours=feedOursAll(sp), mine=ours[0]||null, gid=String(sp.id)+(mine?":"+mine.id+"x"+Math.min(ours.length,OURS_MOST):"");
-  if(mine) pic.style.backgroundImage=`url("${feedSrc(mine)}")`;
-  else heroPhoto(sp).then(u=>{ if(u&&lastId===want&&!feedOurs(sp)) pic.style.backgroundImage=`url("${u}")`; });
+  const pic=$("hPic"), ours=feedOursAll(sp).slice(0,OURS_MOST), mine=ours[0]||null, gid=String(sp.id)+(mine?":"+ours.map(p=>p.id+(feedOn(p)?"y":"p")).join(","):"");
+  const usual=()=>heroPhoto(sp).then(u=>{ if(u&&lastId===want) pic.style.backgroundImage=`url("${u}")`; });
+  if(mine) feedUrl(mine).then(u=>{ const now=feedOurs(sp); if(lastId===want&&now&&now.id===mine.id) pic.style.backgroundImage=`url("${u}")`; }).catch(()=>{ if(lastId===want) usual(); });
+  else usual();
   if(pic.dataset.gal!==gid) clearGallery(pic);                 /* never the last bird's photos over this one */
   setTimeout(()=>drawGallery(pic,sp,gid,()=>lastId===want).then(g=>{ if(lastId===want) slideShow(g,want); }).catch(()=>{}),0);
 }
@@ -1046,48 +1039,51 @@ async function feederSync(){
     FEED=feedClean(j.photos); drawFeeder();
   }catch(e){}
 }
-/* A photo not yet on the page can only be fetched with her key, which travels in a header and never in an address. */
+/* A private photo can only be fetched with her key, which travels in a header and never in an address. */
 function feedPic(id){
   if(!FEEDPIC[id]) FEEDPIC[id]=fetch(feedSrc({id}),{headers:{"X-Haus-Key":ownerKey||""},cache:"no-store"}).then(r=>{ if(!r.ok) throw 0; return r.blob(); }).then(b=>URL.createObjectURL(b)).catch(e=>{ delete FEEDPIC[id]; throw e; });
   return FEEDPIC[id];
 }
-const shotCard=(p,wait)=>`<figure class="shot" data-id="${p.id}"><button class="pic" type="button" data-big="${p.id}" aria-label="${esc(p.bird)}, larger">${wait?"":`<img alt="${esc(p.bird)} at the feeder" loading="lazy" src="${feedSrc(p)}">`}</button><figcaption><b class="nm">${esc(p.bird)}</b><span class="n">${feedWhen(p.ts)}</span><span class="n">named from the photo, ${feedSure(p)}</span>${!wait&&feedAuto(p)&&isOwner()?'<span class="n">shown by itself, it was that sure</span>':""}${wait?`<div class="choose"><button class="pill go" type="button" data-show="${p.id}">Show on the page</button><button class="pill" type="button" data-keep="${p.id}">Keep private</button></div>`:""}</figcaption></figure>`;
+const feedDrop=id=>{ if(FEEDPIC[id]){ FEEDPIC[id].then(u=>URL.revokeObjectURL(u)).catch(()=>{}); delete FEEDPIC[id]; } };
+/* where a photo's picture comes from: a public one by its plain address, a private one through her key */
+const feedUrl=p=>feedOn(p)?Promise.resolve(feedSrc(p)):isOwner()?feedPic(p.id):Promise.reject(0);
+const feedTag=p=>feedOn(p)?'<span class="seen pub">Public</span>':'<span class="seen">Only you see this</span>';
+const feedBtns=p=>feedOn(p)?`<button class="pill" type="button" data-private="${p.id}">Make private</button>`:`<button class="pill go" type="button" data-public="${p.id}">Make public</button><button class="pill" type="button" data-del="${p.id}">Delete</button>`;
+const shotCard=(p,own)=>`<figure class="shot" data-id="${p.id}"><button class="pic" type="button" data-big="${p.id}" aria-label="${esc(p.bird)}, larger">${feedOn(p)?`<img alt="${esc(p.bird)} at the feeder" loading="lazy" src="${feedSrc(p)}">`:""}</button><figcaption><b class="nm">${esc(p.bird)}</b><span class="n">${feedWhen(p.ts)}</span><span class="n">named from the photo, ${feedSure(p)}</span>${own?`${feedTag(p)}<div class="choose">${feedBtns(p)}</div>`:""}</figcaption></figure>`;
 function drawFeeder(force){
-  const own=isOwner(), shown=FEED.filter(feedOn), wait=own?FEED.filter(p=>p.st==="p"):[];
-  const key=JSON.stringify([own,shown.map(p=>p.id),wait.map(p=>p.id)]); if(key===feedKey&&!force) return; feedKey=key;
-  if(heroSp&&lastId) heroPics(heroSp,lastId);                  /* a photo shown or taken down changes whose picture leads */
-  $("feedSec").hidden=!(shown.length||wait.length);
-  $("feedShown").innerHTML=(feedAll?shown:shown.slice(0,FEED_FIRST)).map(p=>shotCard(p)).join(""); $("feedShown").hidden=!shown.length;
-  $("feedMoreW").hidden=shown.length<=FEED_FIRST; $("feedMore").textContent=feedAll?"Show fewer":`Show all ${shown.length} photos`; $("feedShownNote").hidden=!(own&&shown.length);
-  $("feedOwn").hidden=!(own&&wait.length); $("sFeedW").hidden=!wait.length; $("sFeed").textContent=wait.length; $("sFeedT").textContent=wait.length===1?"photo to decide":"photos to decide";
+  const own=isOwner(), all=(own?FEED:FEED.filter(feedOn)).slice().sort((a,b)=>b.ts-a.ts), first=own?FEED_FIRST_OWN:FEED_FIRST;
+  const key=JSON.stringify([own,all.map(p=>p.id+(feedOn(p)?"y":"p"))]); if(key===feedKey&&!force) return; feedKey=key;
+  if(heroSp&&lastId) heroPics(heroSp,lastId);                  /* a photo made public, made private or deleted changes whose picture leads */
+  $("feedSec").hidden=!all.length;
+  $("feedShown").innerHTML=(feedAll?all:all.slice(0,first)).map(p=>shotCard(p,own)).join(""); $("feedShown").hidden=!all.length;
+  $("feedMoreW").hidden=all.length<=first; $("feedMore").textContent=feedAll?"Show fewer":`Show all ${all.length} photos`; $("feedShownNote").hidden=!(own&&all.length);
+  $("sFeedW").hidden=!(own&&all.length); $("sFeed").textContent=all.length; $("sFeedT").textContent=all.length===1?"feeder photo":"feeder photos";
   if(!own) return;
-  $("feedN").textContent=wait.length||""; $("feedWait").hidden=!wait.length;
-  $("feedOwnNote").textContent="The camera was less sure of these, so only your link can see them. One goes on the page, for everyone, only if you choose to show it.";
-  $("feedWait").innerHTML=wait.map(p=>shotCard(p,true)).join("");
-  for(const p of wait){ const b=$("feedWait").querySelector(`[data-big="${p.id}"]`);
+  for(const b of $("feedShown").querySelectorAll("[data-big]")){ const p=all.find(x=>x.id===b.dataset.big); if(!p||feedOn(p)) continue;
     feedPic(p.id).then(u=>{ if(b.isConnected){ const im=new Image(); im.alt=p.bird+" at the feeder"; im.src=u; b.replaceChildren(im); } }).catch(()=>{ if(b.isConnected) b.textContent="This photo would not load."; }); }
 }
-async function feedDecide(id,show,btn){
-  if(!RELAY||!isOwner()||!feedId(id)) return false; const p=FEED.find(x=>x.id===id); if(!p) return false;
-  const was=p.st; if(btn) btn.disabled=true;
+/* what: "public" shows it to everyone, "private" takes it back to her link alone and keeps it, "delete" removes it for good */
+async function feedDecide(id,what,btn){
+  if(!RELAY||!isOwner()||!feedId(id)||!["public","private","delete"].includes(what)) return false; if(!FEED.some(x=>x.id===id)) return false;
+  if(btn) btn.disabled=true;
   try{
-    const r=await fetch(`${RELAY}/feeder/${id}`,{method:"PUT",headers:relayHead(),body:JSON.stringify({show})}); if(!r.ok) throw 0;
+    const r=await fetch(`${RELAY}/feeder/${id}`,{method:"PUT",headers:relayHead(),body:JSON.stringify(what==="public"?{show:true}:what==="private"?{show:false,keep:true}:{show:false})}); if(!r.ok) throw 0;
     const j=await r.json(); if(!Array.isArray(j.photos)) throw 0; FEED=feedClean(j.photos);
   }catch(e){ if(btn) btn.disabled=false; toast("That did not go through. Try again in a moment."); return false; }
-  if(!show&&FEEDPIC[id]){ FEEDPIC[id].then(u=>URL.revokeObjectURL(u)).catch(()=>{}); delete FEEDPIC[id]; }
-  drawFeeder(true); toast(show?"On the page now, for everyone.":was==="y"?"Taken down. The photo is deleted.":"Kept private. The photo is deleted.");
+  if(what==="delete") feedDrop(id);
+  drawFeeder(true); toast(what==="public"?"Public now. Everyone who opens the page sees it.":what==="private"?"Private again. Only your link shows it.":"Deleted. The photo is gone for good.");
   return true;
 }
 function picButtons(ask){
-  const p=FEED.find(x=>x.id===picId), own=isOwner();
-  $("picAsk").textContent=ask?"Taking it down deletes the photo. It cannot be brought back.":own&&p&&p.st==="p"?"Not on the page yet. Only your link can see it.":"";
-  $("picBtns").innerHTML=ask?`<button class="pill" type="button" data-act="downyes">Delete it</button><button class="pill" type="button" data-act="back">Not yet</button>`
-    :(own&&p&&p.st==="y"?`<button class="pill" type="button" data-act="down">Take it down</button>`:"")+`<button class="pill" type="button" data-act="close">Close</button>`;
+  const p=FEED.find(x=>x.id===picId), own=isOwner()&&!!p;
+  $("picAsk").textContent=ask?"Deleting cannot be undone. The photo is gone for good.":!own?"":feedOn(p)?"Public. Everyone who opens the page sees this photo.":"Only your link shows this photo.";
+  $("picBtns").innerHTML=ask?`<button class="pill" type="button" data-act="delyes">Delete it</button><button class="pill" type="button" data-act="back">Not yet</button>`
+    :(!own?"":feedOn(p)?`<button class="pill" type="button" data-act="private">Make private</button>`:`<button class="pill" type="button" data-act="public">Make public</button><button class="pill" type="button" data-act="del">Delete</button>`)+`<button class="pill" type="button" data-act="close">Close</button>`;
 }
 function openPic(id){
   const p=FEED.find(x=>x.id===id); if(!p) return; picId=id;
   const img=$("picImg"), h=feedHaus(p); img.removeAttribute("src"); img.alt=p.bird+" at the feeder";
-  if(feedOn(p)) img.src=feedSrc(p); else feedPic(id).then(u=>{ if(picId===id) img.src=u; }).catch(()=>{});
+  feedUrl(p).then(u=>{ if(picId===id) img.src=u; }).catch(()=>{});
   $("picTitle").textContent=p.bird;
   $("picWhen").innerHTML=(p.sci?`<i>${esc(p.sci)}</i> · `:"")+feedWhen(p.ts)+(p.cam?` · ${esc(p.cam)} camera`:"");
   $("picSay").innerHTML=`Named from the photo, ${feedSure(p)}. `+(h?`<a href="#bird-${h.id}">${esc(h.commonName)} is on the Haus list</a>, put there by the microphone.`:"Not on the Haus list so far. A photo adds nothing there; only the microphone does.");
@@ -1303,7 +1299,8 @@ const clearGallery=box=>{ box.querySelectorAll(".gal,.galdots,.galcred,.galnav")
 async function drawGallery(box,sp,id,still){
   if(box.dataset.gal===id) return box._gal||null;
   let list=[]; try{ list=await gallery(sp); }catch(e){}
-  { const ours=feedOursAll(sp).slice(0,OURS_MOST); if(ours.length) list=[...ours.map(p=>({src:feedSrc(p),small:feedSrc(p),cred:oursCred(p)})),...list]; }
+  { const ours=(await Promise.all(feedOursAll(sp).slice(0,OURS_MOST).map(p=>feedUrl(p).then(u=>({src:u,small:u,cred:oursCred(p)})).catch(()=>null)))).filter(Boolean);
+    if(ours.length) list=[...ours,...list]; }          /* ours lead; a private one is fetched with her key, and one that will not load is left out */
   if(!still()) return null; if(box.dataset.gal===id) return box._gal||null;
   clearGallery(box); box.dataset.gal=id;
   if(list.length<2) return null;
@@ -2248,16 +2245,18 @@ $("feedSec").addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b) return; const d=b.dataset;
   if(b.id==="feedMore"){ feedAll=!feedAll; drawFeeder(true); return; }
   if(d.big) openPic(d.big);
-  else if(d.show) feedDecide(d.show,true,b);
-  else if(d.keep) b.parentNode.innerHTML=`<p class="ask">Keeping it private deletes the photo. It cannot be brought back.</p><button class="pill" type="button" data-keepyes="${d.keep}">Delete it</button><button class="pill" type="button" data-keepno="1">Not yet</button>`;
-  else if(d.keepyes) feedDecide(d.keepyes,false,b);
-  else if(d.keepno) drawFeeder(true);
+  else if(d.public) feedDecide(d.public,"public",b);
+  else if(d.private) feedDecide(d.private,"private",b);
+  else if(d.del) b.parentNode.innerHTML=`<p class="ask">Deleting cannot be undone. The photo is gone for good.</p><button class="pill" type="button" data-delyes="${d.del}">Delete it</button><button class="pill" type="button" data-delno="1">Not yet</button>`;
+  else if(d.delyes) feedDecide(d.delyes,"delete",b);
+  else if(d.delno) drawFeeder(true);
 });
 $("picBox").addEventListener("click",async e=>{
   if(e.target.closest("a")){ $("picBox").close(); return; }
   const b=e.target.closest("button"); if(!b) return; const act=b.dataset.act;
-  if(act==="close") $("picBox").close(); else if(act==="down") picButtons(true); else if(act==="back") picButtons(false);
-  else if(act==="downyes"&&await feedDecide(picId,false,b)) $("picBox").close();
+  if(act==="close") $("picBox").close(); else if(act==="del") picButtons(true); else if(act==="back") picButtons(false);
+  else if(act==="delyes"){ if(await feedDecide(picId,"delete",b)) $("picBox").close(); }
+  else if(act==="public"||act==="private"){ if(await feedDecide(picId,act,b)) picButtons(false); }
 });
 $("sFeedW").addEventListener("click",()=>setTimeout(()=>{ if(!$("feedSec").hidden) $("feedSec").scrollIntoView({block:"start"}); },120));   /* after the tab change has put the page back at its top */
 $("setList").addEventListener("click",e=>{ if(e.target.closest("button")) $("setBox").close(); },true);   /* the sheet steps aside for what it opens */
