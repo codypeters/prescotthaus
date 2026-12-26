@@ -731,7 +731,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.30";
+const VERSION="2026-12-25.31";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -944,18 +944,19 @@ async function sciNote(box,sp,full){
    It is cut down to the birds of the chosen time, and drawn with the closest relatives joined furthest to the right. */
 const ORDER_EN={Passeriformes:"perching birds",Anseriformes:"waterfowl",Piciformes:"woodpeckers and allies",Accipitriformes:"hawks, eagles, and kites",Columbiformes:"pigeons and doves",
   Podicipediformes:"grebes",Strigiformes:"owls",Galliformes:"landfowl",Pelecaniformes:"herons, ibises, and pelicans",Charadriiformes:"shorebirds and gulls",Gaviiformes:"loons",
-  Apodiformes:"swifts and hummingbirds",Cuculiformes:"cuckoos",Gruiformes:"cranes and rails",Falconiformes:"falcons",Coraciiformes:"kingfishers and allies"};
+  Apodiformes:"swifts and hummingbirds",Cuculiformes:"cuckoos",Gruiformes:"cranes and rails",Falconiformes:"falcons",Coraciiformes:"kingfishers and allies",
+  Cathartiformes:"New World vultures",Caprimulgiformes:"nightjars",Psittaciformes:"parrots",Trogoniformes:"trogons"};
 let TREEP=null, treeLast=null; const treeData=()=>TREEP||(TREEP=fetch("tree.json").then(r=>r.ok?r.json():null).catch(()=>null));
 async function drawTree(top,mine){
   const box=$("sumTree"), wrap=$("sumTreeBox"), [T,N]=await Promise.all([treeData(),nameNotes()]); if(mine!==undefined&&mine!==seq) return;
   const want={}; top.forEach(t=>{ if(t.species.scientificName) want[t.species.scientificName]=t; });
-  const prune=n=>{ if(n.s) return want[n.s]?{s:n.s,t:want[n.s]}:null; const c=n.c.map(prune).filter(Boolean).reverse(); if(!c.length) return null; if(c.length===1){ if(n.n&&!c[0].s&&!c[0].n) c[0].n=n.n; if(!n.u) c[0].u=0; return c[0]; } const o={c}; if(n.n) o.n=n.n; if(n.u) o.u=1; return o; };   /* a grouping is disputed only if every split it stands for is */   /* reversed: the earliest branches (waterfowl, landfowl) come first, as in a field guide */
+  const prune=n=>{ if(n.s){ const t=want[n.s]||(n.a||[]).map(a=>want[a]).find(Boolean); return t?{s:n.s,t,f:n.f,o:n.o}:null; } const c=n.c.map(prune).filter(Boolean).reverse(); if(!c.length) return null; if(c.length===1){ if(n.n&&!c[0].s&&!c[0].n) c[0].n=n.n; if(!n.u) c[0].u=0; return c[0]; } const o={c}; if(n.n) o.n=n.n; if(n.u) o.u=1; return o; };   /* a grouping is disputed only if every split it stands for is */   /* reversed: the earliest branches (waterfowl, landfowl) come first, as in a field guide */
   const root=T&&T.tree&&prune(T.tree); if(!root||root.s){ wrap.hidden=true; treeLast=null; return; }
   const leaves=[]; (function walk(n){ if(n.s) leaves.push(n); else n.c.forEach(walk); })(root);
-  const placed=new Set(leaves.map(l=>l.s)), left=top.filter(t=>!placed.has(t.species.scientificName)).map(t=>t.species.commonName);
-  const low=t=>t.charAt(0).toLowerCase()+t.slice(1), CLADE_EN={Galloanserae:"landfowl and waterfowl together",Neognathae:"all birds here"}; let html="";
-  leaves.forEach((l,i)=>{ const n=N[l.s]||{}; l.fam=n.family||null; l.ord=n.order||null; l.famEn=n.familyEn||"";
-    html+=`<a class="ps" data-i="${i}" href="#bird-${esc(l.t.species.id)}"><b>${esc(l.t.species.commonName)}</b><i>${esc(l.s)}</i></a>`; });
+  const placed=new Set(leaves.map(l=>l.t.species.scientificName)), left=top.filter(t=>!placed.has(t.species.scientificName)).map(t=>t.species.commonName);
+  const low=t=>/^(New|Old) World|^(African|American|Eurasian|Asian)\b/.test(t)?t:t.charAt(0).toLowerCase()+t.slice(1), CLADE_EN={Galloanserae:"landfowl and waterfowl together",Neognathae:"all birds here"}; let html="";
+  leaves.forEach((l,i)=>{ const n=N[l.s]||{}; l.fam=l.f||n.family||null; l.ord=l.o||n.order||null; l.famEn=(T.fam&&T.fam[l.fam])||n.familyEn||"";
+    html+=`<a class="ps" data-i="${i}" href="#bird-${esc(l.t.species.id)}"><b>${esc(l.t.species.commonName)}</b><i>${esc(l.t.species.scientificName)}</i></a>`; });
   /* name each branch by the group it stands for: the order and family shared by every bird beyond it and by no bird outside it */
   const key=[], seen=new Set(), say=(sci,en)=>{ if(!seen.has(sci)){ seen.add(sci); key.push([sci,en]); } };
   (function tag(n,pf,po){ const ls=[]; (function w(x){ if(x.s) ls.push(x); else x.c.forEach(w); })(n);
