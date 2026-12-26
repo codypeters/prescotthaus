@@ -357,7 +357,7 @@ footer a{color:inherit}
 .take[data-v] .cap::after{content:"\2713";margin-left:auto;font-size:14px}
 .take[data-v="no"] .cap::after{content:"\2717"}
 .take[data-v="maybe"] .cap::after{content:"?"}
-.spec.wait canvas{opacity:0}
+.spec.wait canvas,.spec.nopic canvas{opacity:0}
 .takes .spec .cap{position:static;display:flex;align-items:center;gap:10px;min-height:44px;box-sizing:border-box;padding:8px 12px;font:600 12.5px/1.3 var(--mono);color:var(--ink);background:var(--sheet);border-top:1px solid var(--rule)}
 .takes .spec .cap::before{content:"";flex:none;width:28px;height:28px;background:var(--ink);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 0a12 12 0 1 0 0 24a12 12 0 0 0 0-24zM9.6 7v10l8-5z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 0a12 12 0 1 0 0 24a12 12 0 0 0 0-24zM9.6 7v10l8-5z'/%3E%3C/svg%3E") center/contain no-repeat}
 .takes .spec.live .cap::before{background:var(--jay);-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 0a12 12 0 1 0 0 24a12 12 0 0 0 0-24zM8 7h3v10H8zM13 7h3v10h-3z'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 0a12 12 0 1 0 0 24a12 12 0 0 0 0-24zM8 7h3v10H8zM13 7h3v10h-3z'/%3E%3C/svg%3E")}
@@ -708,7 +708,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.23";
+const VERSION="2026-12-25.24";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1142,10 +1142,14 @@ function fft(re,im){
 function specData(det){
   if(SPECS[det.id]) return SPECS[det.id];
   specKeys.push(det.id); if(specKeys.length>40){const k=specKeys.shift(); delete SPECS[k]; if(BOOST[k]&&playingId!==k){[BOOST[k].loud,BOOST[k].clean].forEach(v=>v&&URL.revokeObjectURL(v.url)); delete BOOST[k];}}
-  return SPECS[det.id]=(async()=>{
-    const s=det.soundscape, raw=await (await fetch(s.url)).arrayBuffer();
-    const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext, ctx=new AC(1,2,48000);
-    const audio=await new Promise((ok,no)=>{const p=ctx.decodeAudioData(raw,ok,no); if(p&&p.catch) p.catch(no);});
+  /* A clip that fails to arrive or to decode must not stay remembered as a failure: it is forgotten at once, so the next ask tries afresh. */
+  const job=(async()=>{
+    const s=det.soundscape, stop=window.AbortController?new AbortController():null, tm=setTimeout(()=>stop&&stop.abort(),15000); let raw;
+    try{ const r=await fetch(s.url,stop?{signal:stop.signal}:{}); if(!r.ok) throw new Error("clip answered "+r.status); raw=await r.arrayBuffer(); }
+    finally{ clearTimeout(tm); }
+    const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext; if(!AC) throw new Error("no audio decoder here");
+    const ctx=new AC(1,2,48000);
+    const audio=await new Promise((ok,no)=>{ setTimeout(()=>no(new Error("decoding took too long")),15000); const p=ctx.decodeAudioData(raw,ok,no); if(p&&p.catch) p.catch(no); });
     const sr=audio.sampleRate, all=audio.getChannelData(0);
     const from=Math.max(0,Math.floor((s.startTime||0)*sr)), to=Math.min(all.length,s.endTime>s.startTime?Math.ceil((s.endTime+.4)*sr):all.length), x=all.subarray(from,to);
     try{const amp=boostClip(x,sr); if(amp) BOOST[det.id]=amp;}catch(e){}
@@ -1184,12 +1188,28 @@ function specData(det){
     if(t0>0||t1<secs) CUT[det.id]={a:t0,b:t1,secs}; else delete CUT[det.id];
     return {a,bins,secs};
   })();
+  job.catch(()=>{ if(SPECS[det.id]===job) delete SPECS[det.id]; });
+  return SPECS[det.id]=job;
 }
 const specCap=(det,dated)=>(dated?shortDay(det.timestamp)+" · ":"")+clockS(det.timestamp)+(det.confidence?" · "+Math.round(det.confidence*100)+"%":"");
 /* Pictures in a long list are worked out one at a time, and only once they scroll near the screen: each clip is a fifth of a megabyte. */
 let specQ=Promise.resolve(), rangeNext=null, nowRange=null;
-const specSeen=window.IntersectionObserver?new IntersectionObserver(es=>es.forEach(x=>{ if(!x.isIntersecting) return; const el=x.target; specSeen.unobserve(el);
-  specQ=specQ.then(()=>el._det&&el.isConnected?showSpec(el,el._det,el._cap):null).catch(()=>{}); }),{rootMargin:"300px 0px"}):null;
+/* Which waiting pictures are near the screen is worked out here by position, on scroll and on a slow tick, rather than left to the
+   browser's own "came into view" signal: inside a Home Assistant dashboard frame that signal never arrived. */
+const specWait=new Set(); let specScanT=0;
+function specScan(){
+  specScanT=0; const h=innerHeight||800;
+  specWait.forEach(el=>{
+    if(!el.isConnected){ el._miss=(el._miss||0)+1; if(el._miss>6) specWait.delete(el); return; }
+    const r=el.getBoundingClientRect(); if(!r.width&&!r.height) return;
+    if(r.bottom<-300||r.top>h+300) return;
+    specWait.delete(el);
+    specQ=specQ.then(()=>el._det&&el.isConnected?Promise.race([showSpec(el,el._det,el._cap),new Promise(ok=>setTimeout(ok,9000))]):null).catch(()=>{});   /* one slow clip must not hold up the rest */
+  });
+}
+const specSoon=()=>{ if(!specScanT) specScanT=setTimeout(specScan,120); };
+addEventListener("scroll",specSoon,{passive:true,capture:true}); addEventListener("resize",specSoon);
+setInterval(()=>{ if(specWait.size) specScan(); },1500);
 function specPlay(el){ const d=el._det, box=el.closest(".takes"), chip=box&&box.querySelector(`.take[data-id="${d.id}"]`); play(d,chip||el._owner||el); }
 /* A tap plays the part with the bird in it; a tap on a faded part plays the whole clip. */
 function specTap(el,e){
@@ -1220,7 +1240,7 @@ async function showSpec(el,det,cap,lazy){
     specDrag(el);
   }
   el._cap=cap||""; el.querySelector(".cap").textContent=el._cap; queueMicrotask(()=>{paintCap(el); if(takes&&el===takes.spec){ paintVerdict(); paintTwin(); placeJudge(); }});
-  if(lazy&&specSeen&&el._asked!==det.id&&!SPECS[det.id]){ el._det=det; el.classList.add("wait"); specSeen.observe(el); return; }   /* drawn when it comes near the screen, or when it is played */
+  if(lazy&&el._asked!==det.id&&!SPECS[det.id]){ el._det=det; el._miss=0; el.classList.add("wait"); specWait.add(el); specSoon(); return; }   /* drawn when it comes near the screen, or when it is played */
   if(el._asked===det.id){el._det=det; return;}
   el._asked=det.id; el._det=det;
   try{
@@ -1231,7 +1251,12 @@ async function showSpec(el,det,cap,lazy){
     { const c=CUT[det.id]; el.querySelector(".cut.l").style.width=c?(c.a/c.secs*100)+"%":"0"; el.querySelector(".cut.r").style.width=c?((1-c.b/c.secs)*100)+"%":"0";
       el.setAttribute("aria-label",(el._label||"Picture of the song.")+(c?" Tap to play the part with the bird in it, or tap a faded part to hear the whole clip.":" Tap to play it.")); }
     el.querySelector(".pick").hidden=true; el.querySelector(".head").style.left="0%"; el.classList.remove("wait"); el.hidden=false;
-  }catch(e){ if(el._det&&el._det.id===det.id){ el._asked=null; if(!el.closest(".take")){el._det=null; el.hidden=true;} } }
+  }catch(e){ if(el._det&&el._det.id===det.id){
+    /* try again a few times, a little later each time, before settling for a card without its picture */
+    el._asked=null; if(el._triedFor!==det.id){ el._triedFor=det.id; el._tries=0; } el._tries++; el.dataset.why=String(e&&e.message||e).slice(0,90);
+    if(el._tries<=3){ el.classList.add("wait"); setTimeout(()=>{ if(el._det&&el._det.id===det.id&&!el._asked){ if(el.closest(".take")){ el._miss=0; specWait.add(el); specSoon(); } else if(el.isConnected) showSpec(el,det,el._cap); } },3000*el._tries); }
+    else if(!el.closest(".take")){ el._det=null; el.hidden=true; }
+    else{ el.classList.remove("wait"); el.classList.add("nopic"); el.title="Picture not drawn: "+el.dataset.why; el.querySelector(".cap").textContent=el._cap+" · no picture ("+el.dataset.why+")"; } } }
 }
 /* the playhead follows the audio itself, so it stays true however the page is redrawn */
 function headLoop(){
