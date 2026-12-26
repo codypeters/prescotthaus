@@ -796,7 +796,7 @@ footer a{color:inherit}
   <input type="file" id="reqPicFile" accept="image/*" hidden>
   <div class="reqrow"><small id="reqCount">0 / 500</small><span><button class="pill" id="reqClose" type="button">Close</button><button class="pill" id="reqSend" type="button">Send</button></span></div>
   <p id="reqSay" role="status"></p>
-  <div id="reqEarlier" hidden><h4>Your requests</h4><ol id="reqList"></ol></div>
+  <div id="reqEarlier" hidden><h4>Your requests and news</h4><ol id="reqList"></ol></div>
 </dialog>
 <a id="heard" href="#now" role="status" aria-live="polite" hidden><span class="hpic"></span><span class="hwords"><b></b><small></small></span></a>
 
@@ -852,7 +852,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-26.46";
+const VERSION="2026-12-26.47";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -2083,11 +2083,11 @@ const askOf=r=>{ const th=r.thread||[], q=th[th.length-1]; return r.status==="as
 let reqSeen=0; try{ reqSeen=+localStorage.getItem("haus-req-seen")||0; }catch(e){}
 const newsOf=r=>(r.status==="live"||r.status==="declined")&&r.updated>reqSeen&&r.updated>Date.now()-14*864e5;
 function paintAsks(){
-  const q=REQS.filter(askOf).length, live=REQS.filter(r=>newsOf(r)&&r.status==="live").length, news=REQS.filter(newsOf).length, n=q+news;
+  const q=REQS.filter(askOf).length, live=REQS.filter(r=>newsOf(r)&&r.status==="live"&&!r.kind).length, fresh=REQS.filter(r=>newsOf(r)&&r.kind).length, news=REQS.filter(newsOf).length, n=q+news;
   $("gearDot").hidden=!n; $("gearDot").textContent=n||"";
-  $("gear").setAttribute("aria-label",q?`Settings, ${q} question${q>1?"s":""} for you`:news?"Settings, news about your request":"Settings");
+  $("gear").setAttribute("aria-label",q?`Settings, ${q} question${q>1?"s":""} for you`:news?"Settings, news for you":"Settings");
   $("reqBtn").classList.toggle("asks",!!n);
-  $("reqBtnNote").textContent=q?(q>1?q+" questions are":"A question is")+" waiting for your answer":live?(live>1?"Your changes are live":"Your change is live"):news?"There is news about your request":"Send a request about this page";
+  $("reqBtnNote").textContent=q?(q>1?q+" questions are":"A question is")+" waiting for your answer":live?(live>1?"Your changes are live":"Your change is live"):fresh?"Something is new on your page":news?"There is news about your request":"Send a request about this page";
 }
 function reqLooked(){
   const top=Math.max(0,...REQS.filter(newsOf).map(r=>r.updated)); if(!top) return;
@@ -2126,11 +2126,11 @@ $("reqPicDrop").onclick=()=>setShot(null);
 const threadLine=x=>x.from==="w"?`<small class="rq-t">Asked back: ${esc(x.text)}</small>`:`<small class="rq-t">You answered: ${esc([x.label,x.text].filter(Boolean).join(" · "))}</small>`;
 function drawRequests(list){
   REQS=list||[]; paintAsks();
-  $("reqAsks").innerHTML=REQS.filter(newsOf).map(r=>`<section class="ask1 news"><h4>${r.status==="live"?"Your change is live":"About your request"}</h4><p class="askwas">You asked: “${esc(r.text)}”</p><p class="askq">${esc(r.note||(r.status==="live"?"It is on the page now.":"This one could not be done."))}</p></section>`).join("")+REQS.filter(askOf).map(r=>{ const {q,qi}=askOf(r);
+  $("reqAsks").innerHTML=REQS.filter(newsOf).map(r=>`<section class="ask1 news"><h4>${r.kind?"New on your page":r.status==="live"?"Your change is live":"About your request"}</h4>${r.kind?"":`<p class="askwas">You asked: “${esc(r.text)}”</p>`}<p class="askq">${esc(r.note||(r.status==="live"?"It is on the page now.":"This one could not be done."))}</p></section>`).join("")+REQS.filter(askOf).map(r=>{ const {q,qi}=askOf(r);
     return `<section class="ask1" data-id="${esc(r.id)}"><h4>A question about your request</h4><p class="askwas">You asked: “${esc(r.text)}”</p><p class="askq">${esc(q.text)}</p>`+
       (q.opts?`<div class="askopts" role="group" aria-label="Choices">${q.opts.map((o,i)=>`<button type="button" data-pick="${i}" aria-pressed="false">${o.img?`<img alt="" data-mock="${esc(r.id)}/mock/${qi}-${i}.jpg">`:""}<span>${esc(o.label)}</span></button>`).join("")}</div>`:"")+
       `<textarea rows="2" maxlength="500" aria-label="Your answer" placeholder="${q.opts?"Or say it in your own words":"Your answer"}"></textarea><div class="reqrow"><small role="status"></small><span><button class="pill askgo" type="button">Send answer</button></span></div></section>`; }).join("");
-  $("reqList").innerHTML=REQS.map(r=>`<li><p>${esc(r.text)}</p>${r.img?`<img class="rq-shot" alt="The picture you sent" data-mock="${esc(r.id)}/shot.jpg">`:""}${(r.thread||[]).map(threadLine).join("")}<small><b class="rq-${esc(r.status)}">${REQ_WORDS[r.status]||"Received"}</b> · ${new Date(r.at).toLocaleDateString([], {month:"short",day:"numeric"})}${r.note?" · "+esc(r.note):""}</small></li>`).join("");
+  $("reqList").innerHTML=REQS.map(r=>r.kind?`<li><p>${esc(r.note)}</p><small><b>New on your page</b> · ${new Date(r.at).toLocaleDateString([], {month:"short",day:"numeric"})}</small></li>`:`<li><p>${esc(r.text)}</p>${r.img?`<img class="rq-shot" alt="The picture you sent" data-mock="${esc(r.id)}/shot.jpg">`:""}${(r.thread||[]).map(threadLine).join("")}<small><b class="rq-${esc(r.status)}">${REQ_WORDS[r.status]||"Received"}</b> · ${new Date(r.at).toLocaleDateString([], {month:"short",day:"numeric"})}${r.note?" · "+esc(r.note):""}</small></li>`).join("");
   $("reqBox").querySelectorAll("img[data-mock]").forEach(mockPic);
   $("reqEarlier").hidden=!REQS.length;
 }
