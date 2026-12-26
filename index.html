@@ -332,6 +332,7 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .micsteps button.asks{border-color:var(--jay)}.micsteps button.asks small{color:var(--jay);opacity:1}
 .ask1{border:1.5px solid var(--jay);border-radius:8px;padding:2px 14px 6px;margin:6px 0 18px;background:var(--paper)}
 #reqBox .ask1 h4{margin-top:14px;color:var(--jay)}
+#reqBox .ask1.news p.askq{margin-bottom:10px}
 #reqBox .ask1 p.askwas{font-size:13px;margin:8px 0 6px;overflow-wrap:anywhere}
 #reqBox .ask1 p.askq{color:var(--ink);font:600 17px/1.35 var(--body);margin:0 0 12px;overflow-wrap:anywhere}
 .askopts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0 0 10px}
@@ -835,7 +836,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-26.41";
+const VERSION="2026-12-26.42";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -2057,12 +2058,20 @@ const REQ_WORDS={received:"Received",considering:"Being considered",asking:"A qu
    She answers once, by picking, writing, or both. The gear shows how many questions are waiting. */
 let REQS=[]; const MOCKPIC={};
 const askOf=r=>{ const th=r.thread||[], q=th[th.length-1]; return r.status==="asking"&&q&&q.from==="w"?{q,qi:th.length-1}:null; };
+/* News: a request that was carried out (or could not be) since she last looked. It counts toward the badge and is
+   shown at the top of the sheet until she has opened and closed it once. */
+let reqSeen=0; try{ reqSeen=+localStorage.getItem("haus-req-seen")||0; }catch(e){}
+const newsOf=r=>(r.status==="live"||r.status==="declined")&&r.updated>reqSeen&&r.updated>Date.now()-14*864e5;
 function paintAsks(){
-  const n=REQS.filter(askOf).length;
+  const q=REQS.filter(askOf).length, live=REQS.filter(r=>newsOf(r)&&r.status==="live").length, news=REQS.filter(newsOf).length, n=q+news;
   $("gearDot").hidden=!n; $("gearDot").textContent=n||"";
-  $("gear").setAttribute("aria-label",n?`Settings, ${n} question${n>1?"s":""} for you`:"Settings");
+  $("gear").setAttribute("aria-label",q?`Settings, ${q} question${q>1?"s":""} for you`:news?"Settings, news about your request":"Settings");
   $("reqBtn").classList.toggle("asks",!!n);
-  $("reqBtnNote").textContent=n?(n>1?n+" questions are":"A question is")+" waiting for your answer":"Send a request about this page";
+  $("reqBtnNote").textContent=q?(q>1?q+" questions are":"A question is")+" waiting for your answer":live?(live>1?"Your changes are live":"Your change is live"):news?"There is news about your request":"Send a request about this page";
+}
+function reqLooked(){
+  const top=Math.max(0,...REQS.filter(newsOf).map(r=>r.updated)); if(!top) return;
+  reqSeen=top; try{localStorage.setItem("haus-req-seen",String(top))}catch(e){} paintAsks();
 }
 async function reqSync(){
   if(!RELAY||!ownerKey) return;
@@ -2076,7 +2085,7 @@ function mockPic(img){
 const threadLine=x=>x.from==="w"?`<small class="rq-t">Asked back: ${esc(x.text)}</small>`:`<small class="rq-t">You answered: ${esc([x.label,x.text].filter(Boolean).join(" · "))}</small>`;
 function drawRequests(list){
   REQS=list||[]; paintAsks();
-  $("reqAsks").innerHTML=REQS.filter(askOf).map(r=>{ const {q,qi}=askOf(r);
+  $("reqAsks").innerHTML=REQS.filter(newsOf).map(r=>`<section class="ask1 news"><h4>${r.status==="live"?"Your change is live":"About your request"}</h4><p class="askwas">You asked: “${esc(r.text)}”</p><p class="askq">${esc(r.note||(r.status==="live"?"It is on the page now.":"This one could not be done."))}</p></section>`).join("")+REQS.filter(askOf).map(r=>{ const {q,qi}=askOf(r);
     return `<section class="ask1" data-id="${esc(r.id)}"><h4>A question about your request</h4><p class="askwas">You asked: “${esc(r.text)}”</p><p class="askq">${esc(q.text)}</p>`+
       (q.opts?`<div class="askopts" role="group" aria-label="Choices">${q.opts.map((o,i)=>`<button type="button" data-pick="${i}" aria-pressed="false">${o.img?`<img alt="" data-mock="${esc(r.id)}/mock/${qi}-${i}.jpg">`:""}<span>${esc(o.label)}</span></button>`).join("")}</div>`:"")+
       `<textarea rows="2" maxlength="500" aria-label="Your answer" placeholder="${q.opts?"Or say it in your own words":"Your answer"}"></textarea><div class="reqrow"><small role="status"></small><span><button class="pill askgo" type="button">Send answer</button></span></div></section>`; }).join("");
@@ -2126,6 +2135,7 @@ $("micSteps").addEventListener("click",async e=>{
   }catch(err){ drawMic(); $("micSay").textContent="Could not send that just now."; }
 });
 $("micBtn").onclick=openMic; $("micClose").onclick=()=>$("micBox").close();
+$("reqBox").addEventListener("close",reqLooked);
 $("reqBtn").onclick=openRequests; $("reqClose").onclick=()=>$("reqBox").close();
 $("reqText").oninput=()=>{ $("reqCount").textContent=$("reqText").value.length+" / 500"; };
 $("reqSend").onclick=async()=>{
