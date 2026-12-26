@@ -322,6 +322,10 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .verdict span{flex-wrap:wrap}
 #reqBox,#micBox,#setBox{width:min(92vw,520px);max-height:86vh;border:1px solid var(--ink);border-radius:10px;padding:22px;background:var(--sheet);color:var(--ink)}
 #reqBox::backdrop,#micBox::backdrop,#setBox::backdrop{background:rgba(10,20,26,.55)}
+.dlgx{position:sticky;top:0;float:right;z-index:3;display:grid;place-items:center;width:40px;height:40px;margin:-10px -10px 4px 10px;padding:0;border:1px solid var(--rule);border-radius:50%;background:var(--sheet);color:var(--ink);cursor:pointer}
+.dlgx svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.dlgx:hover{border-color:var(--ink)}
+#picBox .dlgx{margin:-6px -6px 6px 10px}
 #reqBox h3,#micBox h3,#setBox h3{font:800 24px/1 var(--display);letter-spacing:-.02em;margin:0 0 8px}
 #reqBox h4,#micBox h4,#setBox h4{font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:20px 0 0}
 #reqBox p,#micBox p,#setBox p{margin:0 0 12px;font-size:15px;color:var(--muted)}
@@ -773,7 +777,7 @@ footer a{color:inherit}
     <button id="reqBtn" type="button" hidden>Ask for a change<small id="reqBtnNote">Send a request about this page</small></button>
     <button id="iAgain" type="button" hidden>Play the introduction<small>The opening from Christmas morning</small></button>
   </div>
-  <div class="reqrow"><small id="setVer"></small><span><button class="pill" id="setClose" type="button">Close</button></span></div>
+  <div class="reqrow"><small id="setVer"></small></div>
 </dialog>
 <dialog id="picBox" aria-labelledby="picTitle">
   <img id="picImg" alt="">
@@ -788,7 +792,7 @@ footer a{color:inherit}
   <div class="micsteps" id="micSteps" role="group" aria-label="Sensitivity"></div>
   <p id="micSay" role="status"></p>
   <p class="micfacts" id="micFacts"></p>
-  <div class="reqrow"><small>A change pauses listening for about five seconds.</small><span><button class="pill" id="micClose" type="button">Close</button></span></div>
+  <div class="reqrow"><small>A change pauses listening for about five seconds.</small></div>
 </dialog>
 <dialog id="reqBox" aria-labelledby="reqTitle">
   <h3 id="reqTitle">Ask for a change</h3>
@@ -798,7 +802,7 @@ footer a{color:inherit}
   <div id="reqPic" hidden><img id="reqPicImg" alt="Your picture"><button class="pill" id="reqPicDrop" type="button">Remove picture</button></div>
   <p class="reqpic" id="reqPicHint"><button class="linkish" id="reqPicAdd" type="button">Add a screenshot</button>, or paste one here, to show what you mean.</p>
   <input type="file" id="reqPicFile" accept="image/*" hidden>
-  <div class="reqrow"><small id="reqCount">0 / 500</small><span><button class="pill" id="reqClose" type="button">Close</button><button class="pill" id="reqSend" type="button">Send</button></span></div>
+  <div class="reqrow"><small id="reqCount">0 / 500</small><span><button class="pill" id="reqToSet" type="button" hidden>Settings</button><button class="pill" id="reqSend" type="button">Send</button></span></div>
   <p id="reqSay" role="status"></p>
   <div id="reqEarlier" hidden><h4>Your requests and news</h4><ol id="reqList"></ol></div>
 </dialog>
@@ -856,7 +860,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-26.48";
+const VERSION="2026-12-26.49";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -2193,9 +2197,10 @@ $("micSteps").addEventListener("click",async e=>{
     else{ drawMic(); $("micSay").textContent=r.status===429?"That is enough changes for one day. Try again tomorrow.":"Could not send that just now."; }
   }catch(err){ drawMic(); $("micSay").textContent="Could not send that just now."; }
 });
-$("micBtn").onclick=openMic; $("micClose").onclick=()=>$("micBox").close();
-$("reqBox").addEventListener("close",()=>{ reqLooked(); if(reqViaGear){ reqViaGear=false; openSettings(); } });
-$("reqBtn").onclick=openRequests; $("reqClose").onclick=()=>$("reqBox").close();
+$("micBtn").onclick=openMic;
+let reqToSet=false;                                     /* she asked for Settings from the sheet the gear opened */
+$("reqBox").addEventListener("close",()=>{ reqLooked(); reqViaGear=false; $("reqToSet").hidden=true; if(reqToSet){ reqToSet=false; openSettings(); } });
+$("reqBtn").onclick=openRequests; $("reqToSet").onclick=()=>{ reqToSet=true; $("reqBox").close(); };
 $("reqText").oninput=()=>{ $("reqCount").textContent=$("reqText").value.length+" / 500"; };
 $("reqSend").onclick=async()=>{
   const text=$("reqText").value.trim(), say=$("reqSay"); if(text.length<4){ say.textContent="Write a few words first."; return; }
@@ -2220,12 +2225,19 @@ $("themeSteps").innerHTML=THEMES.map(m=>`<button type="button" data-theme-mode="
 function paintThemeSteps(){ document.querySelectorAll("#themeSteps button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.themeMode===themeMode))); $("themeSay").textContent=THEME_NOTES[themeMode]; }
 $("themeSteps").onclick=e=>{ const b=e.target.closest("button[data-theme-mode]"); if(!b) return; themeMode=b.dataset.themeMode; try{localStorage.setItem("haus-theme",themeMode)}catch(_){} paintTheme(); paintThemeSteps(); };
 paintThemeSteps(); setInterval(paintTheme,60000); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) paintTheme(); });
-/* The gear opens Settings. While its badge is showing it goes straight to what the badge is about (a question, or news
-   of a finished request); closing that sheet then lands on Settings. */
+/* The gear opens Settings. While its badge is showing it goes straight to what the badge is about (a question, or
+   news); that sheet then carries a Settings button, so Settings is never out of reach. */
 let reqViaGear=false;
 const openSettings=()=>{ $("setVer").textContent="Version "+VERSION; $("setBox").showModal(); };
-$("gear").onclick=()=>{ if(!$("gearDot").hidden&&RELAY&&ownerKey){ reqViaGear=true; openRequests(); } else openSettings(); };
-$("setClose").onclick=()=>$("setBox").close();
+$("gear").onclick=()=>{ if(!$("gearDot").hidden&&RELAY&&ownerKey){ reqViaGear=true; $("reqToSet").hidden=false; openRequests(); } else openSettings(); };
+/* Every sheet closes the same way: the X in its top right corner, a click or tap outside it, or Escape. */
+document.querySelectorAll("dialog").forEach(d=>{
+  const x=document.createElement("button"); x.type="button"; x.className="dlgx"; x.setAttribute("aria-label","Close");
+  x.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'; x.onclick=e=>{ e.stopPropagation(); d.close(); }; d.prepend(x);
+  const out=e=>{ const r=d.getBoundingClientRect(); return e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom); };
+  let down=false; d.addEventListener("pointerdown",e=>{ down=out(e); });        /* a drag that began inside (selecting text) never closes it */
+  d.addEventListener("click",e=>{ if(down&&out(e)) d.close(); down=false; });
+});
 $("feedSec").addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b) return; const d=b.dataset;
   if(b.id==="feedMore"){ feedAll=!feedAll; drawFeeder(true); return; }
