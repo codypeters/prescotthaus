@@ -131,12 +131,12 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 .latest .photo{display:block;margin:0 -20px;aspect-ratio:5/4;background:var(--rule) center/cover no-repeat}
 .latest .words{padding:18px 0 4px}
 .kicker{font:600 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--jay);margin:0 0 10px}
-.latest h2{font:800 clamp(40px,12.5vw,84px)/.9 var(--display);letter-spacing:-.04em;margin:0;text-wrap:balance}
-.sci{font:italic 500 clamp(19px,5.4vw,25px)/1.2 var(--body);color:var(--ink);margin:10px 0 0}
+.latest h2{font:800 clamp(31px,9.4vw,60px)/.95 var(--display);letter-spacing:-.035em;margin:0;text-wrap:balance}
+.sci{font:italic 500 clamp(21px,6.2vw,30px)/1.2 var(--body);color:var(--ink);margin:9px 0 0}
 /* the scientific name, taken apart: what each half means, and the family it sits in */
-.scinote{margin:9px 0 0;font:400 14px/1.45 var(--body);color:var(--muted);max-width:52ch}
-.scinote p{margin:3px 0 0}
-.scinote b{font:italic 600 14px/1.45 var(--body);color:var(--ink);margin-right:7px}
+.scinote{margin:11px 0 0;padding:9px 0 1px 12px;border-left:2px solid var(--jay);font:400 15px/1.45 var(--body);color:var(--ink);max-width:54ch}
+.scinote p{margin:0 0 6px}
+.scinote b{font:italic 600 16px/1.4 var(--body);color:var(--ink);margin-right:8px}
 .scinote .fam b{font-style:normal}
 .scinote a{color:inherit}
 .scinote .scihead{font:600 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;margin:0 0 6px}
@@ -718,7 +718,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.25";
+const VERSION="2026-12-25.26";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
