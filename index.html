@@ -731,7 +731,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.29";
+const VERSION="2026-12-25.30";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -949,7 +949,7 @@ let TREEP=null, treeLast=null; const treeData=()=>TREEP||(TREEP=fetch("tree.json
 async function drawTree(top,mine){
   const box=$("sumTree"), wrap=$("sumTreeBox"), [T,N]=await Promise.all([treeData(),nameNotes()]); if(mine!==undefined&&mine!==seq) return;
   const want={}; top.forEach(t=>{ if(t.species.scientificName) want[t.species.scientificName]=t; });
-  const prune=n=>{ if(n.s) return want[n.s]?{s:n.s,t:want[n.s]}:null; const c=n.c.map(prune).filter(Boolean).reverse(); if(!c.length) return null; if(c.length===1){ if(n.n&&!c[0].s&&!c[0].n) c[0].n=n.n; return c[0]; } return n.n?{c,n:n.n}:{c}; };   /* reversed: the earliest branches (waterfowl, landfowl) come first, as in a field guide */
+  const prune=n=>{ if(n.s) return want[n.s]?{s:n.s,t:want[n.s]}:null; const c=n.c.map(prune).filter(Boolean).reverse(); if(!c.length) return null; if(c.length===1){ if(n.n&&!c[0].s&&!c[0].n) c[0].n=n.n; if(!n.u) c[0].u=0; return c[0]; } const o={c}; if(n.n) o.n=n.n; if(n.u) o.u=1; return o; };   /* a grouping is disputed only if every split it stands for is */   /* reversed: the earliest branches (waterfowl, landfowl) come first, as in a field guide */
   const root=T&&T.tree&&prune(T.tree); if(!root||root.s){ wrap.hidden=true; treeLast=null; return; }
   const leaves=[]; (function walk(n){ if(n.s) leaves.push(n); else n.c.forEach(walk); })(root);
   const placed=new Set(leaves.map(l=>l.s)), left=top.filter(t=>!placed.has(t.species.scientificName)).map(t=>t.species.commonName);
@@ -963,8 +963,9 @@ async function drawTree(top,mine){
     if(o&&o!==po){ lab.push(o); say(o,ORDER_EN[o]||""); } if(f&&f!==pf){ lab.push(f); say(f,low(ls[0].famEn||"")); }
     if(!lab.length&&n.n&&n!==root&&!o){ lab.push(n.n); say(n.n,CLADE_EN[n.n]||""); }
     n.lab=lab; if(!n.s) n.c.forEach(c=>tag(c,f||pf,o||po)); })(root,null,null);
+  let doubt=0; (function cnt(n){ if(n.s) return; n.c.forEach(c=>{ if(!c.s&&c.u) doubt++; cnt(c); }); })(root);
   box.innerHTML=`<svg aria-hidden="true"></svg><div class="prows">${html}</div>`; wrap.hidden=false; treeLast={root,leaves};
-  $("sumTreeNote").innerHTML=`Birds whose branches meet further to the right are closer relatives; birds joined only at the far left are the most distant. Each named branch is an order (ending in -formes) or a family (ending in -idae), and every bird beyond it belongs to that group. The branching follows the Open Tree of Life, which combines ${T.studies||"many"} published studies. It shows the order of the splits, not how long ago they happened.`+(left.length?` Not placed in the tree: ${esc(left.join(", "))}.`:"")
+  $("sumTreeNote").innerHTML=`Birds whose branches meet further to the right are closer relatives; birds joined only at the far left are the most distant. Each named branch is an order (ending in -formes) or a family (ending in -idae), and every bird beyond it belongs to that group. The branching follows the <a href="https://tree.opentreeoflife.org/" target="_blank" rel="noopener">Open Tree of Life</a>${T.synth?" (synthesis "+esc(T.synth)+")":""}, which combines ${T.studies||"many"} published studies. It shows the order of the splits, not how long ago they happened.`+(doubt?` A dashed branch is a grouping that more of those published trees dispute than support, so read it as the current best estimate; the deep splits among the bird orders are still being worked out.`:"")+(left.length?` Not placed in the tree: ${esc(left.join(", "))}.`:"")
     +`<span class="pkey">${key.filter(k=>k[1]).map(k=>`<span><b>${esc(k[0])}</b> ${esc(k[1])}</span>`).join("")}</span>`;
   SP_TREE(); 
 }
@@ -973,13 +974,13 @@ function SP_TREE(){
   const W=box.clientWidth, TW=Math.round(Math.max(150,Math.min(420,W*.5))); rows.style.marginLeft=(TW+10)+"px";
   const top0=box.getBoundingClientRect().top; leaves.forEach((l,i)=>{ const r=rows.querySelector(`.ps[data-i="${i}"]`).getBoundingClientRect(); l.y=r.top-top0+r.height/2; l.h=0; });
   (function h(n){ if(!n.s){ n.c.forEach(h); n.h=1+Math.max(...n.c.map(c=>c.h)); n.y=(n.c[0].y+n.c[n.c.length-1].y)/2; } })(root);
-  const X=n=>n.s?TW+4:Math.round((3+(TW-6)*(1-n.h/root.h))*10)/10; let d="", t="";
+  const X=n=>n.s?TW+4:Math.round((3+(TW-6)*(1-n.h/root.h))*10)/10; let d="", dd="", t="";
   /* a branch's name sits on the line that leads to it, hard against the end where its birds begin */
   const name=(n,px)=>{ (n.lab||[]).forEach(txt=>{ const big=!/idae$/.test(txt), w=txt.length*(big?7.1:5.9)+4, end=n.s?TW:X(n)-4, x=Math.min(TW,Math.max(end,w+2));   /* orders ride above the line, families below it */
       t+=`<text x="${x}" y="${big?n.y-5:n.y+13}" text-anchor="end" class="${big?"o":""}">${esc(txt)}</text>`; }); };
-  (function draw(n,px){ name(n,px); if(n.s) return; const x=X(n); d+=`M${x} ${n.c[0].y}V${n.c[n.c.length-1].y}`; n.c.forEach(c=>{ d+=`M${x} ${c.y}H${X(c)}`; draw(c,x); }); })(root,0);
+  (function draw(n,px){ name(n,px); if(n.s) return; const x=X(n); d+=`M${x} ${n.c[0].y}V${n.c[n.c.length-1].y}`; n.c.forEach(c=>{ const seg=`M${x} ${c.y}H${X(c)}`; if(!c.s&&c.u) dd+=seg; else d+=seg; draw(c,x); }); })(root,0);
   const H=box.clientHeight; svg.setAttribute("width",TW+6); svg.setAttribute("height",H); svg.setAttribute("viewBox",`0 0 ${TW+6} ${H}`);
-  svg.innerHTML=`<path d="M0 ${root.y}H${X(root)}${d}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>${t}`;
+  svg.innerHTML=`<path d="M0 ${root.y}H${X(root)}${d}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>${dd?`<path d="${dd}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 4"/>`:""}${t}`;
 }
 addEventListener("resize",()=>{ clearTimeout(SP_TREE.t); SP_TREE.t=setTimeout(SP_TREE,150); });
 let unsureDone; const unsureReady=new Promise(r=>unsureDone=r);
