@@ -214,6 +214,9 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 /* at the feeder: close-ups from the camera. One is shown to everyone only after the owner chooses that from her link. */
 .shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 10px;margin-top:14px}
 .shots[hidden]{display:none}
+#feedShown{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.feedmore{margin:14px 0 0}
+@media (max-width:480px){#feedShown{grid-template-columns:repeat(2,1fr)}}
 #feedSec{scroll-margin-top:14px}
 .shot{margin:0;min-width:0}
 .shot .pic{display:block;width:100%;aspect-ratio:1/1;padding:0;border:0;border-radius:0;background:var(--rule);color:var(--muted);font:400 12px/1.4 var(--mono);cursor:zoom-in;overflow:hidden}
@@ -647,6 +650,19 @@ footer a{color:inherit}
 </section>
 <p class="empty" id="waiting">The microphone is listening. The first bird of the day will show up here.</p>
 
+<section class="sec" id="feedSec" hidden>
+  <h3>At the feeder</h3>
+  <p class="note">Our own close-ups, from the camera by the feeder. Each bird here was named from its photo alone, so it stays apart from the Haus list: a photo adds nothing there, only the microphone does.</p>
+  <div class="decide" id="feedOwn" hidden>
+    <h4>Photos to decide<b id="feedN"></b></h4>
+    <p class="note" id="feedOwnNote"></p>
+    <div class="shots" id="feedWait"></div>
+  </div>
+  <p class="note onpage" id="feedShownNote" hidden>On the page now, for everyone. Tap one to see it larger, or to take it down.</p>
+  <div class="shots" id="feedShown"></div>
+  <p class="feedmore" id="feedMoreW" hidden><button class="pill" id="feedMore" type="button"></button></p>
+</section>
+
 <section class="sec">
   <h3>Just heard</h3>
   <p class="note">The last fifteen songs, newest first. Tap a photo for the bird’s own page, or a song to hear just that one.</p>
@@ -657,18 +673,6 @@ footer a{color:inherit}
   <h3>Today's sheet</h3>
   <p class="note" id="todayNote">One mark for every song. Tap a photo for the bird’s own page, or its name to hear every song it sang today.</p>
   <ul class="ledger" id="today"></ul>
-</section>
-
-<section class="sec" id="feedSec" hidden>
-  <h3>At the feeder</h3>
-  <p class="note">Close-ups from the camera by the feeder. Each bird here was named from its photo alone, so it stays apart from the Haus list: a photo adds nothing there, only the microphone does.</p>
-  <div class="decide" id="feedOwn" hidden>
-    <h4>Photos to decide<b id="feedN"></b></h4>
-    <p class="note" id="feedOwnNote"></p>
-    <div class="shots" id="feedWait"></div>
-  </div>
-  <p class="note onpage" id="feedShownNote" hidden>On the page now, for everyone. Tap one to see it larger, or to take it down.</p>
-  <div class="shots" id="feedShown"></div>
 </section>
 
 <p class="note seelist"><a href="#list">The Haus list</a>, every bird heard here, has its own tab.</p>
@@ -852,7 +856,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-26.47";
+const VERSION="2026-12-26.48";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1008,11 +1012,24 @@ async function relaySync(){
 /* At the feeder: close-ups from the camera by the feeder, each named from the picture alone. The relay keeps a photo from
    everyone but the owner's link until she chooses to show it, and deletes one she keeps private. A bird in a photo never
    joins the Haus list, the counts or the tree: only the microphone does that. */
-let FEED=[], feedKey=null, picId=null; const FEEDPIC={}, feedId=id=>/^[A-Za-z0-9_-]{6,48}$/.test(id||"");
+let FEED=[], feedKey=null, picId=null, feedAll=false; const FEED_FIRST=4; const FEEDPIC={}, feedId=id=>/^[A-Za-z0-9_-]{6,48}$/.test(id||"");
 const feedClean=l=>l.filter(p=>p&&feedId(p.id)&&typeof p.bird==="string"&&p.bird&&p.ts>0), feedOn=p=>(p.st||"y")==="y";
 const feedWhen=ts=>{ const d=new Date(ts*1000); return d.toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})+", "+clock(d); };
 const feedSrc=p=>`${RELAY}/feeder/${p.id}.jpg`, feedSure=p=>`${Math.round(p.c)}% sure`;
 const feedHaus=p=>{ const s=String(p.sci||"").toLowerCase(); return s?LIFE_SP.find(o=>String(o.scientificName||SCI[o.id]||"").toLowerCase()===s):null; };   /* the same species, by its exact scientific name */
+/* Our own photo. When a bird the microphone hears has also been photographed at the feeder, and she has chosen to show
+   that photo, it leads: the latest-visitor picture and the bird's own page open on it, with the public photos after it.
+   A photo she has not chosen to show is never used here; the public photo stands in. */
+let heroSp=null;
+const feedOurs=sp=>{ const s=String((sp&&(sp.scientificName||SCI[sp.id]))||"").toLowerCase(); return s?FEED.filter(p=>feedOn(p)&&String(p.sci||"").toLowerCase()===s).sort((a,b)=>b.ts-a.ts)[0]||null:null; };
+const oursCred=p=>"Our photo · the feeder camera · "+feedWhen(p.ts);
+function heroPics(sp,want){
+  const pic=$("hPic"), mine=feedOurs(sp), gid=String(sp.id)+(mine?":"+mine.id:"");
+  if(mine) pic.style.backgroundImage=`url("${feedSrc(mine)}")`;
+  else heroPhoto(sp).then(u=>{ if(u&&lastId===want&&!feedOurs(sp)) pic.style.backgroundImage=`url("${u}")`; });
+  if(pic.dataset.gal!==gid) clearGallery(pic);                 /* never the last bird's photos over this one */
+  setTimeout(()=>drawGallery(pic,sp,gid,()=>lastId===want).then(g=>{ if(lastId===want) slideShow(g,want); }).catch(()=>{}),0);
+}
 async function feederSync(){
   if(!RELAY) return;
   try{
@@ -1030,8 +1047,10 @@ const shotCard=(p,wait)=>`<figure class="shot" data-id="${p.id}"><button class="
 function drawFeeder(force){
   const own=isOwner(), shown=FEED.filter(feedOn), wait=own?FEED.filter(p=>p.st==="p"):[];
   const key=JSON.stringify([own,shown.map(p=>p.id),wait.map(p=>p.id)]); if(key===feedKey&&!force) return; feedKey=key;
+  if(heroSp&&lastId) heroPics(heroSp,lastId);                  /* a photo shown or taken down changes whose picture leads */
   $("feedSec").hidden=!(shown.length||own);
-  $("feedShown").innerHTML=shown.map(p=>shotCard(p)).join(""); $("feedShown").hidden=!shown.length; $("feedShownNote").hidden=!(own&&shown.length);
+  $("feedShown").innerHTML=(feedAll?shown:shown.slice(0,FEED_FIRST)).map(p=>shotCard(p)).join(""); $("feedShown").hidden=!shown.length;
+  $("feedMoreW").hidden=shown.length<=FEED_FIRST; $("feedMore").textContent=feedAll?"Show fewer":`Show all ${shown.length} photos`; $("feedShownNote").hidden=!(own&&shown.length);
   $("feedOwn").hidden=!own; $("sFeedW").hidden=!wait.length; $("sFeed").textContent=wait.length; $("sFeedT").textContent=wait.length===1?"photo to decide":"photos to decide";
   if(!own) return;
   $("feedN").textContent=wait.length||""; $("feedWait").hidden=!wait.length;
@@ -1276,6 +1295,7 @@ const clearGallery=box=>{ box.querySelectorAll(".gal,.galdots,.galcred,.galnav")
 async function drawGallery(box,sp,id,still){
   if(box.dataset.gal===id) return box._gal||null;
   let list=[]; try{ list=await gallery(sp); }catch(e){}
+  { const mine=feedOurs(sp); if(mine) list=[{src:feedSrc(mine),small:feedSrc(mine),cred:oursCred(mine)},...list]; }
   if(!still()) return null; if(box.dataset.gal===id) return box._gal||null;
   clearGallery(box); box.dataset.gal=id;
   if(list.length<2) return null;
@@ -1800,9 +1820,7 @@ async function load(){
     if(d.id!==lastId){
       if(lastId){box.classList.remove("arrive"); void box.offsetWidth; box.classList.add("arrive");}
       $("hPic").style.backgroundImage=`url("${d.species.imageUrl||d.species.thumbnailUrl}")`;
-      {const want=d.id; heroPhoto(d.species).then(u=>{if(u && lastId===want) $("hPic").style.backgroundImage=`url("${u}")`;});
-       const pic=$("hPic"), gid=String(d.species.id); if(pic.dataset.gal!==gid) clearGallery(pic);                 /* never the last bird's photos over this one */
-       setTimeout(()=>drawGallery(pic,d.species,gid,()=>lastId===want).then(g=>{ if(lastId===want) slideShow(g,want); }).catch(()=>{}),0);}
+      heroSp=d.species; heroPics(d.species,d.id);
       $("hPic").setAttribute("aria-label","Open the "+d.species.commonName+" page");
       $("hPic").href="#bird-"+d.species.id; $("hMore").href=learn(d.species);
       $("hMore").textContent="Learn about the "+d.species.commonName;
@@ -2210,6 +2228,7 @@ $("gear").onclick=()=>{ if(!$("gearDot").hidden&&RELAY&&ownerKey){ reqViaGear=tr
 $("setClose").onclick=()=>$("setBox").close();
 $("feedSec").addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b) return; const d=b.dataset;
+  if(b.id==="feedMore"){ feedAll=!feedAll; drawFeeder(true); return; }
   if(d.big) openPic(d.big);
   else if(d.show) feedDecide(d.show,true,b);
   else if(d.keep) b.parentNode.innerHTML=`<p class="ask">Keeping it private deletes the photo. It cannot be brought back.</p><button class="pill" type="button" data-keepyes="${d.keep}">Delete it</button><button class="pill" type="button" data-keepno="1">Not yet</button>`;
