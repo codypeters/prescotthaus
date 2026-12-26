@@ -731,7 +731,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.28";
+const VERSION="2026-12-25.29";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -827,6 +827,15 @@ function alsoSearch(bar){
       const ids=new Set(local.map(o=>String(o.id))); show([...local,...found.filter(o=>!ids.has(String(o.id)))],true);
     }catch(e){ show(local,true); } },350);
 }
+/* Which of the station's models heard each song. The station sends this to the relay; BirdWeather itself carries one score and no models.
+   Shown beside the score. It changes no list: whether agreement should ease the Not sure rule waits on real numbers. */
+let MODELS={};
+function modelNote(det,spId){
+  const id=spId||(det.species&&det.species.id), sci=((det.species&&det.species.scientificName)||SCI[id]||(SP[id]||{}).scientificName||"").toLowerCase(); if(!sci||!det.timestamp) return "";
+  const m=MODELS[Math.round(Date.parse(det.timestamp)/1000)+"|"+sci]; if(!m||m.length<2) return ""; const heard=m.filter(x=>x[1]>0);
+  return heard.length>=2?"both models":heard.length===1?heard[0][0]+" only":"";
+}
+const withModels=(t,det,spId)=>{ const n=modelNote(det,spId); return n?t+" · "+n:t; };
 const relayHead=()=>({"Content-Type":"application/json","X-Haus-Key":ownerKey||""});
 async function pushVerdict(id){
   const v=VERD[id]; if(!RELAY||!ownerKey||!v) return false;
@@ -848,6 +857,7 @@ async function relaySync(){
     for(const [id,v] of Object.entries(j.verdicts||{})) next[id]={...v,ok:1};
     if(ownerKey) for(const [id,v] of Object.entries(VERD)) if(!v.ok&&!next[id]) next[id]=v;          /* not sent yet: keep it and try again */
     VERD=next; VSHARED=true; if(JSON.stringify(VERD)!==was) verdictChanged(before);
+    fetch(`${RELAY}/models`).then(r=>r.ok?r.json():null).then(j=>{ if(j&&j.models) MODELS=j.models; }).catch(()=>{});
     { const na={}, wasA=JSON.stringify(ALSO); for(const [id,l] of Object.entries(j.also||{})) if(Array.isArray(l)) na[id]={sp:l,ok:1};
       if(ownerKey) for(const [id,a] of Object.entries(ALSO)) if(!a.ok&&!na[id]) na[id]=a;
       ALSO=na; saveAlso(); if(JSON.stringify(ALSO)!==wasA) paintAlso(); }
@@ -1300,7 +1310,7 @@ function specData(det){
   job.catch(()=>{ if(SPECS[det.id]===job) delete SPECS[det.id]; });
   return SPECS[det.id]=job;
 }
-const specCap=(det,dated)=>(dated?shortDay(det.timestamp)+" · ":"")+clockS(det.timestamp)+(det.confidence?" · "+Math.round(det.confidence*100)+"%":"");
+const specCap=(det,dated)=>withModels((dated?shortDay(det.timestamp)+" · ":"")+clockS(det.timestamp)+(det.confidence?" · "+Math.round(det.confidence*100)+"%":""),det,takes&&!det.species?takes.id:null);
 /* Pictures in a long list are worked out one at a time, and only once they scroll near the screen: each clip is a fifth of a megabyte. */
 let specQ=Promise.resolve(), rangeNext=null, nowRange=null;
 /* Which waiting pictures are near the screen is worked out here by position, on scroll and on a slow tick, rather than left to the
@@ -1529,7 +1539,7 @@ function drawTakes(tk){
     const b=document.createElement("div"); b.className="take"; b.dataset.id=n.id; const pct=Math.round(n.confidence*100), when=(dated?shortDay(n.timestamp)+" · ":"")+clockS(n.timestamp);
     if(!n.soundscape||!n.soundscape.url){ b.classList.add("mute"); b.innerHTML=`<span>${when}</span><small>${pct}% · no recording kept</small>`; }
     else{ const sp=document.createElement("div"); sp.className="spec"; sp._label=`${tk.name} song from ${tk.multi?niceDay(n.timestamp.slice(0,10))+", ":""}${clockS(n.timestamp)}, ${pct}% sure.`;
-      b.appendChild(sp); b._spec=sp; sp._owner=b; showSpec(sp,n,when+" · "+pct+"%",true); }
+      b.appendChild(sp); b._spec=sp; sp._owner=b; showSpec(sp,n,withModels(when+" · "+pct+"%",n,tk.id),true); }
     if(tk.vbar&&VERD[n.id]) b.dataset.v=VERD[n.id].v;
     if(playingId===n.id&&!player.paused){ if(!playingEl||!playingEl.isConnected||playingEl.classList.contains("take")){b.classList.add("playing","sounding"); playingEl=b;}
       if(b._spec){ showSpec(b._spec,n,b._spec._cap); liveSpec=b._spec; b._spec.classList.add("live"); } }
@@ -1623,7 +1633,7 @@ async function load(){
       showSpec($("hSpec"),d,specCap(d));
       lastId=d.id;
     }
-    $("hWhen").textContent=`${clock(d.timestamp)} · ${ago(d.timestamp)} · ${Math.round(d.confidence*100)}% sure`;
+    $("hWhen").textContent=withModels(`${clock(d.timestamp)} · ${ago(d.timestamp)} · ${Math.round(d.confidence*100)}% sure`,d);
   }
 
   const tg=$("today"); tg.innerHTML="";
