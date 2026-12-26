@@ -62,11 +62,16 @@ button{font:inherit;color:inherit}
 @keyframes beat{50%{transform:scale(1.7);opacity:.45}}
 .tally-line{font:400 13.5px/1.5 var(--mono);color:var(--muted);margin:14px 0 18px;padding:10px 0;border-block:1px solid var(--rule);display:flex;gap:6px 22px;flex-wrap:wrap}
 .tally-line b{color:var(--ink);font-weight:600}
+.tally-line a{color:inherit;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
+.seelist{margin-top:34px}
+#v-list .find{margin-top:18px}
 
 /* views */
 .tabs{display:flex;gap:2px;align-items:flex-end;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;border-bottom:2px solid var(--ink);margin:0 0 22px}
-.tabs a{font:600 clamp(13.5px,3.75vw,16.5px)/1 var(--body);color:color-mix(in srgb,var(--ink) 74%,transparent);text-decoration:none;padding:12px clamp(6px,2.1vw,16px) 11px;border-radius:8px 8px 0 0;white-space:nowrap}
+.tabs a{font:600 clamp(13px,3.5vw,16.5px)/1 var(--body);color:color-mix(in srgb,var(--ink) 74%,transparent);text-decoration:none;padding:12px clamp(5px,1.5vw,16px) 11px;border-radius:8px 8px 0 0;white-space:nowrap}
 .tabs a:hover{color:var(--ink)}
+.tabs .tw{display:none}
+@media (min-width:480px){.tabs .tw{display:inline}.tabs .tn{display:none}}
 .tabs a[aria-current="page"]{background:var(--ink);color:var(--paper)}
 .tabs a b{font:600 11px/1 var(--mono);margin-left:5px;opacity:.8}
 .tabs a b:empty{display:none}
@@ -533,10 +538,10 @@ footer a{color:inherit}
     <button class="share gear" id="gear" type="button" aria-label="Settings" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </div>
 </header>
-<p class="tally-line"><span><b id="sToday">0</b> songs today</span><span><b id="sSpecies">0</b> species today</span><span><b id="sLife">0</b> on the Haus list</span></p>
+<p class="tally-line"><span><b id="sToday">0</b> songs today</span><span><b id="sSpecies">0</b> species today</span><a href="#list"><b id="sLife">0</b> on the Haus list</a></p>
 
 <nav class="tabs" aria-label="Views">
-  <a href="#now">Now</a><a href="#day">Day</a><a href="#summary">Summary</a><a href="#patterns">Patterns</a><a href="#unsure">Not sure<b id="tabN"></b></a>
+  <a href="#now">Now</a><a href="#list"><span class="tw">Haus list</span><span class="tn">List</span></a><a href="#day">Day</a><a href="#summary">Summary</a><a href="#patterns">Patterns</a><a href="#unsure">Not sure<b id="tabN"></b></a>
 </nav>
 
 <div class="view" id="v-now">
@@ -571,13 +576,15 @@ footer a{color:inherit}
   <ol class="log" id="feed"></ol>
 </section>
 
-<section class="sec">
-  <h3>The Haus list</h3>
-  <p class="note" id="lifeNote">Every species the microphone has ever heard here. Your own life list is the ones you catch yourself.</p>
+<p class="note seelist"><a href="#list">The Haus list</a>, every bird heard here, has its own tab.</p>
+
+</div>
+
+<div class="view" id="v-list" hidden>
+  <h2 class="title">The Haus list</h2>
+  <p class="lede" id="lifeNote">Every species the microphone has ever heard here. Your own life list is the ones you catch yourself.</p>
   <div class="find"><input type="search" id="find" placeholder="Search the list, such as flicker" aria-label="Search the Haus list by name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><p class="note" id="findNote" aria-live="polite" hidden></p></div>
   <div class="album" id="life"></div>
-</section>
-
 </div>
 
 <div class="view" id="v-unsure" hidden>
@@ -731,7 +738,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.33";
+const VERSION="2026-12-25.34";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -898,7 +905,7 @@ function verdictChanged(before,msg){
 const agreedKey=()=>{ const no=vetoCount(); return [...agreedSp()].sort().join()+"|"+Object.keys(no).sort().map(k=>k+":"+no[k]).join(); };
 function paintVerdict(){
   const bar=takes&&takes.vbar; if(!bar) return; const d=takes.spec._det; bar.hidden=!d; if(!d) return;
-  const v=VERD[d.id], tw=(TWIN.pair||{})[d.id], when=`${shortDay(d.timestamp)} · ${clockS(d.timestamp)} · ${Math.round(d.confidence*100)}% sure`, who=art(takes.name)+" "+esc(takes.name);
+  const v=VERD[d.id], tw=(TWIN.pair||{})[d.id], when=withModels(`${shortDay(d.timestamp)} · ${clockS(d.timestamp)} · ${Math.round(d.confidence*100)}% sure`,d,takes.id), who=art(takes.name)+" "+esc(takes.name);
   const picking=takes.aopen===d.id; if(picking&&bar._pick===d.id&&bar.querySelector(".alsoq")) return;                /* leave a name being typed alone */
   const asked=UNSURE.ids.has(String(takes.id)), quiet=!v&&!asked&&!picking&&takes.vopen!==d.id;      /* a bird in doubt waits for her; a listed bird only offers her the chance */
   const more=`<button type="button" class="vlink" data-v="also">Another voice in this one too?</button>`;
@@ -1445,7 +1452,12 @@ function closeTakes(){
 function toggleTakes(tr){
   const o=TK[tr.dataset.takes]; if(!o) return;
   if(takes&&takes.key===o.key){closeTakes(); return;}
+  /* Closing another bird's songs above this one shortens the page, and phones do not follow that by themselves:
+     keep the tapped name exactly where the finger found it. */
+  const y0=tr.getBoundingClientRect().top;
   closeTakes();
+  const dy=tr.getBoundingClientRect().top-y0;
+  if(Math.abs(dy)>1){ try{ scrollBy({top:dy,left:0,behavior:"instant"}); }catch(e){ scrollTo(scrollX,scrollY+dy); } }
   const el=document.createElement("div"); el.className="takes fresh"; el.addEventListener("animationend",()=>el.classList.remove("fresh"),{once:true});
   el.innerHTML='<div class="takes-top"><div class="takes-head"><p>Fetching its songs.</p></div></div><div class="spec" hidden></div><div class="takes-body"></div><div class="twinbox" hidden></div><div class="verdict" hidden></div><div class="takes-extra"></div>';
   const playEl=tr.closest(".plate")||tr, first=latest[o.id];
@@ -1912,7 +1924,7 @@ $("gear").onclick=()=>{ $("setVer").textContent="Version "+VERSION; $("setBox").
 $("setClose").onclick=()=>$("setBox").close();
 $("setList").addEventListener("click",e=>{ if(e.target.closest("button")) $("setBox").close(); },true);   /* the sheet steps aside for what it opens */
 paintSound();
-const SHOW={day:showDay,summary:showSummary,patterns:showPatterns,unsure:showUnsure,bird:showBird};
+const SHOW={list:async()=>{},day:showDay,summary:showSummary,patterns:showPatterns,unsure:showUnsure,bird:showBird};
 function current(){if(birdId())return "bird"; const v=location.hash.slice(1);return SHOW[v]&&v!=="bird"?v:"now"}
 function route(byHand){
   const v=current(); if(byHand) grow=true;
