@@ -674,7 +674,7 @@ footer a{color:inherit}
 <div class="view" id="v-list" hidden>
   <h2 class="title">The Haus list</h2>
   <p class="lede" id="lifeNote">Every species the microphone has ever heard here. Your own life list is the ones you catch yourself.</p>
-  <div class="find"><input type="search" id="find" placeholder="Search the list, such as flicker" aria-label="Search the Haus list by name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><p class="note" id="findNote" aria-live="polite" hidden></p></div>
+  <div class="find"><input type="search" id="find" placeholder="Search" aria-label="Search the Haus list by name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><p class="note" id="findNote" aria-live="polite" hidden></p></div>
   <div class="album" id="life"></div>
   <section class="sec" id="critSec">
     <h3>Other critters</h3>
@@ -848,7 +848,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-26.44";
+const VERSION="2026-12-26.45";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
