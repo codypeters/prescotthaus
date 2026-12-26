@@ -239,6 +239,7 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .resrow{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
 .resrow .dbt{width:auto;flex:1 1 130px}
 .resrow .pill{min-height:34px;padding:7px 11px}
+.resrow .takes{flex:0 0 100%;min-width:0}
 .resrow .dbt.playing .dname{color:var(--jay)}
 .resv{font:600 12px/1 var(--mono);letter-spacing:.04em;padding:7px 10px;border-radius:999px;border:1px solid var(--rule);color:var(--muted)}
 .resv.yes{background:var(--ink);border-color:var(--ink);color:var(--paper)}
@@ -738,7 +739,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.34";
+const VERSION="2026-12-25.35";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -894,8 +895,8 @@ const verdDet=(id,v)=>({id,timestamp:v.ts,confidence:v.c,soundscape:v.s});
 function drawResolved(){
   const mine=isOwner(), list=verdOn()?Object.entries(VERD).sort((a,b)=>b[1].at-a[1].at):[];
   $("resolvedSec").hidden=!list.length; if(!list.length) return;
-  $("resolvedNote").textContent=mine?"Songs you have judged. A bird you agree with joins the Haus list; one you disagree with, or can’t tell, stays off it. A bird already on the Haus list comes off it once you have disagreed with every one of its songs. "+(RELAY?"Your verdicts show for everyone who opens the page.":"For now your verdicts are kept on this device only."):"Songs that have been judged by ear at the Haus. A bird that was agreed with joins the Haus list; the others stay off it, and a listed bird comes off once every one of its songs has been disagreed with.";
-  $("resolved").innerHTML=list.map(([id,v])=>`<li class="resrow"><button type="button" class="dbt" data-play="${esc(id)}"><span class="dwho"><span class="dname">${esc(v.name)}</span><span class="dlike">${shortDay(v.ts)} · ${clockS(v.ts)} · ${Math.round(v.c*100)}% sure</span></span></button><span class="resv ${v.v}">${v.v==="yes"?"Agreed":v.v==="maybe"?"Can’t tell":v.asName?esc(v.asName)+" instead":v.nb?"Not a bird":"Disagreed"}</span>${mine?`<button type="button" class="pill" data-undo="${esc(id)}">Undo</button>`:""}</li>`).join("");
+  $("resolvedNote").textContent=mine?"Songs you have judged. Tap one to see and hear it beside the bird’s other songs. A bird you agree with joins the Haus list; one you disagree with, or can’t tell, stays off it. A bird already on the Haus list comes off it once you have disagreed with every one of its songs. "+(RELAY?"Your verdicts show for everyone who opens the page.":"For now your verdicts are kept on this device only."):"Songs that have been judged by ear at the Haus. Tap one to see and hear it beside the bird’s other songs. A bird that was agreed with joins the Haus list; the others stay off it, and a listed bird comes off once every one of its songs has been disagreed with.";
+  $("resolved").innerHTML=list.map(([id,v])=>`<li class="resrow"><button type="button" class="dbt" data-takes="${takesKey("res"+id,{id:String(v.sp),commonName:v.name},{words:"so far",multi:true,first:id})}" aria-expanded="false"><span class="dwho"><span class="dname">${esc(v.name)}</span><span class="dlike">${shortDay(v.ts)} · ${clockS(v.ts)} · ${Math.round(v.c*100)}% sure</span></span></button><span class="resv ${v.v}">${v.v==="yes"?"Agreed":v.v==="maybe"?"Can’t tell":v.asName?esc(v.asName)+" instead":v.nb?"Not a bird":"Disagreed"}</span>${mine?`<button type="button" class="pill" data-undo="${esc(id)}">Undo</button>`:""}</li>`).join("");
 }
 function verdictChanged(before,msg){
   saveVerd(); if(takes){ takes.el.querySelectorAll(".take").forEach(b=>{const v=VERD[b.dataset.id]; if(v) b.dataset.v=v.v; else delete b.dataset.v;}); paintVerdict(); }
@@ -1534,7 +1535,7 @@ function drawTakes(tk){
   });
   queueMicrotask(paintAlso);
   body.appendChild(grid);
-  const open=(tk.vbar&&tk.nodes.find(n=>!VERD[n.id]))||tk.nodes[0];                /* with her link, start on the first song still to judge */
+  const open=(tk.first&&tk.nodes.find(n=>n.id===tk.first))||(tk.vbar&&tk.nodes.find(n=>!VERD[n.id]))||tk.nodes[0];                /* with her link, start on the first song still to judge */
   if(!tk.spec._det&&open) showSpec(tk.spec,open,specCap(open,tk.multi)); else placeJudge();
   if(tk.cursor&&left>0){
     const m=pill(`Show ${Math.min(TAKES,left)} more (${left} left)`); m.classList.add("takes-more");
