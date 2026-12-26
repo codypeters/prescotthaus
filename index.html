@@ -140,6 +140,19 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 .scinote .fam b{font-style:normal}
 .scinote a{color:inherit}
 .scinote .scihead{font:600 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;margin:0 0 6px}
+.ptree{position:relative;color:var(--ink)}
+.ptree svg{position:absolute;left:0;top:0;color:var(--ink);pointer-events:none}
+.ptree .prows{display:block}
+.ptree p{margin:0}
+.ptree .po{font:400 12.5px/1.3 var(--body);color:var(--muted);padding:14px 0 2px;border-top:1px solid var(--rule);margin-top:8px}
+.ptree .po:first-child{border-top:0;margin-top:0;padding-top:0}
+.ptree .po b{font:600 11.5px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--jay);margin-right:4px}
+.ptree .pf{font:400 12.5px/1.3 var(--body);color:var(--muted);padding:7px 0 1px}
+.ptree .pf b{font:italic 600 13.5px/1.3 var(--body);color:var(--ink);margin-right:4px}
+.ptree .ps{display:block;padding:5px 0 6px;color:var(--ink);text-decoration:none;min-height:40px}
+.ptree .ps b{display:block;font:700 15.5px/1.2 var(--display);letter-spacing:-.01em}
+.ptree .ps i{display:block;font:italic 400 13px/1.25 var(--body);color:var(--muted)}
+.ptree .ps:hover b{color:var(--jay)}
 .plate .sc{display:block;font:italic 400 12.5px/1.2 var(--body);color:var(--muted);margin-top:3px}
 .entry .sub i{font:italic 400 13.5px/1.3 var(--body)}
 .doubt .dsci{font-style:italic}
@@ -623,6 +636,7 @@ footer a{color:inherit}
   <div class="controls" data-range></div>
   <ul class="facts" id="sumFacts"></ul>
   <div class="chart"><h4>Songs by bird</h4><ol class="rank" id="sumRank"></ol></div>
+  <div class="chart" id="sumTreeBox" hidden><h4>How they are related</h4><div class="ptree" id="sumTree"></div><p class="caption" id="sumTreeNote"></p></div>
   <div class="chart"><h4>Songs each day, last two weeks</h4><div id="sumDays"></div></div>
   <div class="chart"><h4>Different birds each day</h4><div id="sumSpecies"></div></div>
 </div>
@@ -718,7 +732,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-25.26";
+const VERSION="2026-12-25.27";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -917,6 +931,39 @@ async function sciNote(box,sp,full){
     rows.push(`<p class="fam"><b>${esc(n.family)}</b>${n.familyEn?"the family of "+esc(low(n.familyEn)):"its family"}${kin.length?`. Also on the Haus list: ${kin.map(o=>`<a href="#bird-${esc(o.id)}">${esc(o.commonName)}</a>`).join(", ")}`:""}</p>`); }
   if(!rows.length) return; box.innerHTML=(full?`<p class="scihead">What the name says</p>`:"")+rows.join(""); box.hidden=false;
 }
+/* The family tree: tree.json, beside this page, is the Open Tree of Life's branching for the birds this station could hear.
+   It is cut down to the birds of the chosen time, and drawn with the closest relatives joined furthest to the right. */
+const ORDER_EN={Passeriformes:"perching birds",Anseriformes:"waterfowl",Piciformes:"woodpeckers and allies",Accipitriformes:"hawks, eagles, and kites",Columbiformes:"pigeons and doves",
+  Podicipediformes:"grebes",Strigiformes:"owls",Galliformes:"landfowl",Pelecaniformes:"herons, ibises, and pelicans",Charadriiformes:"shorebirds and gulls",Gaviiformes:"loons",
+  Apodiformes:"swifts and hummingbirds",Cuculiformes:"cuckoos",Gruiformes:"cranes and rails",Falconiformes:"falcons",Coraciiformes:"kingfishers and allies"};
+let TREEP=null, treeLast=null; const treeData=()=>TREEP||(TREEP=fetch("tree.json").then(r=>r.ok?r.json():null).catch(()=>null));
+async function drawTree(top,mine){
+  const box=$("sumTree"), wrap=$("sumTreeBox"), [T,N]=await Promise.all([treeData(),nameNotes()]); if(mine!==undefined&&mine!==seq) return;
+  const want={}; top.forEach(t=>{ if(t.species.scientificName) want[t.species.scientificName]=t; });
+  const prune=n=>{ if(n.s) return want[n.s]?{s:n.s,t:want[n.s]}:null; const c=n.c.map(prune).filter(Boolean).reverse(); return !c.length?null:c.length===1?c[0]:{c}; };   /* reversed: the earliest branches (waterfowl, landfowl) come first, as in a field guide */
+  const root=T&&T.tree&&prune(T.tree); if(!root||root.s){ wrap.hidden=true; treeLast=null; return; }
+  const leaves=[]; (function walk(n){ if(n.s) leaves.push(n); else n.c.forEach(walk); })(root);
+  const placed=new Set(leaves.map(l=>l.s)), left=top.filter(t=>!placed.has(t.species.scientificName)).map(t=>t.species.commonName);
+  const low=t=>t.charAt(0).toLowerCase()+t.slice(1); let ord=null, fam=null, html="";
+  leaves.forEach((l,i)=>{ const n=N[l.s]||{};
+    if(n.order&&n.order!==ord){ ord=n.order; html+=`<p class="po"><b>${esc(ord)}</b>${ORDER_EN[ord]?" "+esc(ORDER_EN[ord]):""}</p>`; }
+    if(n.family&&n.family!==fam){ fam=n.family; html+=`<p class="pf"><b>${esc(fam)}</b>${n.familyEn?" "+esc(low(n.familyEn)):""}</p>`; }
+    html+=`<a class="ps" data-i="${i}" href="#bird-${esc(l.t.species.id)}"><b>${esc(l.t.species.commonName)}</b><i>${esc(l.s)}</i></a>`; });
+  box.innerHTML=`<svg aria-hidden="true"></svg><div class="prows">${html}</div>`; wrap.hidden=false; treeLast={root,leaves};
+  $("sumTreeNote").textContent=`Birds whose branches meet further to the right are closer relatives; birds joined only at the far left are the most distant. The branching follows the Open Tree of Life, which combines ${T.studies||"many"} published studies. It shows the order of the splits, not how long ago they happened.`+(left.length?` Not placed in the tree: ${left.join(", ")}.`:"");
+  SP_TREE(); 
+}
+function SP_TREE(){
+  const box=$("sumTree"); if(!treeLast||!box.firstChild||!box.offsetParent) return; const {root,leaves}=treeLast, svg=box.querySelector("svg"), rows=box.querySelector(".prows");
+  const W=box.clientWidth, TW=Math.round(Math.max(96,Math.min(260,W*.36))); rows.style.marginLeft=(TW+10)+"px";
+  const top0=box.getBoundingClientRect().top; leaves.forEach((l,i)=>{ const r=rows.querySelector(`.ps[data-i="${i}"]`).getBoundingClientRect(); l.y=r.top-top0+r.height/2; l.h=0; });
+  (function h(n){ if(!n.s){ n.c.forEach(h); n.h=1+Math.max(...n.c.map(c=>c.h)); n.y=(n.c[0].y+n.c[n.c.length-1].y)/2; } })(root);
+  const X=n=>Math.round((3+(TW-6)*(1-n.h/root.h))*10)/10; let d="";
+  (function draw(n){ if(n.s) return; const x=X(n); d+=`M${x} ${n.c[0].y}V${n.c[n.c.length-1].y}`; n.c.forEach(c=>{ d+=`M${x} ${c.y}H${c.s?TW+4:X(c)}`; draw(c); }); })(root);
+  const H=box.clientHeight; svg.setAttribute("width",TW+6); svg.setAttribute("height",H); svg.setAttribute("viewBox",`0 0 ${TW+6} ${H}`);
+  svg.innerHTML=`<path d="M0 ${root.y}H${X(root)}${d}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>`;
+}
+addEventListener("resize",()=>{ clearTimeout(SP_TREE.t); SP_TREE.t=setTimeout(SP_TREE,150); });
 let unsureDone; const unsureReady=new Promise(r=>unsureDone=r);
 /* A day at the Haus is a Phoenix day (no daylight saving there). A bare date would be read as a UTC day, which ends at 5 pm. */
 const span=(a,b=a)=>`period:{from:"${a}T00:00:00-07:00",to:"${b}T23:59:59-07:00"}`;
@@ -1694,7 +1741,7 @@ async function showSummary(){
   await unsureReady;
   /* The 14 daily totals have no species in them, so fetch the unsure birds' own detections to take them back out. */
   const mine14=UNSURE.ids.size?`x:detections(first:100,speciesIds:[${[...UNSURE.ids].map(i=>`"${i}"`).join(",")}],${span(days[0],days[13])}){nodes{timestamp species{id}}} `:"";
-  const st=await gql(mine14+`top:topSpecies${arg("limit:40",p)}{count species{id commonName thumbnailUrl imageUrl ebirdUrl wikipediaUrl}} c:counts${arg(p)}{detections species} t:timeOfDayDetectionCounts${arg(p)}{count species{id commonName} bins{key count}} `+
+  const st=await gql(mine14+`top:topSpecies${arg("limit:40",p)}{count species{id commonName scientificName thumbnailUrl imageUrl ebirdUrl wikipediaUrl}} c:counts${arg(p)}{detections species} t:timeOfDayDetectionCounts${arg(p)}{count species{id commonName} bins{key count}} `+
     days.map((d,i)=>`d${i}:counts(${span(d,d)}){detections species}`).join(" "));
   if(mine!==seq)return; await unsureReady; dropUnsure(st);
   const off={}; ((st.x||{}).nodes||[]).forEach(x=>{const e=off[x.timestamp.slice(0,10)]??={dets:0,species:new Set()}; e.dets++; e.species.add(x.species.id);});
@@ -1708,6 +1755,7 @@ async function showSummary(){
   $("sumRank").classList.toggle("grow",grow);
   $("sumRank").innerHTML=st.top.length?st.top.map((t,n)=>`<li style="--i:${n}"><a class="ph" href="#bird-${esc(t.species.id)}" aria-label="Open the ${esc(t.species.commonName)} page"><img loading="lazy" src="${esc(t.species.thumbnailUrl||t.species.imageUrl)}" alt=""></a>
     <button type="button" class="nm" data-takes="${takesKey("sum",t.species,{period:p,words:rangeWords(),multi:range!=="today"})}" data-count="${t.count}" aria-expanded="false">${esc(t.species.commonName)}</button><span class="v">${t.count}</span><span class="track"><i style="width:${100*t.count/max}%"></i></span></li>`).join(""):'<li class="empty" style="display:block">No songs in this stretch yet.</li>';
+  drawTree(st.top,mine).catch(()=>{ $("sumTreeBox").hidden=true; });
   const tick=(d,i)=>i%2===1?"":new Date(d+"T12:00:00").toLocaleDateString([], {month:"numeric",day:"numeric"});
   reattachTakes();
   columns($("sumDays"),days.map((d,i)=>({v:st["d"+i].detections,tick:tick(d,i),tip:`${niceDay(d)} · ${plural(st["d"+i].detections,"song")}`})),{label:"Songs each day"});
