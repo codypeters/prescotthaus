@@ -662,7 +662,7 @@ footer a{color:inherit}
     <p class="note" id="feedOwnNote"></p>
     <div class="shots" id="feedWait"></div>
   </div>
-  <p class="note onpage" id="feedShownNote" hidden>On the page now, for everyone. Very sure photos arrive here by themselves. Tap one to see it larger, or to take it down.</p>
+  <p class="note onpage" id="feedShownNote" hidden>Tap a photo to see it larger, or to take it down.</p>
   <div class="shots" id="feedShown"></div>
   <p class="feedmore" id="feedMoreW" hidden><button class="pill" id="feedMore" type="button"></button></p>
 </section>
@@ -860,7 +860,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-26.50";
+const VERSION="2026-12-26.51";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1054,13 +1054,13 @@ function drawFeeder(force){
   const own=isOwner(), shown=FEED.filter(feedOn), wait=own?FEED.filter(p=>p.st==="p"):[];
   const key=JSON.stringify([own,shown.map(p=>p.id),wait.map(p=>p.id)]); if(key===feedKey&&!force) return; feedKey=key;
   if(heroSp&&lastId) heroPics(heroSp,lastId);                  /* a photo shown or taken down changes whose picture leads */
-  $("feedSec").hidden=!(shown.length||own);
+  $("feedSec").hidden=!(shown.length||wait.length);
   $("feedShown").innerHTML=(feedAll?shown:shown.slice(0,FEED_FIRST)).map(p=>shotCard(p)).join(""); $("feedShown").hidden=!shown.length;
   $("feedMoreW").hidden=shown.length<=FEED_FIRST; $("feedMore").textContent=feedAll?"Show fewer":`Show all ${shown.length} photos`; $("feedShownNote").hidden=!(own&&shown.length);
-  $("feedOwn").hidden=!own; $("sFeedW").hidden=!wait.length; $("sFeed").textContent=wait.length; $("sFeedT").textContent=wait.length===1?"photo to decide":"photos to decide";
+  $("feedOwn").hidden=!(own&&wait.length); $("sFeedW").hidden=!wait.length; $("sFeed").textContent=wait.length; $("sFeedT").textContent=wait.length===1?"photo to decide":"photos to decide";
   if(!own) return;
   $("feedN").textContent=wait.length||""; $("feedWait").hidden=!wait.length;
-  $("feedOwnNote").textContent=wait.length?"The camera was less sure of these, so only your link can see them. One goes on the page, for everyone, only if you choose to show it.":"Nothing waiting. A photo the camera or the microphone is very sure of goes on the page by itself, and you can take it down. A less sure one comes here first, for you alone.";
+  $("feedOwnNote").textContent="The camera was less sure of these, so only your link can see them. One goes on the page, for everyone, only if you choose to show it.";
   $("feedWait").innerHTML=wait.map(p=>shotCard(p,true)).join("");
   for(const p of wait){ const b=$("feedWait").querySelector(`[data-big="${p.id}"]`);
     feedPic(p.id).then(u=>{ if(b.isConnected){ const im=new Image(); im.alt=p.bird+" at the feeder"; im.src=u; b.replaceChildren(im); } }).catch(()=>{ if(b.isConnected) b.textContent="This photo would not load."; }); }
