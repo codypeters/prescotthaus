@@ -118,6 +118,11 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 .grid td[data-s="1"]{background:var(--s1);color:var(--s1t)}.grid td[data-s="2"]{background:var(--s2);color:var(--s2t)}
 .grid td[data-s="3"]{background:var(--s3);color:var(--s3t)}.grid td[data-s="4"]{background:var(--s4);color:var(--s4t)}
 .grid td[data-s="5"]{background:var(--s5);color:var(--s5t)}
+/* a hairline above every bird's row, so the names and their rows read apart: the row carries the line, and each
+   cell leaves a clear strip at its top for it to show through */
+.grid tbody tr{background:linear-gradient(var(--rule),var(--rule)) 0 0/100% 1px no-repeat}
+.grid tbody td{border-top:6px solid transparent;background-clip:padding-box}
+.grid tbody th{padding-top:6px;background:linear-gradient(var(--rule),var(--rule)) 20px 0/calc(100% - 20px) 1px no-repeat,var(--paper)}
 .grid td.sum{background:none;color:var(--ink);font-weight:600;width:auto;padding:0 2px 0 8px;text-align:right}
 .grid td[data-tip]{cursor:pointer}
 .key{display:flex;align-items:center;gap:6px;font:400 12px/1 var(--mono);color:var(--muted);margin-top:10px}
@@ -341,6 +346,10 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .askopts button span{display:block;padding:5px 2px}
 .askopts button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--paper)}
 #reqList small.rq-t{display:block;margin:0 0 4px}
+#reqPic{display:flex;align-items:center;gap:12px;margin:10px 0 0}
+#reqPic img,#reqList img.rq-shot{width:72px;max-height:112px;object-fit:cover;object-position:top;border:1px solid var(--rule);border-radius:6px;background:var(--rule)}
+#reqList img.rq-shot{display:block;margin:4px 0 6px}
+#reqBox p.reqpic{margin:8px 0 0;font:400 12.5px/1.4 var(--mono)}
 @media (max-width:430px){.mastr:has(.gear:not([hidden])) .share:not(.gear) span{display:none}.mastr:has(.gear:not([hidden])) .share:not(.gear){padding:8px 11px}}
 #micBox .micfacts{font:400 12px/1.5 var(--mono)}
 #reqBox textarea{display:block;width:100%;box-sizing:border-box;font:400 16px/1.45 var(--body);color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:11px 12px;resize:vertical}
@@ -778,6 +787,9 @@ footer a{color:inherit}
   <div id="reqAsks"></div>
   <p>Describe what you would like to be different on this page. Every request is read and reviewed before anything changes.</p>
   <textarea id="reqText" maxlength="500" rows="5" aria-label="Your request"></textarea>
+  <div id="reqPic" hidden><img id="reqPicImg" alt="Your picture"><button class="pill" id="reqPicDrop" type="button">Remove picture</button></div>
+  <p class="reqpic" id="reqPicHint"><button class="linkish" id="reqPicAdd" type="button">Add a screenshot</button>, or paste one here, to show what you mean.</p>
+  <input type="file" id="reqPicFile" accept="image/*" hidden>
   <div class="reqrow"><small id="reqCount">0 / 500</small><span><button class="pill" id="reqClose" type="button">Close</button><button class="pill" id="reqSend" type="button">Send</button></span></div>
   <p id="reqSay" role="status"></p>
   <div id="reqEarlier" hidden><h4>Your requests</h4><ol id="reqList"></ol></div>
@@ -836,7 +848,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-26.43";
+const VERSION="2026-12-26.44";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -2082,6 +2094,27 @@ function mockPic(img){
   if(!MOCKPIC[k]) MOCKPIC[k]=fetch(`${RELAY}/requests/${k}`,{headers:{"X-Haus-Key":ownerKey||""},cache:"no-store"}).then(r=>{ if(!r.ok) throw 0; return r.blob(); }).then(b=>URL.createObjectURL(b)).catch(e=>{ delete MOCKPIC[k]; throw e; });
   MOCKPIC[k].then(u=>{img.src=u;}).catch(()=>{img.remove();});
 }
+/* One picture may go with a request: pasted, or picked. It is redrawn small on her device, so only a modest JPEG is sent. */
+let reqShot=null;
+function setShot(b64){ reqShot=b64||null; $("reqPic").hidden=!reqShot; $("reqPicHint").hidden=!!reqShot; if(reqShot) $("reqPicImg").src="data:image/jpeg;base64,"+reqShot; else $("reqPicImg").removeAttribute("src"); }
+async function takeShot(file){
+  if(!file||!/^image\//.test(file.type)) return;
+  try{
+    const url=URL.createObjectURL(file), im=new Image(); await new Promise((ok,no)=>{ im.onload=ok; im.onerror=no; im.src=url; }); URL.revokeObjectURL(url);
+    let side=1400, q=.75, out="";
+    for(let i=0;i<5;i++){
+      const k=Math.min(1,side/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement("canvas"); c.width=Math.max(1,Math.round(im.naturalWidth*k)); c.height=Math.max(1,Math.round(im.naturalHeight*k));
+      const g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height);
+      out=c.toDataURL("image/jpeg",q).split(",")[1]; if(out.length*.75<380*1024) break; side*=.75; q-=.08;
+    }
+    if(out.length*.75>=380*1024) throw 0;
+    setShot(out); $("reqSay").textContent="";
+  }catch(e){ $("reqSay").textContent="That picture could not be used. Try a screenshot."; }
+}
+$("reqBox").addEventListener("paste",e=>{ if(e.target.closest(".ask1")) return; const f=[...((e.clipboardData&&e.clipboardData.files)||[])].find(f=>/^image\//.test(f.type)); if(f){ e.preventDefault(); takeShot(f); } });
+$("reqPicAdd").onclick=()=>$("reqPicFile").click();
+$("reqPicFile").onchange=e=>{ takeShot(e.target.files[0]); e.target.value=""; };
+$("reqPicDrop").onclick=()=>setShot(null);
 const threadLine=x=>x.from==="w"?`<small class="rq-t">Asked back: ${esc(x.text)}</small>`:`<small class="rq-t">You answered: ${esc([x.label,x.text].filter(Boolean).join(" · "))}</small>`;
 function drawRequests(list){
   REQS=list||[]; paintAsks();
@@ -2089,8 +2122,8 @@ function drawRequests(list){
     return `<section class="ask1" data-id="${esc(r.id)}"><h4>A question about your request</h4><p class="askwas">You asked: “${esc(r.text)}”</p><p class="askq">${esc(q.text)}</p>`+
       (q.opts?`<div class="askopts" role="group" aria-label="Choices">${q.opts.map((o,i)=>`<button type="button" data-pick="${i}" aria-pressed="false">${o.img?`<img alt="" data-mock="${esc(r.id)}/mock/${qi}-${i}.jpg">`:""}<span>${esc(o.label)}</span></button>`).join("")}</div>`:"")+
       `<textarea rows="2" maxlength="500" aria-label="Your answer" placeholder="${q.opts?"Or say it in your own words":"Your answer"}"></textarea><div class="reqrow"><small role="status"></small><span><button class="pill askgo" type="button">Send answer</button></span></div></section>`; }).join("");
-  $("reqAsks").querySelectorAll("img[data-mock]").forEach(mockPic);
-  $("reqList").innerHTML=REQS.map(r=>`<li><p>${esc(r.text)}</p>${(r.thread||[]).map(threadLine).join("")}<small><b class="rq-${esc(r.status)}">${REQ_WORDS[r.status]||"Received"}</b> · ${new Date(r.at).toLocaleDateString([], {month:"short",day:"numeric"})}${r.note?" · "+esc(r.note):""}</small></li>`).join("");
+  $("reqList").innerHTML=REQS.map(r=>`<li><p>${esc(r.text)}</p>${r.img?`<img class="rq-shot" alt="The picture you sent" data-mock="${esc(r.id)}/shot.jpg">`:""}${(r.thread||[]).map(threadLine).join("")}<small><b class="rq-${esc(r.status)}">${REQ_WORDS[r.status]||"Received"}</b> · ${new Date(r.at).toLocaleDateString([], {month:"short",day:"numeric"})}${r.note?" · "+esc(r.note):""}</small></li>`).join("");
+  $("reqBox").querySelectorAll("img[data-mock]").forEach(mockPic);
   $("reqEarlier").hidden=!REQS.length;
 }
 $("reqAsks").addEventListener("click",async e=>{
@@ -2142,8 +2175,8 @@ $("reqSend").onclick=async()=>{
   const text=$("reqText").value.trim(), say=$("reqSay"); if(text.length<4){ say.textContent="Write a few words first."; return; }
   $("reqSend").disabled=true; say.textContent="Sending.";
   try{
-    const r=await fetch(`${RELAY}/requests`,{method:"POST",headers:relayHead(),body:JSON.stringify({text})}), j=await r.json().catch(()=>({}));
-    if(r.ok){ $("reqText").value=""; $("reqCount").textContent="0 / 500"; say.textContent="Sent. It will be looked at soon."; drawRequests(j.requests); }
+    const r=await fetch(`${RELAY}/requests`,{method:"POST",headers:relayHead(),body:JSON.stringify(reqShot?{text,jpeg:reqShot}:{text})}), j=await r.json().catch(()=>({}));
+    if(r.ok){ setShot(null); $("reqText").value=""; $("reqCount").textContent="0 / 500"; say.textContent="Sent. It will be looked at soon."; drawRequests(j.requests); }
     else say.textContent=r.status===429?"That is the limit for today. Try again tomorrow.":"Could not send that just now. Try again in a moment.";
   }catch(e){ say.textContent="Could not send that just now. Try again in a moment."; }
   $("reqSend").disabled=false;
