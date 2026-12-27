@@ -497,6 +497,8 @@ button.nm[aria-expanded="true"],.rowbtn[aria-expanded="true"]{color:var(--jay)}
 .plate.playing .nm{color:var(--jay)}
 .plate.seen .cover{width:100%;border:0;padding:0;cursor:pointer}
 .plate .mini.seenm{cursor:default}
+.plate .seenlink{display:flex;align-items:center;gap:6px;width:100%;margin:0;padding:8px 0;border:0;background:none;color:var(--muted);font:400 12px/1.3 var(--mono);text-align:left;cursor:pointer}
+.plate .seenlink svg{width:15px;height:15px;flex:none;fill:none;stroke:var(--jay);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .plate .mini.seenm .eye{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--rule);border-radius:50%;color:var(--jay)}
 .plate .mini.seenm .eye svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .slot{align-self:start;aspect-ratio:1/1;border:2px dashed var(--rule);display:grid;place-items:center;text-align:center;color:var(--muted);font:400 12.5px/1.4 var(--mono);padding:10px}
@@ -762,7 +764,7 @@ footer a{color:inherit}
 
 <div class="view" id="v-list" hidden>
   <h2 class="title">The <em>Haus</em> list</h2>
-  <p class="lede" id="lifeNote">Every species the microphone has ever heard here. Your own life list is the ones you catch yourself.</p>
+  <p class="lede" id="lifeNote">Every species found here, heard by the microphone or seen at the feeder. Your own life list is the ones you catch yourself.</p>
   <div class="find"><input type="search" id="find" placeholder="Search" aria-label="Search the Haus list by name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><p class="note" id="findNote" aria-live="polite" hidden></p></div>
   <div class="controls" id="lifeSort" role="group" aria-label="Order of the Haus list"><button class="pill" type="button" data-k="count" aria-pressed="true">Most heard</button><button class="pill" type="button" data-k="new" aria-pressed="false">Newest</button><button class="pill" type="button" data-k="last" aria-pressed="false">Last heard</button><button class="pill" type="button" data-k="family" aria-pressed="false">Family order</button></div>
   <p id="sortNote" aria-live="polite" hidden></p>
@@ -968,7 +970,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.89";
+const VERSION="2026-12-27.90";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1199,8 +1201,9 @@ const feedTag=p=>feedOn(p)?'<span class="seen pub">Public</span>':'<span class="
 const feedBtns=p=>feedOn(p)?`<button class="pill" type="button" data-private="${p.id}">Make private</button>`:`<button class="pill go" type="button" data-public="${p.id}">Make public</button><button class="pill" type="button" data-del="${p.id}">Delete</button>`;
 const shotCard=(p,own)=>`<figure class="shot${own?(feedOn(p)?" is-pub":" is-priv"):""}" data-id="${p.id}"><button class="pic${p.clip?" hasclip":""}" type="button" data-big="${p.id}" aria-label="${esc(p.bird)}, larger${p.clip?", with a video clip":""}">${feedOn(p)?`<img alt="${esc(p.bird)} at the feeder" loading="lazy" src="${feedSrc(p)}">`:""}</button><figcaption><b class="nm">${esc(p.bird)}</b><span class="n">${feedWhen(p.ts)}</span><span class="n">named from the photo, ${feedSure(p)}</span>${own?`${feedTag(p)}<div class="choose">${feedBtns(p)}</div>`:""}</figcaption></figure>`;
 /* A bird photographed at the feeder and never heard by the microphone joins the Haus list once she makes its photo public:
-   showing the photo to everyone is her yes to the name. It is marked "Seen at the feeder", has no songs, and stays out of
-   every song count. When the microphone hears it, its ordinary entry takes over. */
+   showing the photo to everyone is her yes to the name. Seen counts the same as heard (her answer, 2026-12-27): the bird
+   takes its place in the list by date or by family like any other. Two things differ because they are facts: it has no songs
+   to play or count, and a bird only heard has no photo from the feeder. A bird both heard and seen says so on its entry. */
 let lifeReady=false, LIFE_N=0;
 function seenOnly(){ const got=new Map(); if(!lifeReady) return [];
   for(const p of FEED){ const k=String(p.sci||"").toLowerCase(); if(!k||!p.bird||!feedOn(p)||feedHaus(p)||got.has(k)) continue; got.set(k,p); }
@@ -1210,14 +1213,21 @@ function drawSeen(order){
   const list=seenOnly();
   for(const p of list){
     const b=document.createElement("div"); b.className="plate seen"; b.dataset.find=(p.bird+" "+p.sci+" feeder").toLowerCase(); b.dataset.sci=p.sci;
-    b.innerHTML=`<button class="cover" type="button" data-pic="${esc(p.id)}" aria-label="Open the photo of the ${esc(p.bird)}"></button><div class="mini seenm"><span class="eye" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg></span><span><span class="nm">${esc(p.bird)}</span><span class="sc">${esc(p.sci)}</span><span class="n">Seen at the feeder · not heard yet</span></span></div>`;
+    b.innerHTML=`<button class="cover" type="button" data-pic="${esc(p.id)}" aria-label="Open the photo of the ${esc(p.bird)}"></button><div class="mini seenm"><span class="eye" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg></span><span><span class="nm">${esc(p.bird)}</span><span class="sc">${esc(p.sci)}</span><span class="n">Seen at the feeder</span></span></div>`;
+    const mine=FEED.filter(x=>feedOn(x)&&String(x.sci||"").toLowerCase()===p.sci.toLowerCase()).map(x=>x.ts*1000);
+    b.dataset.first=Math.min(...mine); b.dataset.last=Math.max(...mine); b.dataset.rank=1e6+lg.children.length;
     b.firstChild.style.backgroundImage=`url("${feedSrc(p)}")`; lg.appendChild(b);
   }
+  /* a bird on the list by ear that she has also shown from the feeder says so, with a way to the newest photo */
+  lg.querySelectorAll(".seenlink").forEach(x=>x.remove());
+  const both=new Map(); for(const p of [...FEED].sort((a,b)=>b.ts-a.ts)){ if(!feedOn(p)) continue; const sp=feedHaus(p); if(sp&&!both.has(String(sp.id))) both.set(String(sp.id),p); }
+  for(const [id,p] of both){ const pl=lg.querySelector(`.plate[data-sp="${id}"]`); if(!pl) continue;
+    const a=document.createElement("button"); a.type="button"; a.className="seenlink"; a.dataset.pic=p.id; a.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>Also seen at the feeder`; pl.appendChild(a); }
   if(LIFE_N||list.length){ countTo($("sLife"),LIFE_N+list.length);
-    $("lifeNote").textContent=`${LIFE_N} species heard here so far${list.length?`, and ${list.length} more seen at the feeder`:""}. Tap a photo for the bird’s own page, or its name to hear every song it has sung here. Your own life list is the ones you catch yourself.`; }
+    $("lifeNote").textContent=`${LIFE_N+list.length} species found here so far, by ear or by eye${list.length?`: ${LIFE_N} heard by the microphone, ${list.length} seen only at the feeder`:""}. Tap a photo for the bird’s own page, or its name to hear every song it has sung here. Your own life list is the ones you catch yourself.`; }
   if(order){ orderLife(); applyFind(); }
 }
-document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("#life .plate.seen [data-pic]"); if(b) openPic(b.dataset.pic); });
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("#life .plate.seen [data-pic],#life .seenlink"); if(b) openPic(b.dataset.pic); });
 function drawFeeder(force){
   drawSeen(true);
   const own=isOwner(), all=(own?FEED:FEED.filter(feedOn)).slice().sort((a,b)=>b.ts-a.ts), first=own?FEED_FIRST_OWN:FEED_FIRST;
@@ -2144,26 +2154,28 @@ async function famOrder(){
 function paintSort(){ document.querySelectorAll("#lifeSort .pill").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===lifeSort))); }
 function relist(){ orderLife(); reattachTakes(); applyFind(); }
 function orderLife(){
-  const lg=$("life"), plates=[...lg.querySelectorAll(".plate:not(.seen)")], seen=[...lg.querySelectorAll(".plate.seen")], slot=lg.querySelector(".slot"), note=$("sortNote"), dated=lifeSort==="new"||lifeSort==="last";
+  const lg=$("life"), plates=[...lg.querySelectorAll(".plate")], slot=lg.querySelector(".slot"), note=$("sortNote"), dated=lifeSort==="new"||lifeSort==="last";
   const rank=p=>+p.dataset.rank||0, byRank=(a,b)=>rank(a)-rank(b), today=LIFE_DAY.day; let say="";
   if(takes&&lg.contains(takes.el)) takes.el.remove();                           /* an open list of songs is put back under its bird by reattachTakes */
   plates.forEach(p=>{ const w=p.querySelector(".when"); if(w) w.remove(); });
   lg.replaceChildren(); lg.classList.remove("grouped");
   if(dated){
     const stale=!WHEN||WHEN.thru!==today||Date.now()-WHEN.at>WHEN_TTL;
-    const redo=!stale&&Date.now()-whenRedo>WHEN_TTL&&plates.some(p=>!WHEN.sp[p.dataset.sp]&&!LIFE_DAY.heard.has(p.dataset.sp));   /* a listed bird the kept answer does not know: ask about every day again, once */
+    const redo=!stale&&Date.now()-whenRedo>WHEN_TTL&&plates.some(p=>p.dataset.sp&&!WHEN.sp[p.dataset.sp]&&!LIFE_DAY.heard.has(p.dataset.sp));   /* a listed bird the kept answer does not know: ask about every day again, once */
     if(plates.length&&(stale||redo)&&!whenBusy&&Date.now()-whenFail>12e4){ if(redo) whenRedo=Date.now(); fetchWhen(redo); }
     if(!WHEN&&plates.length) say=whenFail&&!whenBusy?"Could not fetch the dates just now, so the list is most heard first. It will try again shortly.":"Checking when each bird was heard.";
   }
   if(lifeSort==="family"&&!FAM) famOrder();
   if(dated&&WHEN){
     const first=lifeSort==="new", dayMs=d=>Date.parse(d+"T00:00:00-07:00"), words=first?"first heard ":"last heard ";
+    const azDay=ms=>new Date(ms-7*36e5).toISOString().slice(0,10);
     const at=p=>{ const id=p.dataset.sp, w=WHEN.sp[id], d=latest[id];
+      if(!id){ const ms=+(first?p.dataset.first:p.dataset.last)||0; return ms?{ms,day:azDay(ms),ts:new Date(ms).toISOString(),seen:true}:{ms:-1,day:""}; }      /* seen at the feeder: the day of its first or newest public photo */
       if(first){ const day=LIFE_DAY.fresh.has(id)?today:w?w[0]:LIFE_DAY.heard.has(id)?today:""; return {ms:day?dayMs(day):-1,day}; }
       if(d) return {ms:Date.parse(d.timestamp),day:d.timestamp.slice(0,10),ts:d.timestamp};      /* among the newest songs on the Now tab: known to the second */
       const day=LIFE_DAY.heard.has(id)?today:w?w[1]:""; return {ms:day?dayMs(day):-1,day}; };
     plates.forEach(p=>{ p._at=at(p); const box=p.querySelector(".mini .n"); if(!box||!p._at.day) return;
-      const s=document.createElement("span"); s.className="n when"; s.textContent=words+(p._at.day!==today?shortDay(p._at.day):p._at.ts?"at "+clock(p._at.ts):"today"); box.after(s); });
+      const s=document.createElement("span"); s.className="n when"; s.textContent=(p._at.seen?(first?"first seen ":"last seen "):words)+(p._at.day!==today?shortDay(p._at.day):p._at.ts?"at "+clock(p._at.ts):"today"); box.after(s); });
     plates.sort((a,b)=>b._at.ms-a._at.ms||byRank(a,b)); lg.append(...plates);
   }else if(lifeSort==="family"&&FAM){
     const groups=new Map();
@@ -2175,7 +2187,6 @@ function orderLife(){
       h.textContent=g.fam?(g.en||g.fam):"Family not known"; if(g.fam&&g.en){ const sci=document.createElement("span"); sci.textContent="· "+g.fam; h.append(" ",sci); }
       box.append(...g.list.sort((a,b)=>(a._pos===b._pos?0:a._pos-b._pos)||byRank(a,b))); lg.append(h,box); });
   }else lg.append(...plates.sort(byRank));
-  if(seen.length){ if(lg.classList.contains("grouped")){ const h=document.createElement("h3"), box=document.createElement("div"); h.className="lgroup"; h.textContent="Seen at the feeder"; box.className="album"; box.append(...seen); lg.append(h,box); } else lg.append(...seen); }   /* seen, not heard: after the heard birds in every order */
   if(slot){ if(lg.classList.contains("grouped")){ const box=document.createElement("div"); box.className="album"; box.appendChild(slot); lg.appendChild(box); } else lg.appendChild(slot); }
   note.textContent=say; note.hidden=!say;
 }
@@ -2301,7 +2312,7 @@ async function load(){
   const cg=$("crit"); cg.innerHTML=""; cg.hidden=!crit.length; crit.forEach(t=>plate(t,"crit",cg));
   $("critNote").textContent=crit.length?`Not birds, so ${crit.length===1?"it stays":"they stay"} off the Haus list, out of every count and out of the family tree. Tap a photo for its own page, or its name to hear every recording.`
     :"None yet. The microphone can also name some of the mammals, frogs, toads and insects around Prescott, such as the Cliff Chipmunk, the Rock Squirrel and the Coyote. They are not birds, so they will be kept here, off the Haus list and out of every count.";
-  const slot=document.createElement("div"); slot.className="slot"; slot.textContent="saved for whoever sings next"; lg.appendChild(slot);
+  const slot=document.createElement("div"); slot.className="slot"; slot.textContent="saved for whoever turns up next"; lg.appendChild(slot);
   lifeReady=true; LIFE_N=life.length; drawSeen(false);
   orderLife();
   reattachTakes();
