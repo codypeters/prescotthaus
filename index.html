@@ -240,7 +240,12 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 #picBox{width:min(94vw,600px);max-height:92vh;border:1px solid var(--ink);border-radius:10px;padding:16px;background:var(--sheet);color:var(--ink)}
 #picBox::backdrop{background:rgba(10,20,26,.55)}
 #picBox img{display:block;width:100%;max-height:60vh;object-fit:contain;background:var(--rule);margin:0 0 14px;min-height:120px}
-#picBox video{display:block;width:100%;max-height:60vh;background:#000;margin:0 0 14px}
+#picBox video{display:block;width:100%;max-height:60vh;background:#000;margin:0;cursor:pointer}
+#picBox .vidwrap{margin:0 0 14px}
+#picBox .vidpic{position:relative}
+#picBox .vidbar{display:block;width:100%;margin:10px 0 0;accent-color:var(--jay);touch-action:none}
+#picBox .vidwrap button{position:absolute;right:8px;bottom:8px;min-height:0;padding:6px 11px;border:0;border-radius:999px;background:rgba(10,20,26,.72);color:#fff;font:400 12px/1.2 var(--mono)}
+#picBox .vidwrap .paused{position:absolute;left:8px;bottom:8px;padding:6px 11px;border-radius:999px;background:rgba(10,20,26,.72);color:#fff;font:400 12px/1.2 var(--mono);pointer-events:none}
 #picBox .picclip{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px}
 #picBox img[hidden],#picBox .picclip[hidden]{display:none}
 #picBox .picclip small{font:400 12.5px/1.45 var(--mono);color:var(--muted)}
@@ -898,7 +903,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.68";
+const VERSION="2026-12-27.69";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1168,7 +1173,7 @@ function picButtons(ask){
 }
 /* The visit's video clip, when there is one. It goes wherever its photo goes: a shown photo's clip plays for everyone; a private
    one only with her link, through a short pass from the relay (a video player cannot send her key). Nothing loads before the tap. */
-function clipOff(){ const v=$("picBox").querySelector("video"); if(v){ v.pause(); v.removeAttribute("src"); v.load(); v.remove(); } $("picImg").hidden=false; }
+function clipOff(){ const w=$("picBox").querySelector(".vidwrap"), v=w&&w.querySelector("video"); if(v){ v.pause(); v.removeAttribute("src"); v.load(); } if(w) w.remove(); $("picImg").hidden=false; }
 async function clipPlay(){
   const id=picId, p=FEED.find(x=>x.id===id), say=$("picClipSay"), btn=$("picPlay"); if(!p||!p.clip) return;
   btn.disabled=true; say.textContent="";
@@ -1181,13 +1186,32 @@ async function clipPlay(){
   if(picId!==id||!$("picBox").open) return;
   if(!src){ say.textContent="The clip is not available just now."; return; }
   clipOff();
-  const v=document.createElement("video"); v.controls=true; v.playsInline=true; v.preload="auto"; v.setAttribute("playsinline",""); v.setAttribute("aria-label",p.bird+" at the feeder, video");
+  /* No player controls laid over the picture: a ten-second clip is half gone before they fade. It plays at once and repeats;
+     a tap on the picture pauses it, and one small button turns the sound on or off. */
+  const w=document.createElement("div"); w.className="vidwrap";
+  const v=document.createElement("video"); v.playsInline=true; v.loop=true; v.preload="auto"; v.setAttribute("playsinline",""); v.setAttribute("aria-label",p.bird+" at the feeder, video. Tap to pause or play.");
+  const snd=document.createElement("button"); snd.type="button"; const mark=()=>{ snd.textContent=v.muted?"Sound off":"Sound on"; snd.setAttribute("aria-pressed",String(!v.muted)); };
+  const tag=document.createElement("span"); tag.className="paused"; tag.textContent="Paused"; tag.hidden=true;
+  snd.addEventListener("click",e=>{ e.stopPropagation(); v.muted=!v.muted; mark(); });
+  const flip=()=>{ if(v.paused) v.play().catch(()=>{}); else v.pause(); };
+  v.tabIndex=0; v.addEventListener("click",flip); v.addEventListener("keydown",e=>{ if(e.key===" "||e.key==="Enter"){ e.preventDefault(); flip(); } });
+  v.addEventListener("pause",()=>{ tag.textContent="Paused"; tag.hidden=false; }); v.addEventListener("play",()=>{ tag.hidden=true; });
   v.addEventListener("error",()=>{ if(picId===id){ clipOff(); $("picClip").hidden=false; say.textContent="The clip is not available just now."; } });
-  v.src=src; $("picImg").hidden=true; $("picImg").before(v); $("picClip").hidden=true; v.play().catch(()=>{});
+  const still=feedOn(p)?feedSrc(p):$("picImg").getAttribute("src"); if(still) v.poster=still;      /* the photo holds the place until the clip starts */
+  /* The bar sits under the picture, never over it. Dragging it stops the clip on that moment. */
+  const pic=document.createElement("div"); pic.className="vidpic"; pic.append(v,snd,tag);
+  const bar=document.createElement("input"); bar.type="range"; bar.className="vidbar"; bar.min=0; bar.max=1000; bar.value=0; bar.setAttribute("aria-label","Move through the clip");
+  let drag=false; const at=()=>{ if(!drag&&v.duration>0) bar.value=Math.round(v.currentTime/v.duration*1000); };
+  v.addEventListener("timeupdate",at); v.addEventListener("seeked",at);
+  bar.addEventListener("input",()=>{ drag=true; v.pause(); if(v.duration>0) v.currentTime=bar.value/1000*v.duration; });
+  bar.addEventListener("change",()=>{ drag=false; });
+  w.append(pic,bar); v.src=src; $("picImg").hidden=true; $("picImg").before(w); $("picClip").hidden=true;
+  v.muted=true; mark(); v.play().catch(()=>{ tag.textContent="Tap to play"; tag.hidden=false; });   /* it starts silent: nobody asked for sound by opening a photo. The button turns it on. */
 }
 function openPic(id){
   const p=FEED.find(x=>x.id===id); if(!p) return; picId=id;
   clipOff(); $("picClip").hidden=!p.clip; $("picClipSay").textContent=""; $("picPlay").disabled=false;
+  if(p.clip) setTimeout(()=>{ if(picId===id&&$("picBox").open) clipPlay(); },0);        /* one tap: a photo with a clip opens already playing */
   const img=$("picImg"), h=feedHaus(p); img.removeAttribute("src"); img.alt=p.bird+" at the feeder";
   feedUrl(p).then(u=>{ if(picId===id) img.src=u; }).catch(()=>{});
   $("picTitle").textContent=p.bird;
