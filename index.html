@@ -32,6 +32,7 @@ paintTheme();
 <meta name="apple-mobile-web-app-title" content="Haus birds">
 <link rel="icon" type="image/png" href="icon-loon.png">
 <link rel="apple-touch-icon" href="icon-loon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Figtree:ital,wght@0,400;0,600;1,400&family=Spline+Sans+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -339,6 +340,8 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 #setBox .reqrow{margin-top:18px}
 .mastr .gear{padding:8px 11px;position:relative}
 .qdot{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;border-radius:10px;background:var(--jay);color:var(--on-jay);font:600 11px/19px var(--mono);text-align:center;padding:0 5px;box-shadow:0 0 0 2px var(--paper)}
+#reqNewRow{margin:14px 0 6px}#reqFoot{margin:22px 0 0}#reqForm{margin-top:14px}#reqSay:empty{display:none}
+#reqMore{display:block;margin:10px 0 0;font:400 12.5px/1.4 var(--mono);color:var(--muted)}
 .micsteps button.asks{border-color:var(--jay)}.micsteps button.asks small{color:var(--jay);opacity:1}
 .ask1{border:1.5px solid var(--jay);border-radius:8px;padding:2px 14px 6px;margin:6px 0 18px;background:var(--paper)}
 #reqBox .ask1 h4{margin-top:14px;color:var(--jay)}
@@ -352,7 +355,9 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .askopts button img{display:block;width:100%;border-radius:4px;margin:0 0 4px;background:var(--rule);min-height:60px}
 .askopts button span{display:block;padding:5px 2px}
 .askopts button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--paper)}
-#reqList small.rq-t{display:block;margin:0 0 4px}
+#reqList small.rq-t,#reqList small.rq-n{display:block;margin:0 0 4px}#reqList small.rq-n{margin:4px 0 0}#reqList small.rq-m{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px}#reqList .nb{white-space:nowrap}
+#reqBox h3,#setBox h3{position:sticky;top:-22px;z-index:2;margin:-22px -22px 10px;padding:26px 22px 14px;background:var(--sheet)}
+#reqBox .dlgx,#setBox .dlgx{top:-10px;margin-top:-10px}
 #reqPic{display:flex;align-items:center;gap:12px;margin:10px 0 0}
 #reqPic img,#reqList img.rq-shot{width:72px;max-height:112px;object-fit:cover;object-position:top;border:1px solid var(--rule);border-radius:6px;background:var(--rule)}
 #reqList img.rq-shot{display:block;margin:4px 0 6px}
@@ -626,7 +631,7 @@ footer a{color:inherit}
   <div class="mastr">
     <button class="status" id="status" type="button" aria-label="Refresh"><i></i><span id="statusText">Listening</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button>
     <button class="share" id="share" type="button" aria-label="Share this page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg><span>Share</span></button>
-    <button class="share gear" id="gear" type="button" aria-label="Settings" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><i class="qdot" id="gearDot" hidden></i></button>
+    <button class="share gear" id="gear" type="button" aria-label="Your requests and settings" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><i class="qdot" id="gearDot" hidden></i></button>
   </div>
 </header>
 <p class="tally-line"><span><b id="sToday">0</b> songs today</span><span><b id="sSpecies">0</b> species today</span><a href="#list"><b id="sLife">0</b> on the Haus list</a><a href="#now" id="sFeedW" hidden><b id="sFeed">0</b> <span id="sFeedT">feeder photos</span></a></p>
@@ -763,15 +768,17 @@ footer a{color:inherit}
 <div id="pull" aria-hidden="true"></div>
 <dialog id="setBox" aria-labelledby="setTitle">
   <h3 id="setTitle">Settings</h3>
+  <div class="micsteps one" id="setBack"><button id="reqBtn" type="button" hidden>Back to your requests<small id="reqBtnNote">Ask for a change, and see what you asked before</small></button></div>
   <h4>How songs play</h4>
   <div class="micsteps one" id="soundSteps" role="group" aria-label="How songs play"></div>
   <h4>Colors</h4>
   <div class="micsteps three" id="themeSteps" role="group" aria-label="Colors"></div>
   <p class="setnote" id="themeSay" role="status"></p>
+  <h4 id="pushHead" hidden>Notifications</h4>
+  <div class="micsteps one" id="pushRow" hidden><button id="pushBtn" type="button" aria-pressed="false">Notify me on this device<small id="pushNote"></small></button></div>
   <h4>The station</h4>
   <div class="micsteps one" id="setList">
     <button id="micBtn" type="button" hidden>Microphone sensitivity<small>How much the microphone turns up what it sends</small></button>
-    <button id="reqBtn" type="button" hidden>Ask for a change<small id="reqBtnNote">Send a request about this page</small></button>
     <button id="iAgain" type="button" hidden>Play the introduction<small>The opening from Christmas morning</small></button>
   </div>
   <div class="reqrow"><small id="setVer"></small></div>
@@ -792,16 +799,20 @@ footer a{color:inherit}
   <div class="reqrow"><small>A change pauses listening for about five seconds.</small></div>
 </dialog>
 <dialog id="reqBox" aria-labelledby="reqTitle">
-  <h3 id="reqTitle">Ask for a change</h3>
+  <h3 id="reqTitle">Your requests</h3>
   <div id="reqAsks"></div>
+  <div class="micsteps one" id="reqNewRow"><button id="reqNew" type="button">Ask for a change<small>Describe what you would like to be different on this page</small></button></div>
+  <div id="reqForm" hidden>
   <p>Describe what you would like to be different on this page. Every request is read and reviewed before anything changes.</p>
   <textarea id="reqText" maxlength="500" rows="5" aria-label="Your request"></textarea>
   <div id="reqPic" hidden><img id="reqPicImg" alt="Your picture"><button class="pill" id="reqPicDrop" type="button">Remove picture</button></div>
   <p class="reqpic" id="reqPicHint"><button class="linkish" id="reqPicAdd" type="button">Add a screenshot</button>, or paste one here, to show what you mean.</p>
   <input type="file" id="reqPicFile" accept="image/*" hidden>
-  <div class="reqrow"><small id="reqCount">0 / 500</small><span><button class="pill" id="reqToSet" type="button" hidden>Settings</button><button class="pill" id="reqSend" type="button">Send</button></span></div>
+  <div class="reqrow"><small id="reqCount">0 / 500</small><span><button class="pill" id="reqSend" type="button">Send</button></span></div>
+  </div>
   <p id="reqSay" role="status"></p>
-  <div id="reqEarlier" hidden><h4>Your requests and news</h4><ol id="reqList"></ol></div>
+  <div id="reqEarlier" hidden><h4>Your requests and news</h4><ol id="reqList"></ol><button class="linkish" id="reqMore" type="button" hidden>Show all</button></div>
+  <div class="micsteps one" id="reqFoot"><button id="reqToSet" type="button">Settings<small>Sound, colors, notifications, the microphone</small></button></div>
 </dialog>
 <a id="heard" href="#now" role="status" aria-live="polite" hidden><span class="hpic"></span><span class="hwords"><b></b><small></small></span></a>
 
@@ -857,7 +868,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-26.57";
+const VERSION="2026-12-26.58";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -2126,9 +2137,9 @@ const newsOf=r=>(r.status==="live"||r.status==="declined")&&r.updated>reqSeen&&r
 function paintAsks(){
   const q=REQS.filter(askOf).length, live=REQS.filter(r=>newsOf(r)&&r.status==="live"&&!r.kind).length, fresh=REQS.filter(r=>newsOf(r)&&r.kind).length, news=REQS.filter(newsOf).length, n=q+news;
   $("gearDot").hidden=!n; $("gearDot").textContent=n||"";
-  $("gear").setAttribute("aria-label",q?`Settings, ${q} question${q>1?"s":""} for you`:news?"Settings, news for you":"Settings");
+  $("gear").setAttribute("aria-label",q?`Your requests, ${q} question${q>1?"s":""} for you`:news?"Your requests, news for you":"Your requests and settings");
   $("reqBtn").classList.toggle("asks",!!n);
-  $("reqBtnNote").textContent=q?(q>1?q+" questions are":"A question is")+" waiting for your answer":live?(live>1?"Your changes are live":"Your change is live"):fresh?"Something is new on your page":news?"There is news about your request":"Send a request about this page";
+  $("reqBtnNote").textContent=q?(q>1?q+" questions are":"A question is")+" waiting for your answer":live?(live>1?"Your changes are live":"Your change is live"):fresh?"Something is new on your page":news?"There is news about your request":"Ask for a change, and see what you asked before";
 }
 function reqLooked(){
   const top=Math.max(0,...REQS.filter(newsOf).map(r=>r.updated)); if(!top) return;
@@ -2167,13 +2178,15 @@ $("reqPicDrop").onclick=()=>setShot(null);
 const threadLine=x=>x.from==="w"?`<small class="rq-t">Asked back: ${esc(x.text)}</small>`:`<small class="rq-t">You answered: ${esc([x.label,x.text].filter(Boolean).join(" · "))}</small>`;
 function drawRequests(list){
   REQS=list||[]; paintAsks();
-  $("reqAsks").innerHTML=REQS.filter(newsOf).map(r=>`<section class="ask1 news"><h4>${r.kind?"New on your page":r.status==="live"?"Your change is live":"About your request"}</h4>${r.kind?"":`<p class="askwas">You asked: “${esc(r.text)}”</p>`}<p class="askq">${esc(r.note||(r.status==="live"?"It is on the page now.":"This one could not be done."))}</p></section>`).join("")+REQS.filter(askOf).map(r=>{ const {q,qi}=askOf(r);
-    return `<section class="ask1" data-id="${esc(r.id)}"><h4>${q.draft?"Your change is ready to look at":"A question about your request"}</h4><p class="askwas">You asked: “${esc(r.text)}”</p><p class="askq">${esc(q.text)}</p>`+
+  const newsCards=REQS.filter(newsOf).map(r=>`<section class="ask1 news"><h4>${r.kind?"New on your page":r.status==="live"?"Your change is live":"About your request"}</h4>${r.kind?"":`<p class="askwas">You asked: “${esc(r.text)}”</p>`}<p class="askq">${esc(r.note||(r.status==="live"?"It is on the page now.":"This one could not be done."))}</p></section>`).join("");
+  $("reqAsks").innerHTML=REQS.filter(askOf).map(r=>{ const {q,qi}=askOf(r);
+    return `<section class="ask1" data-id="${esc(r.id)}"><h4>${q.draft?"Your change is ready":"A question about your request"}</h4><p class="askwas">You asked: “${esc(r.text)}”</p><p class="askq">${esc(q.text)}</p>`+
       (q.draft?`<p class="askdraft"><button class="pill" type="button" data-draft="${esc(q.draft)}">See the draft</button><small>It opens a private copy of the page with the change in it. Come back here to answer.</small></p>`:"")+
       (q.opts?`<div class="askopts" role="group" aria-label="Choices">${q.opts.map((o,i)=>`<button type="button" data-pick="${i}" aria-pressed="false">${o.img?`<img alt="" data-mock="${esc(r.id)}/mock/${qi}-${i}.jpg">`:""}<span>${esc(o.label)}</span></button>`).join("")}</div>`:"")+
-      `<textarea rows="2" maxlength="500" aria-label="Your answer" placeholder="${q.draft?"If not quite, say what to change":q.opts?"Or say it in your own words":"Your answer"}"></textarea><div class="reqrow"><small role="status"></small><span><button class="pill askgo" type="button">Send answer</button></span></div></section>`; }).join("");
-  $("reqList").innerHTML=REQS.map(r=>r.kind?`<li><p>${esc(r.note)}</p><small><b>New on your page</b> · ${new Date(r.at).toLocaleDateString([], {month:"short",day:"numeric"})}</small></li>`:`<li><p>${esc(r.text)}</p>${r.img?`<img class="rq-shot" alt="The picture you sent" data-mock="${esc(r.id)}/shot.jpg">`:""}${(r.thread||[]).map(threadLine).join("")}<small><b class="rq-${esc(r.status)}">${REQ_WORDS[r.status]||"Received"}</b> · Asked ${new Date(r.at).toLocaleDateString([], {month:"short",day:"numeric"})}, ${clock(r.at)}${r.note?" · "+esc(r.note):""}</small></li>`).join("");
+      `<textarea rows="2" maxlength="500" aria-label="Your answer" placeholder="${q.draft?"If not quite, say what to change":q.opts?"Or say it in your own words":"Your answer"}"></textarea><div class="reqrow"><small role="status"></small><span><button class="pill askgo" type="button">Send answer</button></span></div></section>`; }).join("")+newsCards;      /* what needs her answer comes first */
+  $("reqList").innerHTML=REQS.map(r=>r.kind?`<li><p>${esc(r.note)}</p><small class="rq-m"><b>New on your page</b><span class="nb">${new Date(r.at).toLocaleDateString([], {month:"short",day:"numeric"})}</span></small></li>`:`<li><p>${esc(r.text)}</p>${r.img?`<img class="rq-shot" alt="The picture you sent" data-mock="${esc(r.id)}/shot.jpg">`:""}${(r.thread||[]).map(threadLine).join("")}<small class="rq-m"><b class="rq-${esc(r.status)}">${REQ_WORDS[r.status]||"Received"}</b><span class="nb">Asked ${new Date(r.at).toLocaleDateString([], {month:"short",day:"numeric"})}, ${clock(r.at)}</span></small>${r.note?`<small class="rq-n">${esc(r.note)}</small>`:""}</li>`).join("");
   $("reqBox").querySelectorAll("img[data-mock]").forEach(mockPic);
+  const rows=[...$("reqList").children]; rows.forEach((li,i)=>{ li.hidden=!reqAll&&i>=REQ_FIRST; }); $("reqMore").hidden=reqAll||rows.length<=REQ_FIRST; $("reqMore").textContent="Show all "+rows.length;
   $("reqEarlier").hidden=!REQS.length;
 }
 $("reqAsks").addEventListener("click",async e=>{
@@ -2192,8 +2205,13 @@ $("reqAsks").addEventListener("click",async e=>{
   }catch(err){ say.textContent="Could not send that just now. Try again in a moment."; }
   go.disabled=false;
 });
+const REQ_FIRST=5; let reqAll=false;
+const reqFormShow=on=>{ $("reqForm").hidden=!on; $("reqNewRow").hidden=on; };
+$("reqNew").onclick=()=>{ reqFormShow(true); $("reqText").focus(); };
+$("reqMore").onclick=()=>{ reqAll=true; drawRequests(REQS); };
 async function openRequests(){
-  $("reqSay").textContent=""; if(REQS.length) drawRequests(REQS); $("reqBox").showModal();
+  if($("reqBox").open) return;
+  $("reqSay").textContent=""; reqAll=false; reqFormShow(!!($("reqText").value.trim()||reqShot)); if(REQS.length) drawRequests(REQS); $("reqBox").showModal();
   try{ const r=await fetch(`${RELAY}/requests`,{headers:relayHead()}); if(r.ok) drawRequests((await r.json()).requests); }catch(e){}
 }
 /* Microphone sensitivity. She picks one of four fixed steps; the relay keeps the wish, the Home Assistant box at the Haus
@@ -2220,15 +2238,15 @@ $("micSteps").addEventListener("click",async e=>{
 });
 $("micBtn").onclick=openMic;
 let reqToSet=false;                                     /* she asked for Settings from the sheet the gear opened */
-$("reqBox").addEventListener("close",()=>{ reqLooked(); reqViaGear=false; $("reqToSet").hidden=true; if(reqToSet){ reqToSet=false; openSettings(); } });
-$("reqBtn").onclick=openRequests; $("reqToSet").onclick=()=>{ reqToSet=true; $("reqBox").close(); };
+$("reqBox").addEventListener("close",()=>{ reqLooked(); reqViaGear=false; if(reqToSet){ reqToSet=false; openSettings(); } });
+$("reqBtn").onclick=()=>{ $("setBox").close(); openRequests(); }; $("reqToSet").onclick=()=>{ reqToSet=true; $("reqBox").close(); };
 $("reqText").oninput=()=>{ $("reqCount").textContent=$("reqText").value.length+" / 500"; };
 $("reqSend").onclick=async()=>{
   const text=$("reqText").value.trim(), say=$("reqSay"); if(text.length<4){ say.textContent="Write a few words first."; return; }
   $("reqSend").disabled=true; say.textContent="Sending.";
   try{
     const r=await fetch(`${RELAY}/requests`,{method:"POST",headers:relayHead(),body:JSON.stringify(reqShot?{text,jpeg:reqShot}:{text})}), j=await r.json().catch(()=>({}));
-    if(r.ok){ setShot(null); $("reqText").value=""; $("reqCount").textContent="0 / 500"; say.textContent="Sent. It will be looked at soon."; drawRequests(j.requests); }
+    if(r.ok){ setShot(null); $("reqText").value=""; $("reqCount").textContent="0 / 500"; say.textContent="Sent. It will be looked at soon."; reqFormShow(false); drawRequests(j.requests); }
     else say.textContent=r.status===429?"That is the limit for today. Try again tomorrow.":"Could not send that just now. Try again in a moment.";
   }catch(e){ say.textContent="Could not send that just now. Try again in a moment."; }
   $("reqSend").disabled=false;
@@ -2246,11 +2264,51 @@ $("themeSteps").innerHTML=THEMES.map(m=>`<button type="button" data-theme-mode="
 function paintThemeSteps(){ document.querySelectorAll("#themeSteps button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.themeMode===themeMode))); $("themeSay").textContent=THEME_NOTES[themeMode]; }
 $("themeSteps").onclick=e=>{ const b=e.target.closest("button[data-theme-mode]"); if(!b) return; themeMode=b.dataset.themeMode; try{localStorage.setItem("haus-theme",themeMode)}catch(_){} paintTheme(); paintThemeSteps(); };
 paintThemeSteps(); setInterval(paintTheme,60000); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) paintTheme(); });
-/* The gear opens Settings. While its badge is showing it goes straight to what the badge is about (a question, or
-   news); that sheet then carries a Settings button, so Settings is never out of reach. */
+/* The button in the masthead opens her requests: what is waiting for her, asking for a change, and what she asked
+   before. Settings, which she rarely needs, are one step further, behind the button at the foot of that sheet. */
 let reqViaGear=false;
-const openSettings=()=>{ $("setVer").textContent="Version "+VERSION; $("setBox").showModal(); };
-$("gear").onclick=()=>{ if(!$("gearDot").hidden&&RELAY&&ownerKey){ reqViaGear=true; $("reqToSet").hidden=false; openRequests(); } else openSettings(); };
+const openSettings=()=>{ $("setVer").textContent="Version "+VERSION; pushPaint(); $("setBox").showModal(); };
+$("gear").onclick=()=>{ if(RELAY&&ownerKey){ reqViaGear=true; openRequests(); } else openSettings(); };
+/* Notifications on this device, for the owner only. The relay sends a short fixed line when there is a question, a
+   draft to look at, a finished or declined request, or news. On an iPhone they work only from the Home Screen icon. */
+const PUSH_OK="serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const ALONE=navigator.standalone===true||!!(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
+const soon=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error("slow")),ms))]);      /* nothing here may hang the switch */
+const pushSub=async()=>{ const reg=await navigator.serviceWorker.getRegistration(); return (reg&&await reg.pushManager.getSubscription())||null; };
+async function pushPaint(){
+  if(!RELAY||!ownerKey) return; $("pushHead").hidden=$("pushRow").hidden=false;
+  const b=$("pushBtn"), note=$("pushNote"); b.setAttribute("aria-pressed","false");
+  if(!PUSH_OK){ b.disabled=true; note.textContent=IOS&&!ALONE?"Add this page to your Home Screen first, then turn this on from there":"This browser cannot show notifications"; return; }
+  if(Notification.permission==="denied"){ b.disabled=true; note.textContent="Notifications are blocked for this page in this device's settings"; return; }
+  let on=false; try{ on=Notification.permission==="granted"&&!!(await soon(pushSub(),5000)); }catch(e){}
+  b.disabled=false; b.setAttribute("aria-pressed",String(on)); note.textContent=on?"On. Tap to turn off.":"A short note when there is a question, a draft to look at, or news";
+}
+$("pushBtn").onclick=async()=>{
+  const b=$("pushBtn"), on=b.getAttribute("aria-pressed")==="true"; b.disabled=true;
+  try{
+    if(on){ const sub=await soon(pushSub(),5000); if(sub){ await fetch(`${RELAY}/push/unsubscribe`,{method:"POST",headers:relayHead(),body:JSON.stringify({endpoint:sub.endpoint})}).catch(()=>{}); await sub.unsubscribe(); } }
+    else{
+      if(await Notification.requestPermission()!=="granted") throw 0;        /* asked first, straight from her tap */
+      $("pushNote").textContent="Turning on.";
+      await soon(navigator.serviceWorker.register("sw.js"),15000); const reg=await soon(navigator.serviceWorker.ready,15000);
+      const key=(await (await soon(fetch(`${RELAY}/push/key`),15000)).json()).key, opt={userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(key.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))};
+      let sub; try{ sub=await soon(reg.pushManager.subscribe(opt),20000); }catch(e){ const old=await soon(reg.pushManager.getSubscription(),5000); if(!old) throw e; await old.unsubscribe(); sub=await soon(reg.pushManager.subscribe(opt),20000); }
+      const r=await soon(fetch(`${RELAY}/push/subscribe`,{method:"POST",headers:relayHead(),body:JSON.stringify(sub.toJSON())}),15000); if(!r.ok){ await sub.unsubscribe(); throw 0; }
+      try{localStorage.setItem("haus-push-sync",String(Date.now()))}catch(e){}
+    }
+  }catch(e){ toast(on?"Could not turn that off. Try again.":"Could not turn that on. Try again."); }
+  pushPaint();
+};
+/* Once a day, remind the relay of this device, in case it forgot. */
+async function pushSync(){
+  if(!PUSH_OK||!RELAY||!ownerKey||Notification.permission!=="granted") return;
+  try{ if(Date.now()-(+localStorage.getItem("haus-push-sync")||0)<864e5) return; const sub=await pushSub(); if(!sub) return;
+    const r=await fetch(`${RELAY}/push/subscribe`,{method:"POST",headers:relayHead(),body:JSON.stringify(sub.toJSON())}); if(r.ok) localStorage.setItem("haus-push-sync",String(Date.now())); }catch(e){}
+}
+/* A tap on a notification lands on her requests. */
+const toRequests=()=>{ if(location.hash==="#requests") history.replaceState(null,"",location.pathname+location.search); if(ownerOn&&RELAY) openRequests(); };
+if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message",e=>{ if(e.data&&e.data.open==="requests") toRequests(); });
 /* Every sheet closes the same way: the X in its top right corner, a click or tap outside it, or Escape. */
 document.querySelectorAll("dialog").forEach(d=>{
   const x=document.createElement("button"); x.type="button"; x.className="dlgx"; x.setAttribute("aria-label","Close");
@@ -2298,6 +2356,7 @@ $("dayPrev").onclick=()=>{dayOff--;grow=true;showDay()}; $("dayNext").onclick=()
 /* coming back from a bird's page returns to where she was in the list */
 let prevHash=location.hash||"#now", inApp=false; const scrollAt={};
 window.addEventListener("hashchange",()=>{
+  if(location.hash==="#requests"){ toRequests(); return; }
   scrollAt[prevHash]=scrollY; const back=/^#bird-/.test(prevHash)&&!birdId(); prevHash=location.hash||"#now"; inApp=true;
   route("tab"); scrollTo(0,back?(scrollAt[prevHash]||0):0);
 });
@@ -2468,7 +2527,7 @@ const OWNER={h:"45f14210ac0b680a8a0da9a4d116de3e2409aa256a77dcf027772fe42499614b
     if((await sha("haus|"+k)).map(b=>b.toString(16).padStart(2,"0")).join("")!==OWNER.h) throw 0;
     const pad=await sha("name|"+k); owner={name:new TextDecoder().decode(Uint8Array.from(atob(OWNER.c),(ch,i)=>ch.charCodeAt(0)^pad[i]))};
     if(!INTRO.preview) try{localStorage.setItem("haus-owner",k)}catch(e){}
-    $("iFor").textContent="A Christmas present for "+owner.name+"."; $("iMerry").textContent="Merry Christmas, "+owner.name+"."; $("iAgain").hidden=false; $("gear").hidden=false; ownerOn=true; ownerKey=k; { const dm=location.hash.match(/^#draft-([a-f0-9]{32})$/); if(dm){ history.replaceState(null,"",location.pathname+location.search); openDraft(dm[1]); } } $("reqBtn").hidden=!RELAY; $("micBtn").hidden=!RELAY; if(agreedSp().size){doubtKey=null; load();} else drawDoubt(true);
+    $("iFor").textContent="A Christmas present for "+owner.name+"."; $("iMerry").textContent="Merry Christmas, "+owner.name+"."; $("iAgain").hidden=false; $("gear").hidden=false; ownerOn=true; ownerKey=k; { const dm=location.hash.match(/^#draft-([a-f0-9]{32})$/); if(dm){ history.replaceState(null,"",location.pathname+location.search); openDraft(dm[1]); } } if(location.hash==="#requests") toRequests(); pushSync(); $("reqBtn").hidden=!RELAY; $("micBtn").hidden=!RELAY; if(agreedSp().size){doubtKey=null; load();} else drawDoubt(true);
     box.classList.remove("wait"); if(!seen) openIntro();
   }catch(e){ box.classList.remove("wait"); box.hidden=true; }
 })().finally(()=>{ if(!ownerOn&&/^#draft-[a-f0-9]{32}$/.test(location.hash)){ history.replaceState(null,"",location.pathname+location.search); toast("Open the owner's link first."); }

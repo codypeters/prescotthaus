@@ -1,0 +1,8 @@
+{
+  "name": "PrescottHaus birds",
+  "short_name": "Haus birds",
+  "display": "standalone",
+  "background_color": "#12301f",
+  "theme_color": "#12301f",
+  "icons": [{ "src": "icon-loon.png", "sizes": "512x512", "type": "image/png" }]
+}
