@@ -107,7 +107,7 @@ button{font:inherit;color:inherit}
 .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:18px 0 0}
 .pill{font:600 12.5px/1 var(--mono);letter-spacing:.04em;color:var(--muted);background:none;border:1px solid var(--control);border-radius:999px;padding:10px 14px;cursor:pointer;min-height:40px}
 /* a filter or a choice on the page's own views (the date range, the order of the Haus list, a song list's sorting, how recordings play): the capsule in the body font, 44 px high */
-.controls .pill,.takes-sort .pill,.soundpill{min-height:44px;padding:0 16px;font:600 14px/1.2 var(--body);letter-spacing:0;color:var(--ink)}
+.controls .pill,.takes-sort .pill,.soundpill{min-height:44px;padding:0 14px;font:600 14px/1.2 var(--body);letter-spacing:0;color:var(--ink)}
 .pill[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .pill:disabled{opacity:.35;cursor:default}
 /* the date range is one control in four parts, so "All time" is never left alone on a second row; on a very narrow screen it folds two by two */
@@ -776,7 +776,7 @@ footer a{color:inherit}
 
 <section class="sec">
   <h3>Today's sheet</h3>
-  <p class="note" id="todayNote">One mark for every song. Tap a photo for the bird’s own page, or its name to hear every song it sang today.</p>
+  <p class="note" id="todayNote">Tally marks show the first 20 songs. The number gives the full count. Tap a photo for the bird’s own page, or its name to hear every song it sang today.</p>
   <ul class="ledger" id="today"></ul>
 </section>
 
@@ -1712,6 +1712,7 @@ function marks(n){
     if(i%5===0){out+=`<line x1="${x-17}" y1="15" x2="${x-1}" y2="3"/>`; x+=7;}
     else{out+=`<line x1="${x}" y1="2" x2="${x}" y2="16"/>`; x+=4.5;}
   }
+  if(n>20){ x+=4; out+=`<path d="M${x} 9h8M${x+4} 5v8"/>`; x+=9; }      /* the marks stop at 20; a small plus says there were more, and the number beside them is exact */
   return `<svg class="marks" width="${Math.ceil(x+1)}" height="18" viewBox="0 0 ${Math.ceil(x+1)} 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">${out}</svg>`;
 }
 
@@ -2251,7 +2252,7 @@ async function load(){
   LIFE_DAY={day:phx(0),start:(st.earliestDetectionAt||"2026-12-01").slice(0,10),heard:new Set(today.map(t=>t.species.id)),fresh:todayIds};   /* for the order of the Haus list */
   const hasHistory=life.some(t=>!todayIds.has(t.species.id));
   const isLifer=t=>hasHistory && firstToday(t);
-  $("todayNote").textContent=hasHistory?"One mark for every song. Tap a photo for the bird’s own page, or its name to hear every song it sang today.":"Day one at the Haus, so every bird is a first. Tap a photo for the bird’s own page, or its name to hear every song it sang today.";
+  $("todayNote").textContent=hasHistory?"Tally marks show the first 20 songs. The number gives the full count. Tap a photo for the bird’s own page, or its name to hear every song it sang today.":"Day one at the Haus, so every bird is a first. Tap a photo for the bird’s own page, or its name to hear every song it sang today.";
 
   /* Say what is going on in plain words, so a quiet page never looks broken. */
   const lastAt=(dets[0]||{}).timestamp||st.latestDetectionAt;
