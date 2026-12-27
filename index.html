@@ -964,7 +964,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.86";
+const VERSION="2026-12-27.87";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1120,7 +1120,10 @@ async function openDraft(id){
     if(r.ok&&j.url){ location.href=j.url; return true; } }catch(e){}
   toast("Could not open the draft. Try again."); return false;
 }
-async function pushVerdict(id){
+/* A save on its way is remembered, so an undo tapped before it lands waits for it and then takes it back off the relay. */
+const PUSHING={};
+function pushVerdict(id){ const p=pushVerdict1(id); PUSHING[id]=p; p.finally(()=>{ if(PUSHING[id]===p) delete PUSHING[id]; }); return p; }
+async function pushVerdict1(id){
   const v=VERD[id]; if(!RELAY||!ownerKey||!v) return false;
   try{ const r=await fetch(`${RELAY}/verdicts/${id}`,{method:"PUT",headers:relayHead(),body:JSON.stringify({v:v.v,as:v.as,asName:v.asName,nb:v.nb,sp:v.sp,name:v.name,ts:v.ts,c:v.c,s:v.s})});
        if(r.ok&&VERD[id]){ VERD[id].ok=1; saveVerd(); } return r.ok; }catch(e){ return false; }
@@ -1233,10 +1236,12 @@ async function feedDecide(id,what,btn){
   drawFeeder(true); toast(what==="public"?"Public now. Everyone who opens the page sees it.":what==="private"?"Private again. Only your link shows it.":"Deleted. The photo is gone for good.");
   return true;
 }
+let picAskAt=0;      /* when "Delete it" appeared: a second tap landing in the same place right away is not a yes */
 function picButtons(ask){
+  if(ask) picAskAt=Date.now();
   const p=FEED.find(x=>x.id===picId), own=isOwner()&&!!p;
   $("picAsk").textContent=ask?"Deleting cannot be undone. The photo is gone for good.":!own?"":feedOn(p)?"Public. Everyone who opens the page sees this photo.":"Only your link shows this photo.";
-  $("picBtns").innerHTML=ask?`<button class="pill" type="button" data-act="delyes">Delete it</button><button class="pill" type="button" data-act="back">Not yet</button>`
+  $("picBtns").innerHTML=ask?`<button class="pill" type="button" data-act="back">Not yet</button><button class="pill" type="button" data-act="delyes">Delete it</button>`
     :(!own?"":feedOn(p)?`<button class="pill" type="button" data-act="private">Make private</button>`:`<button class="pill" type="button" data-act="public">Make public</button><button class="pill" type="button" data-act="del">Delete</button>`)+`<button class="pill" type="button" data-act="close">Close</button>`;
 }
 /* The visit's video clip, when there is one. It goes wherever its photo goes: a shown photo's clip plays for everyone; a private
@@ -1679,7 +1684,7 @@ function playRef(el,url,cap=20){
   stopAll(); playingEl=el; playingId=null; stopAt=cap; headT0=0; el.classList.add("playing"); el.style.setProperty("--dur",(cap+.4)+"s");
   player.onloadedmetadata=null; player.src=url; return player.play();
 }
-function stopAll(){document.querySelectorAll(".playing,.sounding,.live").forEach(e=>e.classList.remove("playing","sounding","live")); liveSpec=null; $("hPlayText").textContent="Hear the recording"; playingEl=null; playingId=null;}
+function stopAll(){document.querySelectorAll(".playing,.sounding,.live").forEach(e=>{ e.classList.remove("playing","sounding"); if(!e.matches("#intro .scene")) e.classList.remove("live"); });   /* "live" on an introduction scene means "the one showing": it stays */ liveSpec=null; $("hPlayText").textContent="Hear the recording"; playingEl=null; playingId=null;}
 player.addEventListener("timeupdate",()=>{if(stopAt&&player.currentTime>=stopAt+.4)player.pause()});
 player.addEventListener("playing",()=>{
   swapping=false; if(!playingEl) return;
@@ -2512,7 +2517,8 @@ async function showBird(){
 async function showUnsure(){ await drawDoubt(true); }
 async function undoVerdict(id){
   const was=VERD[id]; if(!was) return; const before=agreedKey(); delete VERD[id]; verdictChanged(before,"Verdict undone");
-  if(was.ok&&!(await dropVerdict(id))){ const b=agreedKey(); VERD[id]=was; verdictChanged(b,"Could not save that just now"); }
+  const going=PUSHING[id], sent=was.ok||(going?await going:false);
+  if(sent&&!(await dropVerdict(id))){ const b=agreedKey(); VERD[id]=was; verdictChanged(b,"Could not save that just now"); }
 }
 /* ---------- asking for a change: her words go to the relay, where every request waits to be reviewed ---------- */
 const REQ_WORDS={received:"Received",considering:"Being considered",asking:"A question for you",answered:"Answer received",building:"Being built",ready:"Nearly there",live:"Live",declined:"Can’t do this one"};
@@ -2703,8 +2709,9 @@ $("micSteps").addEventListener("click",async e=>{
   }catch(err){ drawMic(); $("micSay").textContent="Could not send that just now."; }
 });
 $("micBtn").onclick=openMic;
-$("reqBox").addEventListener("close",()=>{ clearInterval(reqTick); reqLooked(); reqViaGear=false; });
-$("reqBtn").onclick=()=>{ $("setBox").close(); openRequests(); }; $("reqToSet").onclick=()=>{ $("reqBox").close(); openSettings(); };
+let reqSwitching=false;
+$("reqBox").addEventListener("close",()=>{ clearInterval(reqTick); if(!reqSwitching) reqLooked(); reqSwitching=false; reqViaGear=false; });
+$("reqBtn").onclick=()=>{ $("setBox").close(); openRequests(); }; $("reqToSet").onclick=()=>{ reqSwitching=true; $("reqBox").close(); openSettings(); };
 $("reqText").oninput=()=>{ $("reqCount").textContent=$("reqText").value.length+" / 500"; };
 $("reqSend").onclick=async()=>{
   const text=$("reqText").value.trim(), say=$("reqSay"); if(text.length<4){ say.textContent="Write a few words first."; return; }
@@ -2847,7 +2854,7 @@ $("picBox").addEventListener("click",async e=>{
   const b=e.target.closest("button"); if(!b) return; const act=b.dataset.act;
   if(b.id==="picPlay"){ clipPlay(); return; }
   if(act==="close") $("picBox").close(); else if(act==="del") picButtons(true); else if(act==="back") picButtons(false);
-  else if(act==="delyes"){ if(await feedDecide(picId,"delete",b)) $("picBox").close(); }
+  else if(act==="delyes"){ if(Date.now()-picAskAt<700) return; if(await feedDecide(picId,"delete",b)) $("picBox").close(); }
   else if(act==="public"||act==="private"){ if(await feedDecide(picId,act,b)) picButtons(false); }
 });
 $("picBox").addEventListener("close",clipOff);   /* closing the photo stops its clip and its sound */
