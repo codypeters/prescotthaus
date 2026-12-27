@@ -494,6 +494,7 @@ button.nm[aria-expanded="true"],.rowbtn[aria-expanded="true"]{color:var(--jay)}
 .album .plate[hidden],.album .slot[hidden]{display:none}
 /* the order of the Haus list: one row of choices under the search box. Family order is drawn as one small album for each family, under its name */
 #v-list .controls{margin-top:12px}
+@media (max-width:480px){#lifeSort{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}   /* on a phone the four orders sit two by two, not three and one */
 #sortNote{color:var(--muted);font-size:14.5px;margin:8px 0 0}
 #life.grouped{display:block;margin-top:0}
 .lgroup{font:600 12px/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:24px 0 0}
@@ -781,7 +782,7 @@ footer a{color:inherit}
 
 <div class="view" id="v-list" hidden>
   <h2 class="title">The <em>Haus</em> list</h2>
-  <p class="lede" id="lifeNote">Every species found here, heard by the microphone or seen at the feeder. Your own life list is the ones you catch yourself.</p>
+  <p class="lede" id="lifeNote">Every species found here, heard by the microphone or seen at the feeder.</p>
   <div class="find"><input type="search" id="find" placeholder="Search" aria-label="Search the Haus list by name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><p class="note" id="findNote" aria-live="polite" hidden></p></div>
   <div class="controls" id="lifeSort" role="group" aria-label="Order of the Haus list"><button class="pill" type="button" data-k="count" aria-pressed="true">Most heard</button><button class="pill" type="button" data-k="new" aria-pressed="false">Newest</button><button class="pill" type="button" data-k="last" aria-pressed="false">Last heard</button><button class="pill" type="button" data-k="family" aria-pressed="false">Family order</button></div>
   <p id="sortNote" aria-live="polite" hidden></p>
@@ -1241,7 +1242,7 @@ function drawSeen(order){
   for(const [id,p] of both){ const pl=lg.querySelector(`.plate[data-sp="${id}"]`); if(!pl) continue;
     const a=document.createElement("button"); a.type="button"; a.className="seenlink"; a.dataset.pic=p.id; a.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>Also seen at the feeder`; pl.appendChild(a); }
   if(LIFE_N||list.length){ countTo($("sLife"),LIFE_N+list.length);
-    $("lifeNote").textContent=`${LIFE_N+list.length} species found here so far, by ear or by eye${list.length?`: ${LIFE_N} heard by the microphone, ${list.length} seen only at the feeder`:""}. Tap a photo for the bird’s own page, or its name to hear every song it has sung here. Your own life list is the ones you catch yourself.`; }
+    $("lifeNote").textContent=`${LIFE_N+list.length} species found here so far${list.length?`, ${list.length} of them seen only at the feeder`:""}. Tap a photo for the bird’s own page, or its name to hear its songs.`; }
   if(order){ orderLife(); applyFind(); }
 }
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("#life .plate.seen [data-pic],#life .seenlink"); if(b) openPic(b.dataset.pic); });
@@ -2315,7 +2316,7 @@ async function load(){
   seenIds=new Set(heardAll.map(x=>x.id));
 
   const lg=$("life"); lg.innerHTML="";
-  $("lifeNote").textContent=life.length?`${life.length} species heard here so far. Tap a photo for the bird’s own page, or its name to hear every song it has sung here. Your own life list is the ones you catch yourself.`:"Every species the microphone has ever heard here.";
+  $("lifeNote").textContent=life.length?`${life.length} species found here so far. Tap a photo for the bird’s own page, or its name to hear its songs.`:"Every species found here, heard by the microphone or seen at the feeder.";
   const plate=(t,prefix,to)=>{
     const w=songWord(t.species.id), b=document.createElement("div"); b.className="plate"; b.dataset.find=(t.species.commonName+" "+(t.species.scientificName||"")+" "+kindOf(t.species.id)).toLowerCase();
     b.dataset.sp=t.species.id; b.dataset.sci=t.species.scientificName||""; b.dataset.rank=to.children.length;      /* for the order of the Haus list */
