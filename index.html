@@ -402,7 +402,12 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .doubt li{border-bottom:1px solid var(--rule)}
 .doubt .dbt{display:flex;justify-content:space-between;align-items:baseline;gap:6px 16px;flex-wrap:wrap;width:100%;background:none;border:0;padding:14px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .doubt .dname{font:700 18px/1.2 var(--display);letter-spacing:-.01em}
-.doubt .dmeta{font:400 12.5px/1.4 var(--mono);color:var(--muted)}
+.doubt .dmeta{font:400 12.5px/1.4 var(--mono);color:var(--ink)}
+/* the row is one button; its last line says what a tap does, and how many recordings wait behind it (the open list says both itself) */
+.doubt .dgo{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;margin-top:6px;font:600 15px/1.3 var(--body);color:var(--jay)}
+.doubt .dgo svg{width:11px;height:11px;fill:currentColor;flex:none}
+.doubt .dgo small{font:400 12.5px/1.3 var(--mono);color:var(--muted);margin-left:4px}
+.doubt .dbt[aria-expanded="true"] .dgo{display:none}
 .doubt .dbt[aria-expanded="true"] .dname{color:var(--jay)}
 .doubt .takes{margin-bottom:14px}
 .doubt .dwho{display:flex;flex-direction:column;gap:5px;min-width:0}
@@ -1776,10 +1781,12 @@ async function drawDoubt(force){
   const by={}, mine=isOwner(), on=verdOn();
   DOUBTS.forEach(x=>{const b=by[x.species.id]||(by[x.species.id]={best:0,p:null,left:0}); b.best=Math.max(b.best,x.confidence); if(b.p==null&&x.probability!=null) b.p=x.probability; if(!(on&&VERD[x.id])) b.left++;});
   const rows=ids.map(id=>({id,often:(UNSURE.often||{})[id]||0,tw:(TWIN.sp||{})[id],name:UNSURE.nm[id],count:UNSURE.n[id],need:LADDER[UNSURE.tier[id]][1],...(by[id]||{best:0,p:null,left:UNSURE.n[id]})})).filter(r=>r.left>0).sort((a,b)=>b.best-a.best||a.name.localeCompare(b.name));
-  $("doubt").innerHTML=rows.map(r=>`<li><button type="button" class="dbt" data-takes="${takesKey("doubt",{id:r.id,commonName:r.name},{words:"so far",multi:true})}" data-count="${r.count}" aria-expanded="false"><span class="dwho"><span class="dname">${esc(r.name)}</span>${SCI[r.id]?`<span class="dlike dsci">${esc(SCI[r.id])}</span>`:""}${isCrit(r.id)?`<span class="dlike">${art(kindOf(r.id))==="an"?"An":"A"} ${kindOf(r.id)}, not a bird</span>`:""}${r.p!=null?`<span class="dlike">${likely(r.p)} · about ${pctLikely(r.p)} likely this week</span>`:""}${r.tw?`<span class="dlike dtwin">Or was it ${twinOr(r.tw)}?</span>`:""}</span><span class="dmeta">${r.left<r.count?`${r.left} of ${r.count} still to judge`:plural(r.count,songWord(r.id))} · ${r.best?Math.round(r.best*100)+"% sure at best · ":""}${r.often?"marked wrong "+r.often+" times, so it waits for your ear":r.tw&&r.best>=r.need?"held for its look-alike":"needs "+Math.round(r.need*100)+"%"}</span></button></li>`).join("");
-  const nCrit=rows.filter(r=>isCrit(r.id)).length, dw=!nCrit?["this bird","birds","a bird","the Haus list"]:nCrit===rows.length?["this animal","animals","an animal","the list of other critters"]:["this one","names","anything","the lists"];
-  $("doubtNote").textContent=rows.length?`The microphone thought it heard ${rows.length===1?dw[0]:"these "+rows.length+" "+dw[1]}, but not clearly enough for ${dw[2]} that is unlikely around here, so ${rows.length===1?"it stays":"they stay"} off ${dw[3]} and out of every count. Tap a name to listen${nCrit===rows.length?"":" and compare it with a confirmed recording"}${mine?", then say whether you agree":""}.${rows.some(r=>r.tw&&!r.tw.far)?" Where a likelier close relative was heard within a minute, it is named underneath: the microphone may have named one "+(rows.some(r=>r.tw&&isCrit(r.id))?"animal":"bird")+" twice.":""}${rows.some(r=>r.tw&&r.tw.far)?" Where a far likelier close relative lives here, it is named underneath, and the unlikely one waits however sure the microphone sounded.":""}`:"Nothing is in doubt right now. Birds the microphone is unsure about will wait here.";
-  if(rows.some(r=>r.often)) $("doubtNote").textContent+=" A bird that has been marked wrong often also waits here, until it is confirmed by ear.";
+  /* Each row leads with its own reason, so the opening above stays short. The scientific name stays right under the common name. */
+  $("doubt").innerHTML=rows.map(r=>{ const crit=isCrit(r.id), n=r.left<r.count?`${r.left} of ${r.count} still to judge`:plural(r.count,songWord(r.id));
+    const why=`${r.best?Math.round(r.best*100)+"% sure"+(r.count>1?" at best":"")+" · ":""}${r.often?"Marked wrong "+r.often+" times · "+(mine?"Waits for your ear":"Waits to be confirmed by ear"):r.tw&&r.best>=r.need?"Held for its look-alike":"Needs "+Math.round(r.need*100)+"%"}`;
+    return `<li><button type="button" class="dbt" data-takes="${takesKey("doubt",{id:r.id,commonName:r.name},{words:"so far",multi:true})}" data-count="${r.count}" aria-expanded="false"><span class="dwho"><span class="dname">${esc(r.name)}</span>${SCI[r.id]?`<span class="dlike dsci">${esc(SCI[r.id])}</span>`:""}${crit?`<span class="dlike">${art(kindOf(r.id))==="an"?"An":"A"} ${kindOf(r.id)}, not a bird</span>`:""}<span class="dmeta">${why}</span>${r.p!=null?`<span class="dlike">${likely(r.p)} · about ${pctLikely(r.p)} likely this week</span>`:""}${r.tw?`<span class="dlike dtwin">Or was it ${twinOr(r.tw)}?</span>`:""}<span class="dgo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg>${crit&&!r.tw?"Listen":"Listen and compare"}<small>${n}</small></span></span></button></li>`; }).join("");
+  const nCrit=rows.filter(r=>isCrit(r.id)).length, one=rows.length===1&&rows[0].count===1;
+  $("doubtNote").textContent=rows.length?`${one?"This recording needs":"These recordings need"} a closer listen. ${one?"It stays":"They stay"} off ${!nCrit?"the Haus list":nCrit===rows.length?"the list of other critters":"the lists"} and out of the counts until ${one?"it is":"they are"} confirmed.`:"Nothing is in doubt right now. Birds the microphone is unsure about will wait here.";
   $("tabN").textContent=rows.length||"";
   drawResolved(); reattachTakes();
 }
