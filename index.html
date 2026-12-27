@@ -402,6 +402,7 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .setrow small{display:block;margin-top:2px;font:400 14px/1.4 var(--body);color:var(--muted)}
 .setrow .end{flex:none;display:flex;align-items:center;gap:10px;color:var(--muted);font:400 14px/1 var(--body)}
 .setrow .end svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.setrow[hidden]{display:none}.setrow.still{cursor:default}
 .setrow:disabled{cursor:default}.setrow:disabled .end{opacity:.45}                  /* the reason stays readable; only the control dims */
 .setrow .sw{position:relative;width:46px;height:28px;border-radius:999px;background:var(--control);transition:background .15s}
 .setrow .sw::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--sheet);transition:left .15s}
@@ -460,6 +461,8 @@ dialog{overscroll-behavior:contain}
 .passlist b{display:block;font:600 15px/1.3 var(--body);color:var(--ink)}
 .passlist small{display:block;margin-top:2px;font:400 14px/1.4 var(--body);color:var(--muted)}
 .passlist[hidden]{display:none}
+#setBox p.passagain{margin:0;border-top:1px solid var(--rule)}
+.passagain .linkish{min-height:44px;margin-right:4px;color:var(--ink)}
 .sheetver{display:block;margin:8px 0 0 4px;font:400 11px/1 var(--mono);letter-spacing:.04em;color:var(--muted);opacity:.8}
 #setBox .sheethead+h4{margin-top:8px;padding-top:0;border-top:0}
 .pushask{margin:0 0 14px;padding:12px 14px;border:1px dashed var(--rule);border-radius:10px;background:var(--paper)}
@@ -903,10 +906,14 @@ footer a{color:inherit}
   <div class="setrows" id="pushRow" hidden><button class="setrow" id="pushBtn" type="button" role="switch" aria-checked="false" aria-labelledby="pushName" aria-describedby="pushNote"><span class="rw"><b id="pushName">Notify me on this device</b><small id="pushNote"></small></span><span class="end" aria-hidden="true"><span id="pushVal">Off</span><i class="sw"></i></span></button></div>
   <p class="setnote" id="pushSay" role="status"></p>
   <div id="passSec" hidden>
-  <div class="setrows" id="passRow"><button class="setrow" id="passBtn" type="button"><span class="rw"><b>Enroll this device</b><small id="passNote"></small></span><span class="end"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button></div>
+  <div class="setrows" id="passRow">
+    <button class="setrow" id="passBtn" type="button"><span class="rw"><b>Set up approvals</b><small>Approve a change with Face ID. You need a one-time code.</small></span><span class="end"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
+    <div class="setrow still" id="passState" hidden><span class="rw"><b id="passStateB"></b><small id="passNote"></small></span></div>
+  </div>
   <p class="setname" id="passListName" hidden>Devices that can approve</p>
   <ul class="passlist" id="passList" hidden></ul>
   <p class="setnote" id="passListSay" role="status"></p>
+  <p class="setnote passagain" id="passAgainRow" hidden><button class="linkish" id="passAgain" type="button">Set up again</button> Needs a new one-time code.</p>
   </div>
   <p class="setname" id="soundName">How songs play</p>
   <div class="setrows" id="soundSteps" role="radiogroup" aria-labelledby="soundName"></div>
@@ -2861,17 +2868,21 @@ async function pushState(){          /* on | off | home (an iPhone that must use
   if(Notification.permission==="denied") return "blocked";
   try{ return Notification.permission==="granted"&&(await soon(pushSub(),5000))?"on":"off"; }catch(e){ return "off"; }
 }
-/* Enrollment is offered like notifications: at the top of Requests until this device is enrolled or she says not now, and always in Settings, next to notifications. */
+/* Enrollment is offered like notifications: at the top of Requests until this device is enrolled or she says not now, and always in Settings, next to notifications.
+   In Settings the entry says where this device stands: a row that opens the setup, or a plain statement of what this device may do (the two tiers),
+   or that it cannot be set up at all. An enrolled device is never asked to enroll; setting it up again is a quiet link under the list. */
 function passPaint(){
-  if(!RELAY||!ownerKey||!passCan()) return; const have=Object.keys(PASS).filter(k=>PASS[k]); let later=false; try{ later=!!localStorage.getItem("haus-pass-later"); }catch(e){}
-  $("passSec").hidden=false; $("passAsk").hidden=later||have.length>0;
-  $("passNote").textContent=have.length?"This device is enrolled. Tap to enroll it again with a new code.":"Approve with Face ID. Needs a one-time code.";
+  if(!RELAY||!ownerKey) return; const have=!!(PASS.approver||PASS.owner), can=passCan(); let later=false; try{ later=!!localStorage.getItem("haus-pass-later"); }catch(e){}
+  $("passSec").hidden=false; $("passAsk").hidden=later||have||!can;
+  $("passBtn").hidden=have||!can; $("passState").hidden=!have&&can; $("passAgainRow").hidden=!have||!can;
+  $("passStateB").textContent=have?"Approvals are set up":"Approvals";
+  $("passNote").textContent=PASS.approver?"This device has full access. Each approval is confirmed with Face ID.":have?"This device gives the final yes on a change, with Face ID.":"This device cannot be set up for approvals. Its browser cannot make a passkey.";
 }
 /* The enrolled devices, listed in Settings. Any of them can be removed, but only by an enrolled device, with Face ID:
    the relay refuses a removal that is not signed. */
 let passRowsSeen=[];
 async function passListPaint(){
-  if(!RELAY||!ownerKey||!passCan()) return;
+  if(!RELAY||!ownerKey) return;
   try{ const r=await fetch(RELAY+"/passkeys",{headers:relayHead()}); if(!r.ok) return; const j=await r.json(); passRowsSeen=j.list||[];
     let changed=false; for(const k of Object.keys(PASS)) if(PASS[k]&&!(j.ids||{})[PASS[k]]){ delete PASS[k]; changed=true; }       /* this device was removed elsewhere */
     if(changed){ try{ localStorage.setItem(PASSKEY,JSON.stringify(PASS)); }catch(e){} passPaint(); }
@@ -2974,6 +2985,7 @@ $("passList").addEventListener("click",async e=>{
 });
 $("passAskGo").onclick=()=>$("passBtn").click();
 $("passAskNo").onclick=()=>{ try{localStorage.setItem("haus-pass-later","1")}catch(e){} $("passAsk").hidden=true; };
+$("passAgain").onclick=()=>$("passBtn").click();
 $("passBtn").addEventListener("click",()=>{ passWait=null; $("passCode").value=""; $("passSay").textContent=""; $("passStep1").hidden=false; $("passStep2").hidden=true; $("passBox").showModal(); });
 $("passBox").addEventListener("click",async e=>{
   const b=e.target.closest("button"); if(!b) return; const say=$("passSay");
