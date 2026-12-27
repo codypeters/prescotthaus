@@ -6,6 +6,8 @@ const HOME = new URL("./#requests", self.registration.scope).href;
 self.addEventListener("push", (e) => {
   let n = {};
   try { n = (e.data.json() || {}).notification || {}; } catch (x) {}
+  const badge = +n.app_badge;                 /* the number for the Home Screen icon; the page sets its own when it opens */
+  if (badge > 0 && self.navigator && self.navigator.setAppBadge) self.navigator.setAppBadge(badge).catch(() => {});
   e.waitUntil(self.registration.showNotification(String(n.title || "Haus birds").slice(0, 60), {
     body: String(n.body || "There is something new on your bird page.").slice(0, 120),
     tag: "haus", icon: "icon-loon.png", badge: "icon-loon.png",

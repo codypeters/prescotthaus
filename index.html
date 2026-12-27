@@ -340,7 +340,7 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 #setBox .reqrow{margin-top:18px}
 .mastr .gear{padding:8px 11px;position:relative}
 .qdot{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;border-radius:10px;background:var(--jay);color:var(--on-jay);font:600 11px/19px var(--mono);text-align:center;padding:0 5px;box-shadow:0 0 0 2px var(--paper)}
-#reqNewRow{margin:14px 0 6px}#reqFoot{margin:22px 0 0}#reqForm{margin-top:14px}#reqSay:empty{display:none}
+#reqNewRow{margin:14px 0 6px}#reqForm{margin-top:14px}#reqSay:empty{display:none}
 #reqMore{display:block;margin:10px 0 0;font:400 12.5px/1.4 var(--mono);color:var(--muted)}
 .micsteps button.asks{border-color:var(--jay)}.micsteps button.asks small{color:var(--jay);opacity:1}
 .ask1{border:1.5px solid var(--jay);border-radius:8px;padding:2px 14px 6px;margin:6px 0 18px;background:var(--paper)}
@@ -356,7 +356,18 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .askopts button span{display:block;padding:5px 2px}
 .askopts button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--paper)}
 #reqList small.rq-t,#reqList small.rq-n{display:block;margin:0 0 4px}#reqList small.rq-n{margin:4px 0 0}#reqList small.rq-m{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px}#reqList .nb{white-space:nowrap}
-#reqBox h3,#setBox h3{position:sticky;top:-22px;z-index:2;margin:-22px -22px 10px;padding:26px 22px 14px;background:var(--sheet)}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#reqBox,#setBox{height:86vh}
+.sheethead{position:sticky;top:-22px;z-index:2;margin:-22px -22px 12px;padding:14px 22px 10px;background:var(--sheet)}
+.tabs2{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--rule);border-radius:999px;background:var(--paper)}
+.tabs2 button{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 15px;border:0;border-radius:999px;background:none;color:var(--muted);font:600 14.5px/1 var(--body);cursor:pointer}
+.tabs2 button[aria-pressed="true"]{background:var(--ink);color:var(--paper);cursor:default}
+.tabn{min-width:19px;height:19px;border-radius:10px;background:var(--jay);color:var(--on-jay);font:600 11px/19px var(--mono);font-style:normal;text-align:center;padding:0 5px;box-sizing:border-box}
+.sheetver{display:block;margin:8px 0 0 4px;font:400 11px/1 var(--mono);letter-spacing:.04em;color:var(--muted);opacity:.8}
+#setBox .sheethead+h4{margin-top:8px}
+.pushask{margin:0 0 14px;padding:12px 14px;border:1px dashed var(--rule);border-radius:10px;background:var(--paper)}
+#reqBox .pushask p{margin:0 0 10px;font-size:14.5px;color:var(--ink)}
+.pushask span{display:flex;align-items:center;gap:16px}.pushask .linkish{font:400 12.5px/1.4 var(--mono);color:var(--muted)}
 #reqBox .dlgx,#setBox .dlgx{top:-10px;margin-top:-10px}
 #reqPic{display:flex;align-items:center;gap:12px;margin:10px 0 0}
 #reqPic img,#reqList img.rq-shot{width:72px;max-height:112px;object-fit:cover;object-position:top;border:1px solid var(--rule);border-radius:6px;background:var(--rule)}
@@ -767,21 +778,20 @@ footer a{color:inherit}
 <div id="toast" role="status"></div>
 <div id="pull" aria-hidden="true"></div>
 <dialog id="setBox" aria-labelledby="setTitle">
-  <h3 id="setTitle">Settings</h3>
-  <div class="micsteps one" id="setBack"><button id="reqBtn" type="button" hidden>Back to your requests<small id="reqBtnNote">Ask for a change, and see what you asked before</small></button></div>
+  <h3 id="setTitle" class="vh">Settings</h3>
+  <div class="sheethead"><div class="tabs2" role="group" aria-label="Requests or settings"><button id="reqBtn" type="button" aria-pressed="false" hidden>Requests<i class="tabn" hidden></i></button><button type="button" aria-pressed="true">Settings</button></div><small class="sheetver"></small></div>
+  <h4 id="pushHead" hidden>Notifications</h4>
+  <div class="micsteps one" id="pushRow" hidden><button id="pushBtn" type="button" aria-pressed="false">Notify me on this device<small id="pushNote"></small></button></div>
   <h4>How songs play</h4>
   <div class="micsteps one" id="soundSteps" role="group" aria-label="How songs play"></div>
   <h4>Colors</h4>
   <div class="micsteps three" id="themeSteps" role="group" aria-label="Colors"></div>
   <p class="setnote" id="themeSay" role="status"></p>
-  <h4 id="pushHead" hidden>Notifications</h4>
-  <div class="micsteps one" id="pushRow" hidden><button id="pushBtn" type="button" aria-pressed="false">Notify me on this device<small id="pushNote"></small></button></div>
   <h4>The station</h4>
   <div class="micsteps one" id="setList">
     <button id="micBtn" type="button" hidden>Microphone sensitivity<small>How much the microphone turns up what it sends</small></button>
     <button id="iAgain" type="button" hidden>Play the introduction<small>The opening from Christmas morning</small></button>
   </div>
-  <div class="reqrow"><small id="setVer"></small></div>
 </dialog>
 <dialog id="picBox" aria-labelledby="picTitle">
   <img id="picImg" alt="">
@@ -799,7 +809,9 @@ footer a{color:inherit}
   <div class="reqrow"><small>A change pauses listening for about five seconds.</small></div>
 </dialog>
 <dialog id="reqBox" aria-labelledby="reqTitle">
-  <h3 id="reqTitle">Your requests</h3>
+  <h3 id="reqTitle" class="vh">Your requests</h3>
+  <div class="sheethead"><div class="tabs2" role="group" aria-label="Requests or settings"><button type="button" aria-pressed="true">Requests<i class="tabn" hidden></i></button><button id="reqToSet" type="button" aria-pressed="false">Settings</button></div><small class="sheetver"></small></div>
+  <div class="pushask" id="pushAsk" hidden><p id="pushAskSay"></p><span><button class="pill" id="pushAskGo" type="button">Turn on</button><button class="linkish" id="pushAskNo" type="button">Not now</button></span></div>
   <div id="reqAsks"></div>
   <div class="micsteps one" id="reqNewRow"><button id="reqNew" type="button">Ask for a change<small>Describe what you would like to be different on this page</small></button></div>
   <div id="reqForm" hidden>
@@ -812,7 +824,6 @@ footer a{color:inherit}
   </div>
   <p id="reqSay" role="status"></p>
   <div id="reqEarlier" hidden><h4>Your requests and news</h4><ol id="reqList"></ol><button class="linkish" id="reqMore" type="button" hidden>Show all</button></div>
-  <div class="micsteps one" id="reqFoot"><button id="reqToSet" type="button">Settings<small>Sound, colors, notifications, the microphone</small></button></div>
 </dialog>
 <a id="heard" href="#now" role="status" aria-live="polite" hidden><span class="hpic"></span><span class="hwords"><b></b><small></small></span></a>
 
@@ -868,7 +879,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-26.58";
+const VERSION="2026-12-26.59";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -2138,8 +2149,9 @@ function paintAsks(){
   const q=REQS.filter(askOf).length, live=REQS.filter(r=>newsOf(r)&&r.status==="live"&&!r.kind).length, fresh=REQS.filter(r=>newsOf(r)&&r.kind).length, news=REQS.filter(newsOf).length, n=q+news;
   $("gearDot").hidden=!n; $("gearDot").textContent=n||"";
   $("gear").setAttribute("aria-label",q?`Your requests, ${q} question${q>1?"s":""} for you`:news?"Your requests, news for you":"Your requests and settings");
-  $("reqBtn").classList.toggle("asks",!!n);
-  $("reqBtnNote").textContent=q?(q>1?q+" questions are":"A question is")+" waiting for your answer":live?(live>1?"Your changes are live":"Your change is live"):fresh?"Something is new on your page":news?"There is news about your request":"Ask for a change, and see what you asked before";
+  document.querySelectorAll(".tabn").forEach(i=>{ i.hidden=!n; i.textContent=n||""; });
+  /* the Home Screen icon carries the same number, where the phone allows it */
+  try{ if(ownerOn&&"setAppBadge" in navigator) (n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{}); }catch(e){}
 }
 function reqLooked(){
   const top=Math.max(0,...REQS.filter(newsOf).map(r=>r.updated)); if(!top) return;
@@ -2211,7 +2223,7 @@ $("reqNew").onclick=()=>{ reqFormShow(true); $("reqText").focus(); };
 $("reqMore").onclick=()=>{ reqAll=true; drawRequests(REQS); };
 async function openRequests(){
   if($("reqBox").open) return;
-  $("reqSay").textContent=""; reqAll=false; reqFormShow(!!($("reqText").value.trim()||reqShot)); if(REQS.length) drawRequests(REQS); $("reqBox").showModal();
+  $("reqSay").textContent=""; reqAll=false; reqFormShow(!!($("reqText").value.trim()||reqShot)); if(REQS.length) drawRequests(REQS); pushPaint(); $("reqBox").showModal(); $("reqBox").scrollTop=0;
   try{ const r=await fetch(`${RELAY}/requests`,{headers:relayHead()}); if(r.ok) drawRequests((await r.json()).requests); }catch(e){}
 }
 /* Microphone sensitivity. She picks one of four fixed steps; the relay keeps the wish, the Home Assistant box at the Haus
@@ -2237,9 +2249,8 @@ $("micSteps").addEventListener("click",async e=>{
   }catch(err){ drawMic(); $("micSay").textContent="Could not send that just now."; }
 });
 $("micBtn").onclick=openMic;
-let reqToSet=false;                                     /* she asked for Settings from the sheet the gear opened */
-$("reqBox").addEventListener("close",()=>{ reqLooked(); reqViaGear=false; if(reqToSet){ reqToSet=false; openSettings(); } });
-$("reqBtn").onclick=()=>{ $("setBox").close(); openRequests(); }; $("reqToSet").onclick=()=>{ reqToSet=true; $("reqBox").close(); };
+$("reqBox").addEventListener("close",()=>{ reqLooked(); reqViaGear=false; });
+$("reqBtn").onclick=()=>{ $("setBox").close(); openRequests(); }; $("reqToSet").onclick=()=>{ $("reqBox").close(); openSettings(); };
 $("reqText").oninput=()=>{ $("reqCount").textContent=$("reqText").value.length+" / 500"; };
 $("reqSend").onclick=async()=>{
   const text=$("reqText").value.trim(), say=$("reqSay"); if(text.length<4){ say.textContent="Write a few words first."; return; }
@@ -2264,10 +2275,12 @@ $("themeSteps").innerHTML=THEMES.map(m=>`<button type="button" data-theme-mode="
 function paintThemeSteps(){ document.querySelectorAll("#themeSteps button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.themeMode===themeMode))); $("themeSay").textContent=THEME_NOTES[themeMode]; }
 $("themeSteps").onclick=e=>{ const b=e.target.closest("button[data-theme-mode]"); if(!b) return; themeMode=b.dataset.themeMode; try{localStorage.setItem("haus-theme",themeMode)}catch(_){} paintTheme(); paintThemeSteps(); };
 paintThemeSteps(); setInterval(paintTheme,60000); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) paintTheme(); });
-/* The button in the masthead opens her requests: what is waiting for her, asking for a change, and what she asked
-   before. Settings, which she rarely needs, are one step further, behind the button at the foot of that sheet. */
+/* The button in the masthead opens one sheet with two tabs. Requests comes first: what is waiting for her, asking for
+   a change, and what she asked before. Settings, which she rarely needs, is the other tab. The two tabs are two
+   dialogs of the same size with the same header, so switching looks like one sheet changing its contents. */
 let reqViaGear=false;
-const openSettings=()=>{ $("setVer").textContent="Version "+VERSION; pushPaint(); $("setBox").showModal(); };
+document.querySelectorAll(".sheetver").forEach(v=>{ v.textContent="Version "+VERSION; });
+const openSettings=()=>{ pushPaint(); $("setBox").showModal(); $("setBox").scrollTop=0; };
 $("gear").onclick=()=>{ if(RELAY&&ownerKey){ reqViaGear=true; openRequests(); } else openSettings(); };
 /* Notifications on this device, for the owner only. The relay sends a short fixed line when there is a question, a
    draft to look at, a finished or declined request, or news. On an iPhone they work only from the Home Screen icon. */
@@ -2276,18 +2289,26 @@ const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="M
 const ALONE=navigator.standalone===true||!!(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
 const soon=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error("slow")),ms))]);      /* nothing here may hang the switch */
 const pushSub=async()=>{ const reg=await navigator.serviceWorker.getRegistration(); return (reg&&await reg.pushManager.getSubscription())||null; };
+async function pushState(){          /* on | off | home (an iPhone that must use the Home Screen icon) | blocked | none */
+  if(!RELAY||!ownerKey) return "none";
+  if(!PUSH_OK) return IOS&&!ALONE?"home":"none";
+  if(Notification.permission==="denied") return "blocked";
+  try{ return Notification.permission==="granted"&&(await soon(pushSub(),5000))?"on":"off"; }catch(e){ return "off"; }
+}
 async function pushPaint(){
   if(!RELAY||!ownerKey) return; $("pushHead").hidden=$("pushRow").hidden=false;
-  const b=$("pushBtn"), note=$("pushNote"); b.setAttribute("aria-pressed","false");
-  if(!PUSH_OK){ b.disabled=true; note.textContent=IOS&&!ALONE?"Add this page to your Home Screen first, then turn this on from there":"This browser cannot show notifications"; return; }
-  if(Notification.permission==="denied"){ b.disabled=true; note.textContent="Notifications are blocked for this page in this device's settings"; return; }
-  let on=false; try{ on=Notification.permission==="granted"&&!!(await soon(pushSub(),5000)); }catch(e){}
-  b.disabled=false; b.setAttribute("aria-pressed",String(on)); note.textContent=on?"On. Tap to turn off.":"A short note when there is a question, a draft to look at, or news";
+  const s=await pushState(), b=$("pushBtn");
+  b.disabled=s!=="on"&&s!=="off"; b.setAttribute("aria-pressed",String(s==="on"));
+  $("pushNote").textContent={on:"On. Tap to turn off.",off:"A short note when there is a question, a draft to look at, or news",home:"Add this page to your Home Screen first, then turn this on from there",blocked:"Notifications are blocked for this page in this device's settings",none:"This browser cannot show notifications"}[s];
+  /* while they are off, Requests offers them at the top, until she says not now */
+  let later=false; try{ later=!!localStorage.getItem("haus-push-later"); }catch(e){}
+  $("pushAsk").hidden=later||(s!=="off"&&s!=="home"); $("pushAskGo").hidden=s!=="off";
+  $("pushAskSay").textContent=s==="home"?"To get a notification when there is an answer for you, add this page to your Home Screen and open it from there.":"Get a notification when there is a question for you, or news.";
 }
-$("pushBtn").onclick=async()=>{
-  const b=$("pushBtn"), on=b.getAttribute("aria-pressed")==="true"; b.disabled=true;
+async function pushSet(want){
+  const b=$("pushBtn"); b.disabled=$("pushAskGo").disabled=true; let ok=true;
   try{
-    if(on){ const sub=await soon(pushSub(),5000); if(sub){ await fetch(`${RELAY}/push/unsubscribe`,{method:"POST",headers:relayHead(),body:JSON.stringify({endpoint:sub.endpoint})}).catch(()=>{}); await sub.unsubscribe(); } }
+    if(!want){ const sub=await soon(pushSub(),5000); if(sub){ await fetch(`${RELAY}/push/unsubscribe`,{method:"POST",headers:relayHead(),body:JSON.stringify({endpoint:sub.endpoint})}).catch(()=>{}); await sub.unsubscribe(); } }
     else{
       if(await Notification.requestPermission()!=="granted") throw 0;        /* asked first, straight from her tap */
       $("pushNote").textContent="Turning on.";
@@ -2297,9 +2318,12 @@ $("pushBtn").onclick=async()=>{
       const r=await soon(fetch(`${RELAY}/push/subscribe`,{method:"POST",headers:relayHead(),body:JSON.stringify(sub.toJSON())}),15000); if(!r.ok){ await sub.unsubscribe(); throw 0; }
       try{localStorage.setItem("haus-push-sync",String(Date.now()))}catch(e){}
     }
-  }catch(e){ toast(on?"Could not turn that off. Try again.":"Could not turn that on. Try again."); }
-  pushPaint();
-};
+  }catch(e){ ok=false; toast(want?"Could not turn that on. Try again.":"Could not turn that off. Try again."); }
+  $("pushAskGo").disabled=false; await pushPaint(); return ok;
+}
+$("pushBtn").onclick=()=>pushSet($("pushBtn").getAttribute("aria-pressed")!=="true");
+$("pushAskGo").onclick=async()=>{ if(await pushSet(true)) toast("Notifications are on."); };
+$("pushAskNo").onclick=()=>{ try{localStorage.setItem("haus-push-later","1")}catch(e){} $("pushAsk").hidden=true; };
 /* Once a day, remind the relay of this device, in case it forgot. */
 async function pushSync(){
   if(!PUSH_OK||!RELAY||!ownerKey||Notification.permission!=="granted") return;
