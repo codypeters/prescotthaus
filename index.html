@@ -879,7 +879,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-26.60";
+const VERSION="2026-12-26.61";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -2151,7 +2151,7 @@ function paintAsks(){
   $("gear").setAttribute("aria-label",q?`Your requests, ${q} question${q>1?"s":""} for you`:news?"Your requests, news for you":"Your requests and settings");
   document.querySelectorAll(".tabn").forEach(i=>{ i.hidden=!n; i.textContent=n||""; });
   /* the Home Screen icon carries the same number, where the phone allows it */
-  try{ if(ownerOn&&"setAppBadge" in navigator) (n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{}); }catch(e){}
+  try{ if(ownerOn&&!document.hidden&&"setAppBadge" in navigator) (n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{}); }catch(e){}      /* only while she is looking: a page in the background must not wipe what a notification just set */
 }
 function reqLooked(){
   const top=Math.max(0,...REQS.filter(newsOf).map(r=>r.updated)); if(!top) return;
@@ -2327,6 +2327,7 @@ $("pushAskNo").onclick=()=>{ try{localStorage.setItem("haus-push-later","1")}cat
 /* Once a day, remind the relay of this device, in case it forgot. */
 async function pushSync(){
   if(!PUSH_OK||!RELAY||!ownerKey||Notification.permission!=="granted") return;
+  try{ const reg=await navigator.serviceWorker.getRegistration(); if(reg) reg.update().catch(()=>{}); }catch(e){}      /* each visit picks up the newest sw.js */
   try{ if(Date.now()-(+localStorage.getItem("haus-push-sync")||0)<864e5) return; const sub=await pushSub(); if(!sub) return;
     const r=await fetch(`${RELAY}/push/subscribe`,{method:"POST",headers:relayHead(),body:JSON.stringify(sub.toJSON())}); if(r.ok) localStorage.setItem("haus-push-sync",String(Date.now())); }catch(e){}
 }
