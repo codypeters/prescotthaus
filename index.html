@@ -419,6 +419,7 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .resrow .resv,.resrow .btn{margin-left:12px}
 .resrow .dlike span{white-space:nowrap}
 .resrow .takes{grid-column:1/-1;min-width:0}
+.resrow .resnote{grid-column:1/-1;margin:-6px 0 12px;font:400 13.5px/1.4 var(--body);color:var(--muted)}
 .resrow .dbt.playing .dname{color:var(--jay)}
 /* a verdict is a status, so it is words: a check and "Agreed", the rest plain. Undo beside it is the action, and looks like one. */
 .resv{display:inline-flex;align-items:center;gap:6px;max-width:17ch;text-align:right;font:400 12px/1.3 var(--mono);letter-spacing:.02em;color:var(--muted)}
@@ -428,7 +429,9 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .verdict p{margin:0;font:600 15px/1.3 var(--body)}
 .verdict .vq{font-size:16px}
 .verdict p small{display:block;font:400 12px/1.4 var(--mono);color:var(--muted);margin-top:3px}
-.verdict .vsay{margin-top:4px;font:400 14px/1.4 var(--body);color:var(--muted)}
+.verdict .vsay,.verdict .vstate{margin-top:4px;font:400 14px/1.4 var(--body);color:var(--muted)}
+.verdict .vstate:empty{display:none}
+.verdict .vwhy{margin:0 0 10px;padding:0 0 10px;border-bottom:1px solid var(--rule);font:400 13.5px/1.4 var(--body);color:var(--muted)}
 /* The answers are a group of their own. Each records a verdict in one tap, so each is an action button: a bird named as the
    answer takes the full width, the ways of saying no sit side by side a little apart, and "I can't tell" closes the group. */
 .verdict .vopts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
@@ -747,9 +750,9 @@ footer a{color:inherit}
 .take[data-v="no"]{opacity:1}
 .take[data-v="no"] > .spec{opacity:.6}
 .take.mute{display:flex;min-height:44px;border:1px solid var(--rule);border-radius:6px;padding:0 12px;color:var(--muted)}
-.take[data-v] .cap::after{content:"\2713";margin-left:auto;font-size:14px}
-.take[data-v="no"] .cap::after{content:"\2717"}
-.take[data-v="maybe"] .cap::after{content:"?"}
+.take[data-v] > .spec .cap::after{content:"\2713";margin-left:auto;font-size:14px}      /* her mark goes on the judged recording only, not on the look-alike's recording under it */
+.take[data-v="no"] > .spec .cap::after{content:"\2717"}
+.take[data-v="maybe"] > .spec .cap::after{content:"?"}
 .spec.wait canvas,.spec.nopic canvas{opacity:0}
 .takes .spec .cap{position:static;display:flex;align-items:center;gap:10px;min-height:44px;box-sizing:border-box;padding:8px 12px;font:600 12.5px/1.3 var(--mono);color:var(--ink);background:var(--sheet);border-top:1px solid var(--rule)}
 .takes .spec .cap::before{content:"";flex:none;width:28px;height:28px;background:var(--ink);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 0a12 12 0 1 0 0 24a12 12 0 0 0 0-24zM9.6 7v10l8-5z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 0a12 12 0 1 0 0 24a12 12 0 0 0 0-24zM9.6 7v10l8-5z'/%3E%3C/svg%3E") center/contain no-repeat}
@@ -1357,7 +1360,7 @@ async function openDraft(id,from){
 }
 /* A save on its way is remembered, so an undo tapped before it lands waits for it and then takes it back off the relay. */
 const PUSHING={};
-function pushVerdict(id){ const p=pushVerdict1(id); PUSHING[id]=p; p.finally(()=>{ if(PUSHING[id]===p) delete PUSHING[id]; }); return p; }
+function pushVerdict(id){ const p=pushVerdict1(id); PUSHING[id]=p; p.finally(()=>{ if(PUSHING[id]===p) delete PUSHING[id]; verdictSaid(id); }); return p; }
 async function pushVerdict1(id){
   const v=VERD[id]; if(!RELAY||!ownerKey||!v) return false;
   try{ const r=await fetch(`${RELAY}/verdicts/${id}`,{method:"PUT",headers:relayHead(),body:JSON.stringify({v:v.v,as:v.as,asName:v.asName,nb:v.nb,sp:v.sp,name:v.name,ts:v.ts,c:v.c,s:v.s})});
@@ -1782,7 +1785,17 @@ function openPic(id,from){
   else if(p.clip) clipPlay();                                                    /* one tap: a photo with a clip opens already playing */
 }
 const art=n=>/^[aeiou]/i.test(n)?"an":"a", pctLikely=p=>p<.01?"under 1%":Math.round(p*100)+"%";
-let doubtKey=null, DOUBTS=[];
+let doubtKey=null, DOUBTS=[], DROWS=[];
+/* A bird whose last waiting recording she has just answered keeps its row, so the receipt and Undo stay where she tapped,
+   until she moves on: closes it, opens another bird, or leaves Not sure. HELD names that bird. */
+let HELD=null, VSETTLE=null, VTOLD=false; const VNOTE={}, UNDOING={}, VWAS={};
+function dropHeld(){
+  if(!HELD) return; HELD=null;
+  const at=()=>takes&&document.querySelector(`[data-takes="${takes.key}"]`), tr=at(), y0=tr?tr.getBoundingClientRect().top:0;
+  drawDoubt(true).then(()=>{ const t2=tr&&at(); if(!t2) return; const dy=t2.getBoundingClientRect().top-y0;      /* the row that leaves may sit above the bird she has just opened: keep that one under her finger */
+    if(Math.abs(dy)>1){ try{ scrollBy({top:dy,left:0,behavior:"instant"}); }catch(e){ scrollTo(scrollX,scrollY+dy); } } });
+}
+window.addEventListener("hashchange",()=>setTimeout(()=>{ if(HELD&&$("v-unsure").hidden) dropHeld(); }));
 async function drawDoubt(force){
   const ids=[...UNSURE.ids], key=ids.map(id=>id+":"+UNSURE.n[id]).sort().join(","); if(key===doubtKey&&!force) return;
   if(key!==doubtKey){
@@ -1795,50 +1808,76 @@ async function drawDoubt(force){
   }
   const by={}, mine=isOwner(), on=verdOn();
   DOUBTS.forEach(x=>{const b=by[x.species.id]||(by[x.species.id]={best:0,p:null,left:0}); b.best=Math.max(b.best,x.confidence); if(b.p==null&&x.probability!=null) b.p=x.probability; if(!(on&&VERD[x.id])) b.left++;});
-  const rows=ids.map(id=>({id,often:(UNSURE.often||{})[id]||0,tw:(TWIN.sp||{})[id],name:UNSURE.nm[id],count:UNSURE.n[id],need:LADDER[UNSURE.tier[id]][1],...(by[id]||{best:0,p:null,left:UNSURE.n[id]})})).filter(r=>r.left>0).sort((a,b)=>b.best-a.best||a.name.localeCompare(b.name));
+  const all=ids.map(id=>({id,often:(UNSURE.often||{})[id]||0,tw:(TWIN.sp||{})[id],name:UNSURE.nm[id],count:UNSURE.n[id],need:LADDER[UNSURE.tier[id]][1],...(by[id]||{best:0,p:null,left:UNSURE.n[id]})}));
+  if(HELD){ const r=all.find(r=>String(r.id)===HELD.id); if(r){ HELD.row=r; if(!(r.left>0)) r.held=1; } else if(HELD.row) all.push({...HELD.row,left:0,held:2}); }      /* 1: every recording judged. 2: no longer in doubt at all */
+  const rows=DROWS=all.filter(r=>r.left>0||r.held).sort((a,b)=>b.best-a.best||a.name.localeCompare(b.name)), wait=rows.filter(r=>!r.held);
+  const keep=takes&&takes.el.contains(document.activeElement)?document.activeElement:null;      /* the open list is lifted out and put back below: the focus goes back with it */
   /* Each row leads with its own reason, so the opening above stays short. The scientific name stays right under the common name. */
   $("doubt").innerHTML=rows.map(r=>{ const crit=isCrit(r.id), n=r.left<r.count?`${r.left} of ${r.count} still to judge`:plural(r.count,songWord(r.id));
     const why=`${r.best?Math.round(r.best*100)+"% sure"+(r.count>1?" at best":"")+" · ":""}${r.often?"Marked wrong "+r.often+" times · "+(mine?"Waits for your ear":"Waits to be confirmed by ear"):r.tw&&r.best>=r.need?"Held for its look-alike":"Needs "+Math.round(r.need*100)+"%"}`;
-    return `<li><button type="button" class="dbt" data-takes="${takesKey("doubt",{id:r.id,commonName:r.name},{words:"so far",multi:true})}" data-count="${r.count}" aria-expanded="false"><span class="dwho"><span class="dname">${esc(r.name)}</span>${SCI[r.id]?`<span class="dlike dsci">${esc(SCI[r.id])}</span>`:""}${crit?`<span class="dlike">${art(kindOf(r.id))==="an"?"An":"A"} ${kindOf(r.id)}, not a bird</span>`:""}<span class="dmeta">${why}</span>${r.p!=null?`<span class="dlike">${likely(r.p)} · about ${pctLikely(r.p)} likely this week</span>`:""}${r.tw?`<span class="dlike dtwin">Or was it ${twinOr(r.tw)}?</span>`:""}<span class="dgo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg>${crit&&!r.tw?"Listen":"Listen and compare"}<small>${n}</small></span></span></button></li>`; }).join("");
-  const nCrit=rows.filter(r=>isCrit(r.id)).length, one=rows.length===1&&rows[0].count===1;
-  $("doubtNote").textContent=rows.length?`${one?"This recording needs":"These recordings need"} a closer listen. ${one?"It stays":"They stay"} off ${!nCrit?"the Haus list":nCrit===rows.length?"the list of other critters":"the lists"} and out of the counts until ${one?"it is":"they are"} confirmed.`:"Nothing is in doubt right now. Birds the microphone is unsure about will wait here.";
-  $("tabN").textContent=rows.length||"";
-  drawResolved(); reattachTakes();
+    const head=`<li><button type="button" class="dbt" data-takes="${takesKey("doubt",{id:r.id,commonName:r.name},{words:"so far",multi:true})}" data-count="${r.count}" aria-expanded="false"><span class="dwho"><span class="dname">${esc(r.name)}</span>${SCI[r.id]?`<span class="dlike dsci">${esc(SCI[r.id])}</span>`:""}${crit?`<span class="dlike">${art(kindOf(r.id))==="an"?"An":"A"} ${kindOf(r.id)}, not a bird</span>`:""}`;
+    if(r.held) return head+`<span class="dlike">${r.held===2?(crit?"No longer in doubt.":"Now on the Haus list."):"Nothing left to judge here."} This row goes when you move on.</span></span></button></li>`;
+    return head+`<span class="dmeta">${why}</span>${r.p!=null?`<span class="dlike">${likely(r.p)} · about ${pctLikely(r.p)} likely this week</span>`:""}${r.tw?`<span class="dlike dtwin">Or was it ${twinOr(r.tw)}?</span>`:""}<span class="dgo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg>${crit&&!r.tw?"Listen":"Listen and compare"}<small>${n}</small></span></span></button></li>`; }).join("");
+  const nCrit=wait.filter(r=>isCrit(r.id)).length, one=wait.length===1&&wait[0].count===1;
+  $("doubtNote").textContent=wait.length?`${one?"This recording needs":"These recordings need"} a closer listen. ${one?"It stays":"They stay"} off ${!nCrit?"the Haus list":nCrit===wait.length?"the list of other critters":"the lists"} and out of the counts until ${one?"it is":"they are"} confirmed.`:"Nothing is in doubt right now. Birds the microphone is unsure about will wait here.";
+  $("tabN").textContent=wait.length||"";
+  drawResolved(); reattachTakes(); paintVerdict();
+  if(keep&&keep.isConnected&&document.activeElement!==keep){ try{ keep.focus({preventScroll:true}); }catch(e){} }
 }
 const verdDet=(id,v)=>({id,timestamp:v.ts,confidence:v.c,soundscape:v.s});
 function drawResolved(){
   const mine=isOwner(), list=verdOn()?Object.entries(VERD).sort((a,b)=>b[1].at-a[1].at):[];
   $("resolvedSec").hidden=!list.length; if(!list.length) return;
-  $("resolvedNote").textContent=mine?"Songs you have judged. Tap one to see and hear it beside the bird’s other songs. A bird you agree with joins the Haus list; one you disagree with, or can’t tell, stays off it. A bird already on the Haus list comes off it once you have disagreed with every one of its songs. "+(RELAY?"Your verdicts show for everyone who opens the page.":"For now your verdicts are kept on this device only."):"Songs that have been judged by ear at the Haus. Tap one to see and hear it beside the bird’s other songs. A bird that was agreed with joins the Haus list; the others stay off it, and a listed bird comes off once every one of its songs has been disagreed with.";
-  $("resolved").innerHTML=list.map(([id,v])=>`<li class="resrow"><button type="button" class="dbt" data-takes="${takesKey("res"+id,{id:String(v.sp),commonName:v.name},{words:"so far",multi:true,first:id})}" aria-expanded="false"><span class="dwho"><span class="dname">${esc(v.name)}</span><span class="dlike"><span>${shortDay(v.ts)} · ${clockS(v.ts)}</span> <span>· ${Math.round(v.c*100)}% sure</span></span></span></button><span class="resv ${v.v}">${v.v==="yes"?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Agreed':v.v==="maybe"?"Can’t tell":v.asName?esc(v.asName)+" instead":v.nb?"Not a bird":"Disagreed"}</span>${mine?`<button type="button" class="btn" data-undo="${esc(id)}">Undo</button>`:""}</li>`).join("");
+  $("resolvedNote").textContent=mine?`Songs you have judged. Tap one to see and hear it beside the bird’s other songs. A bird you agree with joins the Haus list; one you disagree with, or can’t tell, stays off it. A bird already on the Haus list comes off it once you have disagreed with every one of its songs. A bird you have marked wrong ${OFTEN} times or more, for at least a quarter of its songs, waits in Not sure until you have confirmed as many songs as you marked wrong. `+(RELAY?"Your verdicts show for everyone who opens the page.":"For now your verdicts are kept on this device only."):`Songs that have been judged by ear at the Haus. Tap one to see and hear it beside the bird’s other songs. A bird that was agreed with joins the Haus list; the others stay off it, and a listed bird comes off once every one of its songs has been disagreed with. A bird marked wrong ${OFTEN} times or more, for at least a quarter of its songs, waits in Not sure until as many of its songs have been confirmed.`;
+  const say=(id,v)=>!mine?"":VNOTE[id]==="noundo"?"Couldn’t undo that yet. Try again.":RELAY&&!v.ok&&!PUSHING[id]?"Saved on this device. Waiting to sync.":"";
+  $("resolved").innerHTML=list.map(([id,v])=>`<li class="resrow"><button type="button" class="dbt" data-takes="${takesKey("res"+id,{id:String(v.sp),commonName:v.name},{words:"so far",multi:true,first:id})}" aria-expanded="false"><span class="dwho"><span class="dname">${esc(v.name)}</span><span class="dlike"><span>${shortDay(v.ts)} · ${clockS(v.ts)}</span> <span>· ${Math.round(v.c*100)}% sure</span></span></span></button><span class="resv ${v.v}">${v.v==="yes"?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Agreed':v.v==="maybe"?"Can’t tell":v.asName?esc(v.asName)+" instead":v.nb?"Not a bird":"Disagreed"}</span>${mine?`<button type="button" class="btn" data-undo="${esc(id)}">Undo</button>`:""}${say(id,v)?`<p class="resnote" role="status">${say(id,v)}</p>`:""}</li>`).join("");
 }
-function verdictChanged(before,msg){
+function verdictChanged(before){
   saveVerd(); if(takes){ takes.el.querySelectorAll(".take").forEach(b=>{const v=VERD[b.dataset.id]; if(v) b.dataset.v=v.v; else delete b.dataset.v;}); paintVerdict(); }
-  if(msg) toast(msg);
-  if(agreedKey()!==before){ doubtKey=null; load(); } else drawDoubt(true);
+  if(agreedKey()!==before){ doubtKey=null; VSETTLE=UNSURE; load(); } else drawDoubt(true);      /* until the lists are worked out again, a receipt does not say where the bird stands */
+}
+/* A save or an undo has landed, or failed: the receipt under that recording, and its row in Resolved, say which. */
+function verdictSaid(id){
+  if(!isOwner()) return; if(takes&&takes.spec._det&&takes.spec._det.id===id) paintVerdict();
+  const keep=takes&&takes.el.contains(document.activeElement)?document.activeElement:null;
+  drawResolved(); reattachTakes(); if(keep&&keep.isConnected&&document.activeElement!==keep){ try{ keep.focus({preventScroll:true}); }catch(e){} }
+}
+/* What an answer does, said under it. A bird is only said to have joined a list once the lists have been worked out again and show it. */
+function verdictMeans(v,id){
+  const sp=String(takes.id), nm=esc(takes.name), a=art(takes.name)+" "+nm, crit=isCrit(sp), asked=UNSURE.ids.has(sp), fresh=VSETTLE!==UNSURE, k=(UNSURE.often||{})[sp];
+  if(v.v==="maybe") return "This recording is saved in Resolved.";
+  if(v.v!=="yes") return `This recording won’t count as ${a}.`+(fresh&&asked&&VWAS[id]===false?` ${nm} is off ${crit?"the list of other critters":"the Haus list"} for now.`:"");
+  if(fresh&&asked&&k) return `${nm} stays in Not sure for now: it has been marked wrong ${k} times, and counts again once as many are confirmed.`;
+  return fresh&&!asked&&VWAS[id]?`${nm} is now ${crit?"with the other critters":"on the Haus list"}.`:`This recording is confirmed as ${a}.`;
 }
 const agreedKey=()=>{ const no=vetoCount(); return [...agreedSp()].sort().join()+"|"+Object.keys(no).sort().map(k=>k+":"+no[k]).join(); };
 function paintVerdict(){
   const bar=takes&&takes.vbar; if(!bar) return; const d=takes.spec._det; bar.hidden=!d; if(!d) return;
   const v=VERD[d.id], tw=(TWIN.pair||{})[d.id], when=withModels(`${shortDay(d.timestamp)} · ${clockS(d.timestamp)} · ${Math.round(d.confidence*100)}% sure`,d,takes.id), who=art(takes.name)+" "+esc(takes.name);
   const picking=takes.aopen===d.id; if(picking&&bar._pick===d.id&&bar.querySelector(".alsoq")) return;                /* leave a name being typed alone */
-  const asked=UNSURE.ids.has(String(takes.id)), quiet=!v&&!asked&&!picking&&takes.vopen!==d.id;      /* a bird in doubt waits for her; a listed bird only offers her the chance */
+  const asked=UNSURE.ids.has(String(takes.id))||(VSETTLE===UNSURE&&VWAS[d.id]===true), quiet=!v&&!asked&&!picking&&takes.vopen!==d.id;      /* a bird in doubt waits for her; a listed bird only offers her the chance */
   const more=`<button type="button" class="vlink" data-v="also">Another voice in this recording?</button>`, crit=isCrit(takes.id);
-  const ob=(k,l,c)=>`<button type="button" class="btn ${c}" data-v="${k}">${l}</button>`, nos=l=>(crit?l.slice(0,1):l).map((x,i,a)=>ob(x[0],x[1],a.length>1?"alt":"all alt")).join("");   /* a critter was never claimed to be a bird, so "Not a bird" is not offered for one */
+  const busy=UNDOING[d.id]?" disabled":"", why=VTOLD?"":`<p class="vwhy">Your answer helps decide what appears on ${crit?"the list of other critters":"the Haus list"}. ${RELAY?"Everyone who opens the page can see your verdict.":"For now it is kept on this device only."}</p>`;
+  const ob=(k,l,c)=>`<button type="button" class="btn ${c}" data-v="${k}"${busy}>${l}</button>`, nos=l=>(crit?l.slice(0,1):l).map((x,i,a)=>ob(x[0],x[1],a.length>1?"alt":"all alt")).join("");   /* a critter was never claimed to be a bird, so "Not a bird" is not offered for one */
   bar.classList.toggle("quiet",quiet); bar._pick=picking?d.id:null;
   const top=picking?`<p class="vq">What else is in this recording?<small>${when}</small></p><p class="vsay">A label only. The lists stay as they are.</p>`
-    :v?`<p class="vq">${v.v==="yes"?"You agreed: "+who+".":v.v==="maybe"?"You couldn’t tell if this is "+who+".":v.nb?"You said this isn’t a bird at all.":v.asName?"You called this "+art(v.asName)+" "+esc(v.asName)+", not "+who+".":"You disagreed: not "+who+"."}<small>${when}</small></p>`
+    :v?`<p class="vq" tabindex="-1">${v.v==="yes"?"You heard "+who+".":v.v==="maybe"?"You couldn’t tell.":v.nb?"You heard something that isn’t a bird.":v.asName?"You heard "+art(v.asName)+" "+esc(v.asName)+".":crit?"You heard something else.":"You heard another bird."}</p><p class="vsay">${verdictMeans(v,d.id)}</p>`
     :quiet?""
-    :!asked?`<p class="vq">Not ${who}?<small>${when}</small></p><p class="vsay">Only if you want to say.</p>`
-    :tw?`<p class="vq">Which bird do you hear?</p>`                       /* neutral: which bird is likelier was said above, and is not said again as she listens */
-    :`<p class="vq">Is this ${who}?<small>${when}</small></p>`;
+    :!asked?`${why}<p class="vq" tabindex="-1">Not ${who}?<small>${when}</small></p><p class="vsay">Only if you want to say.</p>`
+    :tw?`${why}<p class="vq" tabindex="-1">Which bird do you hear?</p>`                       /* neutral: which bird is likelier was said above, and is not said again as she listens */
+    :`${why}<p class="vq" tabindex="-1">Is this ${who}?<small>${when}</small></p>`;
+  /* The receipt says how the save went: an answer is kept on this device at once, and goes to the relay when it can. */
+  const state=v?(VNOTE[d.id]==="noundo"?"Couldn’t undo that yet. Try again.":PUSHING[d.id]?"Saving your answer.":v.ok?"Answer saved.":RELAY&&ownerKey?"Saved on this device. Waiting to sync.":"Saved on this device.")
+    :UNDOING[d.id]?"Undoing your answer.":VNOTE[d.id]==="undone"?"Answer undone.":"";
+  if(bar._det!==d.id){ if(VNOTE[bar._det]==="undone") delete VNOTE[bar._det]; bar._det=d.id; }
   const bot=picking?`<input class="alsoq" type="search" placeholder="Type a bird’s name" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Name of the other bird"><span class="alsores"></span><div class="vacts"><button type="button" class="btn" data-v="aclose">Done</button></div>`
     :v?`<div class="vacts"><button type="button" class="btn" data-v="undo">Undo</button></div>${more}`
     :quiet?`<button type="button" class="vlink" data-v="open">Doesn’t sound like ${who}?</button>${more}`
     :!asked?`<div class="vopts">${nos([["no",crit?"Not this one":"Not this bird"],["nb","Not a bird"]])}${ob("close","Never mind","all")}</div>`
     :`<div class="vopts">${tw?ob("yes",esc(takes.name),"all")+ob("as",esc(tw.name),"all"):ob("yes",crit?"Yes, that’s it":"Yes, that’s the bird","all")}${nos([["no",tw?(crit?"Neither one":"Neither bird"):crit?"Something else":"Another bird"],["nb","Not a bird"]])}${ob("maybe","I can’t tell","all")}</div>${more}`;
-  if(!bar.firstChild) bar.innerHTML='<div class="vtop"></div><div class="vbot"></div>';
-  const [t0,b0]=bar.children; if(bar._t!==top) t0.innerHTML=bar._t=top; if(bar._b!==bot) b0.innerHTML=bar._b=bot;      /* redrawn only when it changes, so a refresh behind her does not take the focus from a button */
+  if(!bar.firstChild) bar.innerHTML='<div class="vtop"></div><p class="vstate" role="status"></p><div class="vbot"></div>';
+  const [t0,s0,b0]=bar.children; if(bar._t!==top) t0.innerHTML=bar._t=top; if(bar._b!==bot) b0.innerHTML=bar._b=bot;      /* redrawn only when it changes, so a refresh behind her does not take the focus from a button */
+  if(s0.textContent!==state) s0.textContent=state;
   paintJudgeHead();
   if(picking){ alsoSearch(bar); const inp=bar.querySelector(".alsoq"); try{ inp.focus({preventScroll:true}); }catch(e){} }
 }
@@ -2384,6 +2423,7 @@ function closeTakes(){
   if(!takes) return;
   if(playingEl&&(takes.el.contains(playingEl)||playingEl===takes.playEl)&&!player.paused) player.pause();
   const tr=document.querySelector(`[data-takes="${takes.key}"]`); if(tr) tr.setAttribute("aria-expanded","false");
+  if(HELD&&HELD.key===takes.key) setTimeout(dropHeld);          /* she has moved on from a bird that was only kept for its receipt */
   takes.el.remove(); takes=null;
 }
 function toggleTakes(tr){
@@ -2410,10 +2450,13 @@ function toggleTakes(tr){
       if(k==="add"){ const t=e.target, l=alsoOf(d.id).slice(); if(l.length>=4){ toast("Four is the most for one recording"); return; }
         if(!l.some(o=>String(o.id)===t.dataset.sp)) l.push({id:t.dataset.sp,name:t.dataset.name}); setAlso(d.id,l); toast("Also heard: "+t.dataset.name);
         const inp=bar.querySelector(".alsoq"); if(inp){ inp.value=""; alsoSearch(bar); } return; }
-      if(k==="undo"){ undoVerdict(d.id); return; }
+      const look=()=>{ const q=bar.querySelector(".vq"); if(q){ try{ q.focus({preventScroll:true}); }catch(e){} } };      /* the button she tapped is gone: the focus goes to what took its place */
+      if(k==="undo"){ if(Date.now()-(VERD[d.id]||{}).at<700) return; undoVerdict(d.id); look(); return; }      /* the second tap of a double tap must not land on Undo */
       const tw=k==="as"?(TWIN.pair||{})[d.id]:null; if(k==="as"&&!tw) return;          /* "it was the twin": a disagreement that names the likelier bird */
       VERD[d.id]={v:tw||k==="nb"?"no":k,...(tw?{as:tw.id,asName:tw.name}:{}),...(k==="nb"?{nb:true}:{}),sp:takes.id,name:takes.name,ts:d.timestamp,c:d.confidence,s:d.soundscape,at:Date.now()};
-      verdictChanged(before,k==="yes"?(inDoubt?takes.name+(isCrit(takes.id)?" joins the other critters":" joins the Haus list"):"Agreed"):tw?"Noted as "+art(tw.name)+" "+tw.name:k==="nb"?"Noted: not a bird":"Moved to Resolved"); pushVerdict(d.id); };
+      VTOLD=true; delete VNOTE[d.id]; VWAS[d.id]=UNSURE.ids.has(String(takes.id));
+      if(inDoubt) HELD={key:takes.key,id:String(takes.id),row:DROWS.find(r=>String(r.id)===String(takes.id))};      /* if this was its last recording, the row stays with the receipt */
+      pushVerdict(d.id); verdictChanged(before); look(); };
   }
   placeTakes(tr,el); tr.setAttribute("aria-expanded","true");
   if(o.autoplay&&first) play(first,playEl);          /* straight from the tap, so phones allow the sound */
@@ -2425,7 +2468,8 @@ function reattachTakes(){
   if(!takes) return;
   const tr=document.querySelector(`[data-takes="${takes.key}"]`);
   if(!tr){ if(playingEl&&takes.el.contains(playingEl)&&!player.paused) player.pause(); takes.el.remove(); takes=null; return; }
-  placeTakes(tr,takes.el); tr.setAttribute("aria-expanded","true");
+  const keep=takes.el.contains(document.activeElement)?document.activeElement:null;      /* moving the list drops the focus inside it: hand it back */
+  placeTakes(tr,takes.el); tr.setAttribute("aria-expanded","true"); if(keep&&document.activeElement!==keep){ try{ keep.focus({preventScroll:true}); }catch(e){} }
   const playEl=tr.closest(".plate")||tr;
   if(playingEl===takes.playEl&&playingEl!==playEl&&!player.paused){playEl.classList.add("playing"); playingEl=playEl;}
   takes.playEl=playEl;
@@ -2953,9 +2997,13 @@ async function showBird(){
 }
 async function showUnsure(){ await drawDoubt(true); }
 async function undoVerdict(id){
-  const was=VERD[id]; if(!was) return; const before=agreedKey(); delete VERD[id]; verdictChanged(before,"Verdict undone");
-  const going=PUSHING[id], sent=was.ok||(going?await going:false);
-  if(sent&&!(await dropVerdict(id))){ const b=agreedKey(); VERD[id]=was; verdictChanged(b,"Could not save that just now"); }
+  const was=VERD[id]; if(!was||UNDOING[id]) return; const before=agreedKey(), here=()=>takes&&takes.vbar&&takes.spec._det&&takes.spec._det.id===id;
+  delete VERD[id]; delete VNOTE[id]; UNDOING[id]=1; verdictChanged(before);          /* her answers wait, greyed, until the undo has landed or failed */
+  const going=PUSHING[id], sent=was.ok||(going?await going:false), ok=!sent||(await dropVerdict(id));
+  delete UNDOING[id]; VNOTE[id]=ok?"undone":"noundo";
+  if(ok===!VERD[id]) verdictSaid(id);
+  else{ const b=agreedKey(); if(ok) delete VERD[id]; else VERD[id]=was; verdictChanged(b); }      /* not undone: the answer comes back, and says so. Undone, but a refresh had brought it back meanwhile: gone again */
+  if(ok&&!here()) toast("Answer undone");
 }
 /* ---------- asking for a change: her words go to the relay, where every request waits to be reviewed ---------- */
 /* The state beside a request says who acts next. It is worked out from the status, the draft put forward, the signatures on it and any
