@@ -879,7 +879,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-26.59";
+const VERSION="2026-12-26.60";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -2335,6 +2335,8 @@ const toRequests=()=>{ if(location.hash==="#requests") history.replaceState(null
 if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message",e=>{ if(e.data&&e.data.open==="requests") toRequests(); });
 /* Every sheet closes the same way: the X in its top right corner, a click or tap outside it, or Escape. */
 document.querySelectorAll("dialog").forEach(d=>{
+  /* a sheet opened by touch should not draw a focus ring around its close button; a keyboard keeps its starting point */
+  const show=d.showModal.bind(d); d.showModal=()=>{ show(); const a=document.activeElement; if(a&&a!==d&&d.contains(a)&&matchMedia("(pointer:coarse)").matches) a.blur(); };
   const x=document.createElement("button"); x.type="button"; x.className="dlgx"; x.setAttribute("aria-label","Close");
   x.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'; x.onclick=e=>{ e.stopPropagation(); d.close(); }; d.prepend(x);
   const out=e=>{ const r=d.getBoundingClientRect(); return e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom); };
