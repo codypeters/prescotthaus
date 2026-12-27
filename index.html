@@ -964,7 +964,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.85";
+const VERSION="2026-12-27.86";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -2646,7 +2646,7 @@ $("reqAsks").addEventListener("click",async e=>{
     const r=await fetch(`${RELAY}/requests/${box.dataset.id}/reply`,{method:"POST",headers:relayHead(),body:JSON.stringify(picked?{text,pick:+picked.dataset.pick}:{text})}), j=await r.json().catch(()=>({}));
     if(r.ok){ drawRequests(j.requests); $("reqSay").textContent="Thank you. Your answer was sent."; return; }
     if(r.status===428){                                                          /* a yes that publishes needs this device's signature first */
-      if(!PASS.owner){ say.textContent="This device is not enrolled yet, so it cannot approve. Ask for an enrollment code."; go.disabled=false; return; }
+      if(!PASS.owner&&!PASS.approver){ say.textContent="This device is not enrolled yet, so it cannot approve. Ask for an enrollment code."; go.disabled=false; return; }
       say.textContent="Waiting for Face ID.";
       if(await passSign("owner",box.dataset.id,(box.querySelector("[data-draft]")||{dataset:{}}).dataset.draft)){
         const r2=await fetch(`${RELAY}/requests/${box.dataset.id}/reply`,{method:"POST",headers:relayHead(),body:JSON.stringify({text,pick:+picked.dataset.pick})}), j2=await r2.json().catch(()=>({}));
@@ -2768,10 +2768,10 @@ async function passListPaint(){
     let changed=false; for(const k of Object.keys(PASS)) if(PASS[k]&&!(j.ids||{})[PASS[k]]){ delete PASS[k]; changed=true; }       /* this device was removed elsewhere */
     if(changed){ try{ localStorage.setItem(PASSKEY,JSON.stringify(PASS)); }catch(e){} passPaint(); }
   }catch(e){ return; }
-  const mine=new Set(Object.values(PASS)), can=mine.size>0, ul=$("passList");
+  const mine=new Set(Object.values(PASS)), can=!!PASS.approver, ul=$("passList");            /* only a first-tier device manages the list */
   ul.hidden=!passRowsSeen.length;
-  ul.innerHTML=passRowsSeen.map(d=>`<li><span><b>${esc(d.name)}${mine.has(d.id)?" (this device)":""}</b><small>${d.role==="owner"?"Says yes to make a change live":"Approves drafts first"} · since ${new Date(d.since).toLocaleDateString([], {month:"short",day:"numeric"})}</small></span>${can?`<button class="pill" type="button" data-rm="${esc(d.id)}">Remove</button>`:""}</li>`).join("");
-  if(passRowsSeen.length&&!can) $("passListSay").textContent="Only an enrolled device can remove one.";
+  ul.innerHTML=passRowsSeen.map(d=>`<li><span><b>${esc(d.name)}${mine.has(d.id)?" (this device)":""}</b><small>${d.role==="owner"?"Gives the final yes on a change":"Full access: approves drafts, gives the final yes, manages devices"} · since ${new Date(d.since).toLocaleDateString([], {month:"short",day:"numeric"})}</small></span>${can?`<button class="pill" type="button" data-rm="${esc(d.id)}">Remove</button>`:""}</li>`).join("");
+  if(passRowsSeen.length&&!can) $("passListSay").textContent="";
 }
 async function passRemove(id){
   const a=await relayPost("/passkeys/remove/begin",{id}); if(!a.ok) return false;
