@@ -345,6 +345,8 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 #reqBox .ask1.news p.askq{margin-bottom:10px}
 #reqBox .ask1 p.askwas{font-size:13px;margin:8px 0 6px;overflow-wrap:anywhere}
 #reqBox .ask1 p.askq{color:var(--ink);font:600 17px/1.35 var(--body);margin:0 0 12px;overflow-wrap:anywhere}
+.askdraft{margin:0 0 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.askdraft small{flex:1 1 180px;color:var(--muted);font:400 13px/1.4 var(--body)}
 .askopts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0 0 10px}
 .askopts button{display:block;padding:6px;border:1.5px solid var(--rule);border-radius:8px;background:var(--sheet);color:var(--ink);font:600 14px/1.25 var(--body);cursor:pointer;text-align:center;overflow-wrap:anywhere}
 .askopts button img{display:block;width:100%;border-radius:4px;margin:0 0 4px;background:var(--rule);min-height:60px}
@@ -855,7 +857,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-26.56";
+const VERSION="2026-12-26.57";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -982,6 +984,13 @@ function paintSecond(){
 }
 const withModels=(t,det,spId)=>{ const n=modelNote(det,spId); return n?t+" · "+n:t; };
 const relayHead=()=>({"Content-Type":"application/json","X-Haus-Key":ownerKey||""});
+/* A draft of a change, kept off the public page. Only this page, opened with the owner's link, can ask for the pass that opens one. */
+async function openDraft(id){
+  if(!RELAY||!ownerKey||!/^[a-f0-9]{32}$/.test(id)) return false;
+  try{ const r=await fetch(`${RELAY}/preview/ticket`,{method:"POST",headers:relayHead(),body:JSON.stringify({id})}), j=await r.json().catch(()=>({}));
+    if(r.ok&&j.url){ location.href=j.url; return true; } }catch(e){}
+  toast("Could not open the draft. Try again."); return false;
+}
 async function pushVerdict(id){
   const v=VERD[id]; if(!RELAY||!ownerKey||!v) return false;
   try{ const r=await fetch(`${RELAY}/verdicts/${id}`,{method:"PUT",headers:relayHead(),body:JSON.stringify({v:v.v,as:v.as,asName:v.asName,nb:v.nb,sp:v.sp,name:v.name,ts:v.ts,c:v.c,s:v.s})});
@@ -2159,15 +2168,17 @@ const threadLine=x=>x.from==="w"?`<small class="rq-t">Asked back: ${esc(x.text)}
 function drawRequests(list){
   REQS=list||[]; paintAsks();
   $("reqAsks").innerHTML=REQS.filter(newsOf).map(r=>`<section class="ask1 news"><h4>${r.kind?"New on your page":r.status==="live"?"Your change is live":"About your request"}</h4>${r.kind?"":`<p class="askwas">You asked: “${esc(r.text)}”</p>`}<p class="askq">${esc(r.note||(r.status==="live"?"It is on the page now.":"This one could not be done."))}</p></section>`).join("")+REQS.filter(askOf).map(r=>{ const {q,qi}=askOf(r);
-    return `<section class="ask1" data-id="${esc(r.id)}"><h4>A question about your request</h4><p class="askwas">You asked: “${esc(r.text)}”</p><p class="askq">${esc(q.text)}</p>`+
+    return `<section class="ask1" data-id="${esc(r.id)}"><h4>${q.draft?"Your change is ready to look at":"A question about your request"}</h4><p class="askwas">You asked: “${esc(r.text)}”</p><p class="askq">${esc(q.text)}</p>`+
+      (q.draft?`<p class="askdraft"><button class="pill" type="button" data-draft="${esc(q.draft)}">See the draft</button><small>It opens a private copy of the page with the change in it. Come back here to answer.</small></p>`:"")+
       (q.opts?`<div class="askopts" role="group" aria-label="Choices">${q.opts.map((o,i)=>`<button type="button" data-pick="${i}" aria-pressed="false">${o.img?`<img alt="" data-mock="${esc(r.id)}/mock/${qi}-${i}.jpg">`:""}<span>${esc(o.label)}</span></button>`).join("")}</div>`:"")+
-      `<textarea rows="2" maxlength="500" aria-label="Your answer" placeholder="${q.opts?"Or say it in your own words":"Your answer"}"></textarea><div class="reqrow"><small role="status"></small><span><button class="pill askgo" type="button">Send answer</button></span></div></section>`; }).join("");
+      `<textarea rows="2" maxlength="500" aria-label="Your answer" placeholder="${q.draft?"If not quite, say what to change":q.opts?"Or say it in your own words":"Your answer"}"></textarea><div class="reqrow"><small role="status"></small><span><button class="pill askgo" type="button">Send answer</button></span></div></section>`; }).join("");
   $("reqList").innerHTML=REQS.map(r=>r.kind?`<li><p>${esc(r.note)}</p><small><b>New on your page</b> · ${new Date(r.at).toLocaleDateString([], {month:"short",day:"numeric"})}</small></li>`:`<li><p>${esc(r.text)}</p>${r.img?`<img class="rq-shot" alt="The picture you sent" data-mock="${esc(r.id)}/shot.jpg">`:""}${(r.thread||[]).map(threadLine).join("")}<small><b class="rq-${esc(r.status)}">${REQ_WORDS[r.status]||"Received"}</b> · Asked ${new Date(r.at).toLocaleDateString([], {month:"short",day:"numeric"})}, ${clock(r.at)}${r.note?" · "+esc(r.note):""}</small></li>`).join("");
   $("reqBox").querySelectorAll("img[data-mock]").forEach(mockPic);
   $("reqEarlier").hidden=!REQS.length;
 }
 $("reqAsks").addEventListener("click",async e=>{
   const box=e.target.closest(".ask1"); if(!box) return;
+  const dr=e.target.closest("[data-draft]"); if(dr){ dr.disabled=true; await openDraft(dr.dataset.draft); dr.disabled=false; return; }
   const opt=e.target.closest("[data-pick]");
   if(opt){ const on=opt.getAttribute("aria-pressed")==="true"; box.querySelectorAll("[data-pick]").forEach(b=>b.setAttribute("aria-pressed","false")); opt.setAttribute("aria-pressed",String(!on)); return; }
   const go=e.target.closest(".askgo"); if(!go) return;
@@ -2457,10 +2468,11 @@ const OWNER={h:"45f14210ac0b680a8a0da9a4d116de3e2409aa256a77dcf027772fe42499614b
     if((await sha("haus|"+k)).map(b=>b.toString(16).padStart(2,"0")).join("")!==OWNER.h) throw 0;
     const pad=await sha("name|"+k); owner={name:new TextDecoder().decode(Uint8Array.from(atob(OWNER.c),(ch,i)=>ch.charCodeAt(0)^pad[i]))};
     if(!INTRO.preview) try{localStorage.setItem("haus-owner",k)}catch(e){}
-    $("iFor").textContent="A Christmas present for "+owner.name+"."; $("iMerry").textContent="Merry Christmas, "+owner.name+"."; $("iAgain").hidden=false; $("gear").hidden=false; ownerOn=true; ownerKey=k; $("reqBtn").hidden=!RELAY; $("micBtn").hidden=!RELAY; if(agreedSp().size){doubtKey=null; load();} else drawDoubt(true);
+    $("iFor").textContent="A Christmas present for "+owner.name+"."; $("iMerry").textContent="Merry Christmas, "+owner.name+"."; $("iAgain").hidden=false; $("gear").hidden=false; ownerOn=true; ownerKey=k; { const dm=location.hash.match(/^#draft-([a-f0-9]{32})$/); if(dm){ history.replaceState(null,"",location.pathname+location.search); openDraft(dm[1]); } } $("reqBtn").hidden=!RELAY; $("micBtn").hidden=!RELAY; if(agreedSp().size){doubtKey=null; load();} else drawDoubt(true);
     box.classList.remove("wait"); if(!seen) openIntro();
   }catch(e){ box.classList.remove("wait"); box.hidden=true; }
-})().finally(()=>{ const both=()=>{ relaySync(); feederSync(); reqSync(); }; both(); setInterval(()=>{if(!document.hidden) both()},120000); document.addEventListener("visibilitychange",()=>{if(!document.hidden) both()}); });
+})().finally(()=>{ if(!ownerOn&&/^#draft-[a-f0-9]{32}$/.test(location.hash)){ history.replaceState(null,"",location.pathname+location.search); toast("Open the owner's link first."); }
+  const both=()=>{ relaySync(); feederSync(); reqSync(); }; both(); setInterval(()=>{if(!document.hidden) both()},120000); document.addEventListener("visibilitychange",()=>{if(!document.hidden) both()}); });
 
 route(true); setInterval(()=>{if(!document.hidden&&current()!=="now")route()},120000);
 load(); setInterval(()=>{if(!document.hidden)load()},30000); setInterval(()=>{if(!document.hidden)checkVersion()},600000);
