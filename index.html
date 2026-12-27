@@ -401,6 +401,13 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .tabs2 button{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 15px;border:0;border-radius:999px;background:none;color:var(--muted);font:600 14.5px/1 var(--body);cursor:pointer}
 .tabs2 button[aria-pressed="true"]{background:var(--ink);color:var(--paper);cursor:default}
 .tabn{min-width:19px;height:19px;border-radius:10px;background:var(--jay);color:var(--on-jay);font:600 11px/19px var(--mono);font-style:normal;text-align:center;padding:0 5px;box-sizing:border-box}
+.sheetref{display:inline-grid;place-items:center;vertical-align:middle;width:44px;height:44px;margin-left:8px;padding:0;border:1px solid var(--rule);border-radius:50%;background:var(--paper);color:var(--ink);cursor:pointer}
+.sheetref svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sheetref.busy svg{animation:sheetspin .8s linear infinite}@keyframes sheetspin{to{transform:rotate(360deg)}}
+.tabs2{vertical-align:middle}
+/* while a sheet is open, the page behind it stays put: a swipe moves the sheet or nothing */
+html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
+dialog{overscroll-behavior:contain}
 .sheetver{display:block;margin:8px 0 0 4px;font:400 11px/1 var(--mono);letter-spacing:.04em;color:var(--muted);opacity:.8}
 #setBox .sheethead+h4{margin-top:8px}
 .pushask{margin:0 0 14px;padding:12px 14px;border:1px dashed var(--rule);border-radius:10px;background:var(--paper)}
@@ -832,7 +839,7 @@ footer a{color:inherit}
 <div id="pull" aria-hidden="true"></div>
 <dialog id="setBox" aria-labelledby="setTitle">
   <h3 id="setTitle" class="vh">Settings</h3>
-  <div class="sheethead"><div class="tabs2" role="group" aria-label="Requests or settings"><button id="reqBtn" type="button" aria-pressed="false" hidden>Requests<i class="tabn" hidden></i></button><button type="button" aria-pressed="true">Settings</button></div><small class="sheetver"></small></div>
+  <div class="sheethead"><div class="tabs2" role="group" aria-label="Requests or settings"><button id="reqBtn" type="button" aria-pressed="false" hidden>Requests<i class="tabn" hidden></i></button><button type="button" aria-pressed="true">Settings</button></div><button class="sheetref" type="button" data-ref="set" aria-label="Refresh the page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button><small class="sheetver"></small></div>
   <h4 id="pushHead" hidden>Notifications</h4>
   <div class="micsteps one" id="pushRow" hidden><button id="pushBtn" type="button" aria-pressed="false">Notify me on this device<small id="pushNote"></small></button></div>
   <h4 id="passHead" hidden>Approvals</h4>
@@ -846,7 +853,6 @@ footer a{color:inherit}
   <div class="micsteps one" id="setList">
     <button id="micBtn" type="button" hidden>Microphone sensitivity<small>How much the microphone turns up what it sends</small></button>
     <button id="iAgain" type="button" hidden>Play the introduction<small>The opening from Christmas morning</small></button>
-    <button id="verBtn" type="button">Refresh the page<small id="verSay">Loads the newest version and comes back here</small></button>
   </div>
 </dialog>
 <dialog id="passBox" aria-labelledby="passTitle">
@@ -881,7 +887,7 @@ footer a{color:inherit}
 </dialog>
 <dialog id="reqBox" aria-labelledby="reqTitle">
   <h3 id="reqTitle" class="vh">Your requests</h3>
-  <div class="sheethead"><div class="tabs2" role="group" aria-label="Requests or settings"><button type="button" aria-pressed="true">Requests<i class="tabn" hidden></i></button><button id="reqToSet" type="button" aria-pressed="false">Settings</button></div><small class="sheetver"></small></div>
+  <div class="sheethead"><div class="tabs2" role="group" aria-label="Requests or settings"><button type="button" aria-pressed="true">Requests<i class="tabn" hidden></i></button><button id="reqToSet" type="button" aria-pressed="false">Settings</button></div><button class="sheetref" type="button" data-ref="req" aria-label="Refresh the page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button><small class="sheetver"></small></div>
   <div class="pushask" id="passAsk" hidden><p>Enroll this device to approve with Face ID. You need a one-time code.</p><span><button class="pill" id="passAskGo" type="button">Enroll</button><button class="linkish" id="passAskNo" type="button">Not now</button></span></div>
 <div class="pushask" id="pushAsk" hidden><p id="pushAskSay"></p><span><button class="pill" id="pushAskGo" type="button">Turn on</button><button class="linkish" id="pushAskNo" type="button">Not now</button></span></div>
   <div id="reqAsks"></div>
@@ -951,7 +957,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.80";
+const VERSION="2026-12-27.81";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -2815,8 +2821,8 @@ $("picBox").addEventListener("click",async e=>{
 });
 $("picBox").addEventListener("close",clipOff);   /* closing the photo stops its clip and its sound */
 $("sFeedW").addEventListener("click",()=>{ range="all"; sumFeedAll=true; paintRange(); if(current()==="summary") route(true); setTimeout(()=>{ if(!$("sumFeedSec").hidden) $("sumFeedSec").scrollIntoView({block:"start"}); },400); });   /* the count is of every photo, so it leads to all of them */   /* after the tab change has put the page back at its top */
-$("verSay").textContent="This is version "+VERSION+". Loads the newest and comes back here.";
-$("verBtn").addEventListener("click",async()=>{ try{ sessionStorage.setItem(REOPEN,"set"); }catch(e){} try{ await fetch(location.href.split("#")[0],{cache:"reload"}); }catch(e){} location.reload(); });
+/* the round arrow at the top of Requests and Settings: load the newest page and come back to the same sheet */
+document.querySelectorAll(".sheetref").forEach(b=>b.addEventListener("click",async()=>{ b.disabled=true; b.classList.add("busy"); try{ sessionStorage.setItem(REOPEN,b.dataset.ref); }catch(e){} try{ await fetch(location.href.split("#")[0],{cache:"reload"}); }catch(e){} location.reload(); }));
 $("passAskGo").onclick=()=>$("passBtn").click();
 $("passAskNo").onclick=()=>{ try{localStorage.setItem("haus-pass-later","1")}catch(e){} $("passAsk").hidden=true; };
 $("passBtn").addEventListener("click",()=>{ passWait=null; $("passCode").value=""; $("passSay").textContent=""; $("passStep1").hidden=false; $("passStep2").hidden=true; $("passBox").showModal(); });
