@@ -70,24 +70,26 @@ button{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--jay);outline-offset:3px}
 
 /* masthead */
-.mast{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:26px 0 0}
-.mast h1{font:800 clamp(34px,9.5vw,58px)/.92 var(--display);letter-spacing:-.035em;margin:0}
+.mast{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:18px 0 0}
+.mast h1{font:800 clamp(32px,9vw,58px)/.92 var(--display);letter-spacing:-.035em;margin:0}
 .mast h1 em,h2.title em{font-style:normal;color:var(--jay)}   /* "Haus" is the name: green in the masthead and the large headings, plain in running text */
-.status{font:400 13px/1.3 var(--mono);color:var(--muted);display:flex;align-items:center;gap:8px;background:none;border:1px solid var(--rule);border-radius:999px;padding:8px 12px;cursor:pointer;min-height:40px}
+.status{font:400 13px/1.3 var(--mono);color:var(--muted);display:flex;align-items:center;gap:8px;background:none;border:0;border-radius:6px;padding:0;cursor:pointer;min-height:44px;text-align:left}   /* a live observation that can be refreshed, not a capsule: the dot and the glyph say so, and the whole line is the button */
 .status svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .status.busy svg{animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .status i{width:8px;height:8px;border-radius:50%;background:var(--rule);flex:none}
 .status.on i{background:var(--jay);animation:beat 2.4s ease-in-out infinite}
 @keyframes beat{50%{transform:scale(1.7);opacity:.45}}
-.tally-line{font:400 13.5px/1.5 var(--mono);color:var(--muted);margin:14px 0 18px;padding:10px 0;border-block:1px solid var(--rule);display:flex;gap:6px 22px;flex-wrap:wrap}
+.tally-line{font:400 13px/1.5 var(--mono);color:var(--muted);margin:8px 0 12px;padding:8px 0;border-block:1px solid var(--rule);display:flex;gap:6px 22px;flex-wrap:wrap}
+@media (max-width:480px){.tally-line{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}}   /* on a phone the totals line up in two columns; a long one wraps inside its column */
 .tally-line b{color:var(--ink);font-weight:600}
 .tally-line a{color:inherit;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
 .seelist{margin-top:34px}
 #v-list .find{margin-top:18px}
 
 /* views */
-.tabs{display:flex;gap:2px;align-items:flex-end;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;border-bottom:2px solid var(--ink);margin:0 0 22px}
+.tabs{display:flex;gap:2px;align-items:flex-end;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;border-bottom:2px solid var(--ink);margin:0 0 14px}
+.tabs:has([href="#now"][aria-current]){margin-bottom:12px}   /* on Now the photo follows the tabs directly */
 .tabs a{font:600 clamp(13px,3.5vw,16.5px)/1 var(--body);color:color-mix(in srgb,var(--ink) 74%,transparent);text-decoration:none;padding:12px clamp(5px,1.5vw,16px) 11px;border-radius:8px 8px 0 0;white-space:nowrap}
 .tabs a:hover{color:var(--ink)}
 .tabs .tw{display:none}
@@ -576,10 +578,10 @@ footer a{color:inherit}
 .twinbox .refplay svg{width:11px;height:11px;fill:currentColor;flex:none}
 .twinbox .refplay.playing{background:var(--jay);border-color:var(--jay);color:var(--on-jay)}
 /* a bird's own page */
-.backrow{margin:0 0 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.backrow{margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .mastr{display:flex;align-items:center;gap:8px;min-width:0}
 .mastr .status{min-width:0}
-.mastr .share{flex:none;display:flex;align-items:center;gap:7px;min-height:40px;background:none;border:1px solid var(--rule);border-radius:999px;padding:8px 13px;font:400 13px/1.3 var(--mono);color:var(--muted);cursor:pointer}
+.mastr .share{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;background:none;border:1px solid var(--rule);border-radius:999px;padding:8px 13px;font:400 13px/1.3 var(--mono);color:var(--muted);cursor:pointer}
 .mastr .share:hover{color:var(--ink)}
 .share svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .pill.share{display:inline-flex;align-items:center;gap:7px}
