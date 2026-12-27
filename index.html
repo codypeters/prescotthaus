@@ -889,7 +889,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-26.62";
+const VERSION="2026-12-27.63";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -2362,7 +2362,11 @@ $("reqSend").onclick=async()=>{
   try{
     const r=await fetch(`${RELAY}/requests`,{method:"POST",headers:relayHead(),body:JSON.stringify(reqShot?{text,jpeg:reqShot}:{text})}), j=await r.json().catch(()=>({}));
     if(r.ok){ setShot(null); $("reqText").value=""; $("reqCount").textContent="0 / 500"; say.textContent="Sent. It will be looked at soon."; reqFormShow(false); drawRequests(j.requests); }
-    else say.textContent=r.status===429?"That is the limit for today. Try again tomorrow.":"Could not send that just now. Try again in a moment.";
+    else if(r.status===429){                                          /* the relay says when one more is allowed; what she wrote stays in the box */
+      const at=+j.next, when=at>Date.now()?clock(at)+(new Date(at).toDateString()===new Date().toDateString()?"":" tomorrow"):"";
+      say.textContent=when?"That is the limit for one day. You can send another after "+when+".":"That is the limit for one day. Try again later.";
+    }
+    else say.textContent="Could not send that just now. Try again in a moment.";
   }catch(e){ say.textContent="Could not send that just now. Try again in a moment."; }
   $("reqSend").disabled=false;
 };
