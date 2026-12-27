@@ -121,7 +121,9 @@ button{font:inherit;color:inherit}
 .btn.danger{border-color:var(--danger);color:var(--danger)}
 .btn.wide{display:flex;width:100%}
 .btn:disabled{opacity:.45;cursor:default}
-.daylabel{font:800 20px/1 var(--display);letter-spacing:-.02em;margin:0 6px;min-width:9ch;text-align:center}
+/* the Day view's date: Earlier at the left edge, Later at the right, the date centered between them with room for a real one */
+#v-day .controls{display:grid;grid-template-columns:auto minmax(0,1fr) auto;max-width:440px}
+.daylabel{font:800 20px/1.1 var(--display);letter-spacing:-.02em;text-align:center}
 .chart{margin-top:16px}
 .chart h4{font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
 
@@ -835,9 +837,9 @@ footer a{color:inherit}
   <h2 class="title">A day at the <em>Haus</em></h2>
   <p class="lede">Each row is a bird, each box is an hour. The darker the box, the more it sang. Tap a bird’s name to hear its songs from that day.</p>
   <div class="controls">
-    <button class="pill" id="dayPrev" type="button" aria-label="Previous day">Earlier</button>
+    <button class="btn" id="dayPrev" type="button" aria-label="Previous day">Earlier</button>
     <span class="daylabel" id="dayLabel"></span>
-    <button class="pill" id="dayNext" type="button" aria-label="Next day">Later</button>
+    <button class="btn" id="dayNext" type="button" aria-label="Next day">Later</button>
   </div>
   <ul class="facts" id="dayFacts"></ul>
   <div class="chart feedview" id="dayFeedSec" hidden><h4 id="dayFeedH">At the feeder</h4><div class="shots" id="dayFeed"></div><p class="feedmore" id="dayFeedMoreW" hidden><button class="pill" id="dayFeedMore" type="button"></button></p></div>
