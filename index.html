@@ -424,10 +424,18 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .resv{display:inline-flex;align-items:center;gap:6px;max-width:17ch;text-align:right;font:400 12px/1.3 var(--mono);letter-spacing:.02em;color:var(--muted)}
 .resv.yes{font-weight:600;color:var(--jay)}
 .resv svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.verdict{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;margin:0 0 14px;padding:12px 14px;border:1px solid var(--rule);border-radius:6px;background:var(--sheet)}
+.verdict{margin:0 0 14px;padding:12px 14px;border:1px solid var(--rule);border-radius:6px;background:var(--sheet)}
 .verdict p{margin:0;font:600 15px/1.3 var(--body)}
+.verdict .vq{font-size:16px}
 .verdict p small{display:block;font:400 12px/1.4 var(--mono);color:var(--muted);margin-top:3px}
-.verdict span{display:flex;gap:6px}
+.verdict .vsay{margin-top:4px;font:400 14px/1.4 var(--body);color:var(--muted)}
+/* The answers are a group of their own. Each records a verdict in one tap, so each is an action button: a bird named as the
+   answer takes the full width, the ways of saying no sit side by side a little apart, and "I can't tell" closes the group. */
+.verdict .vopts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.verdict .vopts .btn{min-height:48px;padding:6px 12px;text-align:center}
+.verdict .vopts .all{grid-column:1/-1}
+.verdict .vopts .all ~ .alt{margin-top:4px}
+.verdict .vacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .verdict .pill{color:var(--ink);border-color:var(--ink)}
 .verdict.quiet,.take .verdict.quiet{display:block;margin:2px 0 0;padding:0;border:0;background:none}
 .also{margin:7px 2px 0;font:400 13.5px/1.5 var(--body);color:var(--ink)}
@@ -436,14 +444,13 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .also span + span::before{content:"· ";color:var(--muted)}
 .also a{color:inherit}
 .alsox{background:none;border:0;padding:4px 6px;margin-left:1px;font:400 15px/1 var(--mono);color:var(--muted);cursor:pointer}
-.verdict .alsoq{flex:1 1 100%;min-height:44px;padding:0 12px;border:1px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);font:400 16px/1 var(--body)}
-.verdict .alsores{flex:1 1 100%}
-.verdict .alsores small{font:400 12px/1.4 var(--mono);color:var(--muted);align-self:center}
-.verdict .vlink + .vlink{margin-left:14px}
-.vlink{background:none;border:0;padding:8px 2px;min-height:36px;font:400 12.5px/1.3 var(--mono);color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.verdict .alsoq{display:block;width:100%;min-height:44px;margin:10px 0 8px;padding:0 12px;border:1px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);font:400 16px/1 var(--body)}
+.verdict .alsores{display:flex;gap:6px;flex-wrap:wrap}
+.verdict .alsores small{font:400 13px/1.4 var(--body);color:var(--muted);align-self:center}
+.verdict.quiet .vbot{display:flex;flex-wrap:wrap;gap:0 14px}
+.vlink{display:inline-flex;align-items:center;background:none;border:0;padding:0 2px;min-height:44px;font:400 14px/1.3 var(--body);color:var(--muted);text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 
 .take[data-v="no"]{opacity:.6}
-.verdict span{flex-wrap:wrap}
 /* The owner's sheets on a phone: 12 px of page at each side, a 16 px corner, a ruled edge, and never taller than the screen less 24 px. */
 #reqBox,#micBox,#setBox{width:calc(100vw - 24px);max-width:520px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border:1px solid var(--rule);border-radius:16px;padding:16px;background:var(--sheet);color:var(--ink)}
 #reqBox::backdrop,#micBox::backdrop,#setBox::backdrop{background:rgba(10,20,26,.48)}
@@ -731,6 +738,11 @@ footer a{color:inherit}
 .take.sel > .spec{background-color:var(--paper)}
 .take .twinbox{margin:12px 0 0}
 .take .twinbox .reflead{margin:0 2px 8px}
+.twinbox .reflead small{display:block;margin-top:3px;font:400 13px/1.4 var(--body);color:var(--muted)}
+/* above the recording in hand, on the owner's link: what this recording is in the comparison */
+.take .jhead{margin:2px 2px 8px}
+.take .jhead p{margin:0;font:600 13.5px/1.3 var(--body)}
+.take .jhead small{display:block;margin-top:3px;font:400 12px/1.4 var(--mono);color:var(--muted)}
 .take .verdict{margin:10px 0 0;padding:4px 2px 2px;border:0;background:none}
 .take[data-v="no"]{opacity:1}
 .take[data-v="no"] > .spec{opacity:.6}
@@ -1811,15 +1823,31 @@ function paintVerdict(){
   const v=VERD[d.id], tw=(TWIN.pair||{})[d.id], when=withModels(`${shortDay(d.timestamp)} · ${clockS(d.timestamp)} · ${Math.round(d.confidence*100)}% sure`,d,takes.id), who=art(takes.name)+" "+esc(takes.name);
   const picking=takes.aopen===d.id; if(picking&&bar._pick===d.id&&bar.querySelector(".alsoq")) return;                /* leave a name being typed alone */
   const asked=UNSURE.ids.has(String(takes.id)), quiet=!v&&!asked&&!picking&&takes.vopen!==d.id;      /* a bird in doubt waits for her; a listed bird only offers her the chance */
-  const more=`<button type="button" class="vlink" data-v="also">Another voice in this one too?</button>`, crit=isCrit(takes.id), nb=crit?"":`<button type="button" class="pill" data-v="nb">Not a bird</button>`;   /* a critter was never claimed to be a bird */
+  const more=`<button type="button" class="vlink" data-v="also">Another voice in this recording?</button>`, crit=isCrit(takes.id);
+  const ob=(k,l,c)=>`<button type="button" class="btn ${c}" data-v="${k}">${l}</button>`, nos=l=>(crit?l.slice(0,1):l).map((x,i,a)=>ob(x[0],x[1],a.length>1?"alt":"all alt")).join("");   /* a critter was never claimed to be a bird, so "Not a bird" is not offered for one */
   bar.classList.toggle("quiet",quiet); bar._pick=picking?d.id:null;
-  bar.innerHTML=picking?`<p>What else is in this recording?<small>${when} · a label only, the lists stay as they are</small></p><input class="alsoq" type="search" placeholder="Type a bird’s name" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Name of the other bird"><span class="alsores"></span><span><button type="button" class="pill" data-v="aclose">Done</button></span>`
-    :v?`<p>${v.v==="yes"?"You agreed: "+who+".":v.v==="maybe"?"You couldn’t tell if this is "+who+".":v.nb?"You said this isn’t a bird at all.":v.asName?"You called this "+art(v.asName)+" "+esc(v.asName)+", not "+who+".":"You disagreed: not "+who+"."}<small>${when}</small></p><span><button type="button" class="pill" data-v="undo">Undo</button></span>${more}`
+  const top=picking?`<p class="vq">What else is in this recording?<small>${when}</small></p><p class="vsay">A label only. The lists stay as they are.</p>`
+    :v?`<p class="vq">${v.v==="yes"?"You agreed: "+who+".":v.v==="maybe"?"You couldn’t tell if this is "+who+".":v.nb?"You said this isn’t a bird at all.":v.asName?"You called this "+art(v.asName)+" "+esc(v.asName)+", not "+who+".":"You disagreed: not "+who+"."}<small>${when}</small></p>`
+    :quiet?""
+    :!asked?`<p class="vq">Not ${who}?<small>${when}</small></p><p class="vsay">Only if you want to say.</p>`
+    :tw?`<p class="vq">Which bird do you hear?</p>`                       /* neutral: which bird is likelier was said above, and is not said again as she listens */
+    :`<p class="vq">Is this ${who}?<small>${when}</small></p>`;
+  const bot=picking?`<input class="alsoq" type="search" placeholder="Type a bird’s name" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Name of the other bird"><span class="alsores"></span><div class="vacts"><button type="button" class="btn" data-v="aclose">Done</button></div>`
+    :v?`<div class="vacts"><button type="button" class="btn" data-v="undo">Undo</button></div>${more}`
     :quiet?`<button type="button" class="vlink" data-v="open">Doesn’t sound like ${who}?</button>${more}`
-    :!asked?`<p>Not ${who}?<small>${when} · only if you want to say</small></p><span><button type="button" class="pill" data-v="no">${crit?"Not this one":"Not this bird"}</button>${nb}<button type="button" class="pill" data-v="close">Never mind</button></span>`
-    :(tw?`<p>${art(takes.name)==="an"?"An":"A"} ${esc(takes.name)}, or ${twinOr(tw)}?<small>${when}</small></p><span><button type="button" class="pill" data-v="yes">${esc(takes.name)}</button><button type="button" class="pill" data-v="as">${esc(tw.name)}</button><button type="button" class="pill" data-v="no">Neither</button>${nb}<button type="button" class="pill" data-v="maybe">Can’t tell</button></span>`
-    :`<p>Is this ${who}?<small>${when}</small></p><span><button type="button" class="pill" data-v="yes">Agree</button><button type="button" class="pill" data-v="no">Disagree</button>${nb}<button type="button" class="pill" data-v="maybe">Can’t tell</button></span>`)+more;
+    :!asked?`<div class="vopts">${nos([["no",crit?"Not this one":"Not this bird"],["nb","Not a bird"]])}${ob("close","Never mind","all")}</div>`
+    :`<div class="vopts">${tw?ob("yes",esc(takes.name),"all")+ob("as",esc(tw.name),"all"):ob("yes",crit?"Yes, that’s it":"Yes, that’s the bird","all")}${nos([["no",tw?(crit?"Neither one":"Neither bird"):crit?"Something else":"Another bird"],["nb","Not a bird"]])}${ob("maybe","I can’t tell","all")}</div>${more}`;
+  if(!bar.firstChild) bar.innerHTML='<div class="vtop"></div><div class="vbot"></div>';
+  const [t0,b0]=bar.children; if(bar._t!==top) t0.innerHTML=bar._t=top; if(bar._b!==bot) b0.innerHTML=bar._b=bot;      /* redrawn only when it changes, so a refresh behind her does not take the focus from a button */
+  paintJudgeHead();
   if(picking){ alsoSearch(bar); const inp=bar.querySelector(".alsoq"); try{ inp.focus({preventScroll:true}); }catch(e){} }
+}
+/* Above the recording she is asked about, when a look-alike's recording sits under it: which of the two this one is, and how sure the microphone was. */
+function paintJudgeHead(){
+  if(!takes||!takes.vbar) return; const d=takes.spec._det, h=takes.jhead||(takes.jhead=Object.assign(document.createElement("div"),{className:"jhead"}));
+  const tw=d&&UNSURE.ids.has(String(takes.id))&&(TWIN.pair||{})[d.id];
+  const html=tw?`<p>Recording to identify<small>${withModels(`${shortDay(d.timestamp)} · ${clockS(d.timestamp)} · ${Math.round(d.confidence*100)}% sure`,d,takes.id)}</small></p>`:"";
+  if(h._h!==html) h.innerHTML=h._h=html; h.hidden=!html;
 }
 /* The question and the look-alike belong to one song: they sit inside that song's own card in the list. */
 function placeJudge(){
@@ -1827,6 +1855,7 @@ function placeJudge(){
   takes.el.querySelectorAll(".take.sel").forEach(x=>{ if(x!==card) x.classList.remove("sel"); });
   if(!card||!tb||!vb) return;
   if(tb.parentNode!==card||vb.parentNode!==card) card.append(tb,vb);          /* one framed card: the song, its look-alike, the question */
+  if(takes.jhead&&takes.jhead.parentNode!==card) card.prepend(takes.jhead);
   card.classList.toggle("sel",!tb.hidden||(!vb.hidden&&!vb.classList.contains("quiet")));
 }
 /* Beside a song held for its look-alike: the likelier twin's own recording from the Haus, to play and to look at against it. */
@@ -1835,7 +1864,8 @@ function paintTwin(){
   const d=takes.spec._det, tw=d&&UNSURE.ids.has(String(takes.id))&&(TWIN.pair||{})[d.id];
   if(!tw||!tw.det||!tw.det.soundscape||!tw.det.soundscape.url){ box.hidden=true; box._for=null; return; }
   if(box._for===d.id) return; box._for=d.id; box.hidden=false;
-  box.innerHTML=`<p class="reflead">For comparison: ${tw.far?`${art(tw.name)} ${esc(tw.name)} heard here ${shortDay(tw.det.timestamp)}`:`the ${esc(tw.name)} heard here ${twinWhen(tw.gap)}`}</p><div class="spec" hidden></div>`;
+  /* named by its species, and said plainly when it is another recording altogether and not the same minute */
+  box.innerHTML=`<p class="reflead">${esc(tw.name)} for comparison<small>${tw.far?`A different recording, heard at the Haus ${shortDay(tw.det.timestamp)} at ${clock(tw.det.timestamp).replace(" ","\u00a0")}`:`Heard at the Haus ${twinWhen(tw.gap)}`}</small></p><div class="spec" hidden></div>`;
   showSpec(box.querySelector(".spec"),tw.det,tw.name+" · "+specCap(tw.det,false));
 }
 /* Scientific names as something to learn from: names.json, beside this page, says what each half means and names the family. */
