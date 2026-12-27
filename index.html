@@ -223,6 +223,8 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 .shot{margin:0;min-width:0}
 .shot .pic{display:block;width:100%;aspect-ratio:1/1;padding:0;border:0;border-radius:0;background:var(--rule);color:var(--muted);font:400 12px/1.4 var(--mono);cursor:zoom-in;overflow:hidden}
 .shot .pic img{display:block;width:100%;height:100%;object-fit:cover}
+.shot .pic.hasclip{position:relative}
+.shot .pic.hasclip::after{content:"";position:absolute;right:8px;bottom:8px;width:26px;height:26px;border-radius:50%;background:rgba(10,20,26,.72) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M10 7.5v11l9-5.5z' fill='%23fff'/%3E%3C/svg%3E") center/26px no-repeat}   /* this visit has a video clip */
 .shot .pic:focus-visible{outline:2px solid var(--jay);outline-offset:2px}
 .shot figcaption{border-bottom:1px solid var(--rule);padding:9px 0 10px}
 .shot .nm{display:block;font:800 15.5px/1.1 var(--display);letter-spacing:-.015em}
@@ -238,6 +240,10 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 #picBox{width:min(94vw,600px);max-height:92vh;border:1px solid var(--ink);border-radius:10px;padding:16px;background:var(--sheet);color:var(--ink)}
 #picBox::backdrop{background:rgba(10,20,26,.55)}
 #picBox img{display:block;width:100%;max-height:60vh;object-fit:contain;background:var(--rule);margin:0 0 14px;min-height:120px}
+#picBox video{display:block;width:100%;max-height:60vh;background:#000;margin:0 0 14px}
+#picBox .picclip{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+#picBox img[hidden],#picBox .picclip[hidden]{display:none}
+#picBox .picclip small{font:400 12.5px/1.45 var(--mono);color:var(--muted)}
 #picBox h3{font:800 24px/1 var(--display);letter-spacing:-.02em;margin:0 0 6px}
 #picBox p{margin:0 0 10px;font-size:15px;color:var(--muted)}
 #picBox .picwhen{font:400 12.5px/1.5 var(--mono)}
@@ -807,6 +813,7 @@ footer a{color:inherit}
 </dialog>
 <dialog id="picBox" aria-labelledby="picTitle">
   <img id="picImg" alt="">
+  <p class="picclip" id="picClip" hidden><button id="picPlay" type="button">Play the visit</button><small id="picClipSay" role="status"></small></p>
   <h3 id="picTitle"></h3>
   <p class="picwhen" id="picWhen"></p>
   <p id="picSay"></p>
@@ -891,7 +898,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.67";
+const VERSION="2026-12-27.68";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1110,7 +1117,7 @@ const feedDrop=id=>{ if(FEEDPIC[id]){ FEEDPIC[id].then(u=>URL.revokeObjectURL(u)
 const feedUrl=p=>feedOn(p)?Promise.resolve(feedSrc(p)):isOwner()?feedPic(p.id):Promise.reject(0);
 const feedTag=p=>feedOn(p)?'<span class="seen pub">Public</span>':'<span class="seen">Only you see this</span>';
 const feedBtns=p=>feedOn(p)?`<button class="pill" type="button" data-private="${p.id}">Make private</button>`:`<button class="pill go" type="button" data-public="${p.id}">Make public</button><button class="pill" type="button" data-del="${p.id}">Delete</button>`;
-const shotCard=(p,own)=>`<figure class="shot" data-id="${p.id}"><button class="pic" type="button" data-big="${p.id}" aria-label="${esc(p.bird)}, larger">${feedOn(p)?`<img alt="${esc(p.bird)} at the feeder" loading="lazy" src="${feedSrc(p)}">`:""}</button><figcaption><b class="nm">${esc(p.bird)}</b><span class="n">${feedWhen(p.ts)}</span><span class="n">named from the photo, ${feedSure(p)}</span>${own?`${feedTag(p)}<div class="choose">${feedBtns(p)}</div>`:""}</figcaption></figure>`;
+const shotCard=(p,own)=>`<figure class="shot" data-id="${p.id}"><button class="pic${p.clip?" hasclip":""}" type="button" data-big="${p.id}" aria-label="${esc(p.bird)}, larger${p.clip?", with a video clip":""}">${feedOn(p)?`<img alt="${esc(p.bird)} at the feeder" loading="lazy" src="${feedSrc(p)}">`:""}</button><figcaption><b class="nm">${esc(p.bird)}</b><span class="n">${feedWhen(p.ts)}</span><span class="n">named from the photo, ${feedSure(p)}</span>${own?`${feedTag(p)}<div class="choose">${feedBtns(p)}</div>`:""}</figcaption></figure>`;
 function drawFeeder(force){
   const own=isOwner(), all=(own?FEED:FEED.filter(feedOn)).slice().sort((a,b)=>b.ts-a.ts), first=own?FEED_FIRST_OWN:FEED_FIRST;
   const key=JSON.stringify([own,phx(0),all.map(p=>p.id+(feedOn(p)?"y":"p"))]); if(key===feedKey&&!force) return; feedKey=key;
@@ -1159,8 +1166,28 @@ function picButtons(ask){
   $("picBtns").innerHTML=ask?`<button class="pill" type="button" data-act="delyes">Delete it</button><button class="pill" type="button" data-act="back">Not yet</button>`
     :(!own?"":feedOn(p)?`<button class="pill" type="button" data-act="private">Make private</button>`:`<button class="pill" type="button" data-act="public">Make public</button><button class="pill" type="button" data-act="del">Delete</button>`)+`<button class="pill" type="button" data-act="close">Close</button>`;
 }
+/* The visit's video clip, when there is one. It goes wherever its photo goes: a shown photo's clip plays for everyone; a private
+   one only with her link, through a short pass from the relay (a video player cannot send her key). Nothing loads before the tap. */
+function clipOff(){ const v=$("picBox").querySelector("video"); if(v){ v.pause(); v.removeAttribute("src"); v.load(); v.remove(); } $("picImg").hidden=false; }
+async function clipPlay(){
+  const id=picId, p=FEED.find(x=>x.id===id), say=$("picClipSay"), btn=$("picPlay"); if(!p||!p.clip) return;
+  btn.disabled=true; say.textContent="";
+  let src=null;
+  try{
+    if(feedOn(p)) src=`${RELAY}/feeder/${p.id}/clip.mp4`;
+    else if(isOwner()){ const r=await fetch(`${RELAY}/feeder/${p.id}/clip/ticket`,{method:"POST",headers:relayHead()}), j=await r.json().catch(()=>({})); if(r.ok&&typeof j.url==="string"&&j.url.startsWith(RELAY+"/feeder/")) src=j.url; }
+  }catch(e){}
+  btn.disabled=false;
+  if(picId!==id||!$("picBox").open) return;
+  if(!src){ say.textContent="The clip is not available just now."; return; }
+  clipOff();
+  const v=document.createElement("video"); v.controls=true; v.playsInline=true; v.preload="auto"; v.setAttribute("playsinline",""); v.setAttribute("aria-label",p.bird+" at the feeder, video");
+  v.addEventListener("error",()=>{ if(picId===id){ clipOff(); $("picClip").hidden=false; say.textContent="The clip is not available just now."; } });
+  v.src=src; $("picImg").hidden=true; $("picImg").before(v); $("picClip").hidden=true; v.play().catch(()=>{});
+}
 function openPic(id){
   const p=FEED.find(x=>x.id===id); if(!p) return; picId=id;
+  clipOff(); $("picClip").hidden=!p.clip; $("picClipSay").textContent=""; $("picPlay").disabled=false;
   const img=$("picImg"), h=feedHaus(p); img.removeAttribute("src"); img.alt=p.bird+" at the feeder";
   feedUrl(p).then(u=>{ if(picId===id) img.src=u; }).catch(()=>{});
   $("picTitle").textContent=p.bird;
@@ -2530,10 +2557,12 @@ document.querySelectorAll("dialog").forEach(d=>{
 $("picBox").addEventListener("click",async e=>{
   if(e.target.closest("a")){ $("picBox").close(); return; }
   const b=e.target.closest("button"); if(!b) return; const act=b.dataset.act;
+  if(b.id==="picPlay"){ clipPlay(); return; }
   if(act==="close") $("picBox").close(); else if(act==="del") picButtons(true); else if(act==="back") picButtons(false);
   else if(act==="delyes"){ if(await feedDecide(picId,"delete",b)) $("picBox").close(); }
   else if(act==="public"||act==="private"){ if(await feedDecide(picId,act,b)) picButtons(false); }
 });
+$("picBox").addEventListener("close",clipOff);   /* closing the photo stops its clip and its sound */
 $("sFeedW").addEventListener("click",()=>{ range="all"; sumFeedAll=true; paintRange(); if(current()==="summary") route(true); setTimeout(()=>{ if(!$("sumFeedSec").hidden) $("sumFeedSec").scrollIntoView({block:"start"}); },400); });   /* the count is of every photo, so it leads to all of them */   /* after the tab change has put the page back at its top */
 $("setList").addEventListener("click",e=>{ if(e.target.closest("button")) $("setBox").close(); },true);   /* the sheet steps aside for what it opens */
 paintSound();
