@@ -408,6 +408,11 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 /* while a sheet is open, the page behind it stays put: a swipe moves the sheet or nothing */
 html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
 dialog{overscroll-behavior:contain}
+.passlist{list-style:none;margin:10px 0 0;padding:0}
+.passlist li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--rule)}
+.passlist b{display:block;font:600 15px/1.3 var(--body);color:var(--ink)}
+.passlist small{display:block;font:400 12px/1.4 var(--mono);color:var(--muted)}
+.passlist[hidden]{display:none}
 .sheetver{display:block;margin:8px 0 0 4px;font:400 11px/1 var(--mono);letter-spacing:.04em;color:var(--muted);opacity:.8}
 #setBox .sheethead+h4{margin-top:8px}
 .pushask{margin:0 0 14px;padding:12px 14px;border:1px dashed var(--rule);border-radius:10px;background:var(--paper)}
@@ -844,6 +849,8 @@ footer a{color:inherit}
   <div class="micsteps one" id="pushRow" hidden><button id="pushBtn" type="button" aria-pressed="false">Notify me on this device<small id="pushNote"></small></button></div>
   <h4 id="passHead" hidden>Approvals</h4>
   <div class="micsteps one" id="passRow" hidden><button id="passBtn" type="button">Enroll this device<small id="passNote"></small></button></div>
+  <ul class="passlist" id="passList" hidden></ul>
+  <p class="setnote" id="passListSay" role="status"></p>
   <h4>How songs play</h4>
   <div class="micsteps one" id="soundSteps" role="group" aria-label="How songs play"></div>
   <h4>Colors</h4>
@@ -957,7 +964,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.84";
+const VERSION="2026-12-27.85";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -2752,8 +2759,29 @@ function passPaint(){
   $("passHead").hidden=$("passRow").hidden=false; $("passAsk").hidden=later||have.length>0;
   $("passNote").textContent=have.length?"This device is enrolled. Tap to enroll it again with a new code.":"Approve with Face ID. Needs a one-time code.";
 }
+/* The enrolled devices, listed in Settings. Any of them can be removed, but only by an enrolled device, with Face ID:
+   the relay refuses a removal that is not signed. */
+let passRowsSeen=[];
+async function passListPaint(){
+  if(!RELAY||!ownerKey||!passCan()) return;
+  try{ const r=await fetch(RELAY+"/passkeys",{headers:relayHead()}); if(!r.ok) return; const j=await r.json(); passRowsSeen=j.list||[];
+    let changed=false; for(const k of Object.keys(PASS)) if(PASS[k]&&!(j.ids||{})[PASS[k]]){ delete PASS[k]; changed=true; }       /* this device was removed elsewhere */
+    if(changed){ try{ localStorage.setItem(PASSKEY,JSON.stringify(PASS)); }catch(e){} passPaint(); }
+  }catch(e){ return; }
+  const mine=new Set(Object.values(PASS)), can=mine.size>0, ul=$("passList");
+  ul.hidden=!passRowsSeen.length;
+  ul.innerHTML=passRowsSeen.map(d=>`<li><span><b>${esc(d.name)}${mine.has(d.id)?" (this device)":""}</b><small>${d.role==="owner"?"Says yes to make a change live":"Approves drafts first"} · since ${new Date(d.since).toLocaleDateString([], {month:"short",day:"numeric"})}</small></span>${can?`<button class="pill" type="button" data-rm="${esc(d.id)}">Remove</button>`:""}</li>`).join("");
+  if(passRowsSeen.length&&!can) $("passListSay").textContent="Only an enrolled device can remove one.";
+}
+async function passRemove(id){
+  const a=await relayPost("/passkeys/remove/begin",{id}); if(!a.ok) return false;
+  let cred; try{ cred=await navigator.credentials.get({publicKey:{challenge:unb64u(a.j.challenge),rpId:a.j.rpId,userVerification:"required",timeout:120000,allowCredentials:(a.j.allow||[]).map(x=>({type:"public-key",id:unb64u(x)}))}}); }catch(e){ return false; }
+  if(!cred) return false;
+  const f=await relayPost("/passkeys/remove/finish",{challenge:a.j.challenge,id:b64u(cred.rawId),clientDataJSON:b64u(cred.response.clientDataJSON),authData:b64u(cred.response.authenticatorData),signature:b64u(cred.response.signature)});
+  return f.ok;
+}
 async function pushPaint(){
-  passPaint();
+  passPaint(); passListPaint();
   if(!RELAY||!ownerKey) return; $("pushHead").hidden=$("pushRow").hidden=false;
   const s=await pushState(), b=$("pushBtn");
   b.disabled=s!=="on"&&s!=="off"; b.setAttribute("aria-pressed",String(s==="on"));
@@ -2826,6 +2854,12 @@ $("picBox").addEventListener("close",clipOff);   /* closing the photo stops its 
 $("sFeedW").addEventListener("click",()=>{ range="all"; sumFeedAll=true; paintRange(); if(current()==="summary") route(true); setTimeout(()=>{ if(!$("sumFeedSec").hidden) $("sumFeedSec").scrollIntoView({block:"start"}); },400); });   /* the count is of every photo, so it leads to all of them */   /* after the tab change has put the page back at its top */
 /* the round arrow at the top of Requests and Settings: load the newest page and come back to the same sheet */
 document.querySelectorAll(".sheetref").forEach(b=>b.addEventListener("click",async()=>{ b.disabled=true; b.classList.add("busy"); try{ sessionStorage.setItem(REOPEN,b.dataset.ref); }catch(e){} try{ await fetch(location.href.split("#")[0],{cache:"reload"}); }catch(e){} location.reload(); }));
+$("passList").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-rm]"); if(!b) return; const say=$("passListSay"), d=passRowsSeen.find(x=>x.id===b.dataset.rm)||{};
+  if(b.dataset.sure!=="1"){ $("passList").querySelectorAll("[data-rm]").forEach(x=>{ x.dataset.sure=""; x.textContent="Remove"; }); b.dataset.sure="1"; b.textContent="Yes, remove"; say.textContent="Remove “"+(d.name||"this device")+"”? It will no longer be able to approve. Tap again to confirm with Face ID."; return; }
+  b.disabled=true; say.textContent="Waiting for Face ID."; const ok=await passRemove(b.dataset.rm);
+  say.textContent=ok?"Removed.":"That did not go through. Try again."; b.disabled=false; await passListPaint(); if(ok&&REQS.length) drawRequests(REQS);
+});
 $("passAskGo").onclick=()=>$("passBtn").click();
 $("passAskNo").onclick=()=>{ try{localStorage.setItem("haus-pass-later","1")}catch(e){} $("passAsk").hidden=true; };
 $("passBtn").addEventListener("click",()=>{ passWait=null; $("passCode").value=""; $("passSay").textContent=""; $("passStep1").hidden=false; $("passStep2").hidden=true; $("passBox").showModal(); });
@@ -2841,7 +2875,7 @@ $("passBox").addEventListener("click",async e=>{
   }else if(b.id==="passGo"){
     b.disabled=true; say.textContent="Waiting for Face ID."; const bad=await passFinish($("passName").value.trim()); b.disabled=false;       /* nothing is awaited before the passkey call: the tap is still fresh */
     if(bad){ say.textContent=bad; return; }
-    $("passBox").close(); toast("This device is enrolled."); passPaint(); if(REQS.length) drawRequests(REQS);
+    $("passBox").close(); toast("This device is enrolled."); passPaint(); passListPaint(); if(REQS.length) drawRequests(REQS);
   }
 });
 $("setList").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b&&b.id!=="passBtn") $("setBox").close(); },true);   /* enrollment opens on top of Settings, so closing it lands back here */   /* the sheet steps aside for what it opens */
