@@ -223,7 +223,14 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 .shot{margin:0;min-width:0}
 .shot .pic{display:block;width:100%;aspect-ratio:1/1;padding:0;border:0;border-radius:0;background:var(--rule);color:var(--muted);font:400 12px/1.4 var(--mono);cursor:zoom-in;overflow:hidden}
 .shot .pic img{display:block;width:100%;height:100%;object-fit:cover}
-.shot .pic.hasclip{position:relative}
+.shot .pic.hasclip,.shot.is-pub .pic,.shot.is-priv .pic{position:relative}
+/* With her link, a card shows at a glance whether everyone sees the photo: a solid green frame and "Public", or a dashed frame and "Only you". */
+.shot.is-pub .pic{box-shadow:inset 0 0 0 4px var(--jay)}
+.shot.is-priv .pic{box-shadow:none;outline:2px dashed var(--muted);outline-offset:-2px}
+.shot.is-priv .pic img{opacity:.82}
+.shot.is-pub .pic::before,.shot.is-priv .pic::before{position:absolute;left:8px;top:8px;z-index:1;padding:4px 7px;border-radius:0;font:600 10.5px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase}
+.shot.is-pub .pic::before{content:"Public";background:var(--jay);color:var(--paper)}
+.shot.is-priv .pic::before{content:"Only you";background:rgba(10,20,26,.72);color:#fff}
 .shot .pic.hasclip::after{content:"";position:absolute;right:8px;bottom:8px;width:26px;height:26px;border-radius:50%;background:rgba(10,20,26,.72) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M10 7.5v11l9-5.5z' fill='%23fff'/%3E%3C/svg%3E") center/26px no-repeat}   /* this visit has a video clip */
 .shot .pic:focus-visible{outline:2px solid var(--jay);outline-offset:2px}
 .shot figcaption{border-bottom:1px solid var(--rule);padding:9px 0 10px}
@@ -234,8 +241,11 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 .shot .choose .go{background:var(--ink);color:var(--paper)}
 .shot .choose .pill:disabled{opacity:.5;cursor:default}
 .shot .ask{flex:1 0 100%;font:400 12.5px/1.45 var(--mono);color:var(--muted);margin:0}
-.shot .seen{display:inline-block;margin-top:8px;padding:3px 7px;border:1px solid var(--rule);border-radius:999px;font:600 11px/1.2 var(--mono);letter-spacing:.04em;color:var(--muted)}
-.shot .seen.pub{border-color:var(--ink);color:var(--ink)}
+/* A tag states something; a button does something. Tags are flat: no outline, square, small capitals with a mark in front. Only buttons are rounded and outlined. */
+.shot .seen{display:block;margin-top:8px;padding:0;border:0;border-radius:0;font:600 10.5px/1.3 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.shot .seen::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border:1.5px dashed var(--muted);box-sizing:border-box}
+.shot .seen.pub{color:var(--jay)}
+.shot .seen.pub::before{border:0;background:var(--jay)}
 .sec .note.onpage{margin-top:18px}
 #picBox{width:min(94vw,600px);max-height:92vh;border:1px solid var(--ink);border-radius:10px;padding:16px;background:var(--sheet);color:var(--ink)}
 #picBox::backdrop{background:rgba(10,20,26,.55)}
@@ -368,6 +378,9 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 #reqBox .ask1 p.askwas{font-size:13px;margin:8px 0 6px;overflow-wrap:anywhere}
 #reqBox .ask1 p.askq{color:var(--ink);font:600 17px/1.35 var(--body);margin:0 0 12px;overflow-wrap:anywhere}
 .askdraft{margin:0 0 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.ask1.appr{border-style:double;border-width:4px}
+.apflags{margin:0 0 10px;padding-left:18px;font:400 13px/1.45 var(--mono);color:var(--ink)}
+.apnote{margin:0 0 10px;font:400 13px/1.45 var(--body);color:var(--muted)}
 .askdraft small{flex:1 1 180px;color:var(--muted);font:400 13px/1.4 var(--body)}
 .askopts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0 0 10px}
 .askopts button{display:block;padding:6px;border:1.5px solid var(--rule);border-radius:8px;background:var(--sheet);color:var(--ink);font:600 14px/1.25 var(--body);cursor:pointer;text-align:center;overflow-wrap:anywhere}
@@ -822,6 +835,7 @@ footer a{color:inherit}
   <div class="micsteps one" id="setList">
     <button id="micBtn" type="button" hidden>Microphone sensitivity<small>How much the microphone turns up what it sends</small></button>
     <button id="iAgain" type="button" hidden>Play the introduction<small>The opening from Christmas morning</small></button>
+    <button id="passBtn" type="button" hidden>Enroll this device<small>Approve with Face ID. Needs a one-time code.</small></button>
   </div>
 </dialog>
 <dialog id="picBox" aria-labelledby="picTitle">
@@ -911,7 +925,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.73";
+const VERSION="2026-12-27.74";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1137,7 +1151,7 @@ const feedDrop=id=>{ if(FEEDPIC[id]){ FEEDPIC[id].then(u=>URL.revokeObjectURL(u)
 const feedUrl=p=>feedOn(p)?Promise.resolve(feedSrc(p)):isOwner()?feedPic(p.id):Promise.reject(0);
 const feedTag=p=>feedOn(p)?'<span class="seen pub">Public</span>':'<span class="seen">Only you see this</span>';
 const feedBtns=p=>feedOn(p)?`<button class="pill" type="button" data-private="${p.id}">Make private</button>`:`<button class="pill go" type="button" data-public="${p.id}">Make public</button><button class="pill" type="button" data-del="${p.id}">Delete</button>`;
-const shotCard=(p,own)=>`<figure class="shot" data-id="${p.id}"><button class="pic${p.clip?" hasclip":""}" type="button" data-big="${p.id}" aria-label="${esc(p.bird)}, larger${p.clip?", with a video clip":""}">${feedOn(p)?`<img alt="${esc(p.bird)} at the feeder" loading="lazy" src="${feedSrc(p)}">`:""}</button><figcaption><b class="nm">${esc(p.bird)}</b><span class="n">${feedWhen(p.ts)}</span><span class="n">named from the photo, ${feedSure(p)}</span>${own?`${feedTag(p)}<div class="choose">${feedBtns(p)}</div>`:""}</figcaption></figure>`;
+const shotCard=(p,own)=>`<figure class="shot${own?(feedOn(p)?" is-pub":" is-priv"):""}" data-id="${p.id}"><button class="pic${p.clip?" hasclip":""}" type="button" data-big="${p.id}" aria-label="${esc(p.bird)}, larger${p.clip?", with a video clip":""}">${feedOn(p)?`<img alt="${esc(p.bird)} at the feeder" loading="lazy" src="${feedSrc(p)}">`:""}</button><figcaption><b class="nm">${esc(p.bird)}</b><span class="n">${feedWhen(p.ts)}</span><span class="n">named from the photo, ${feedSure(p)}</span>${own?`${feedTag(p)}<div class="choose">${feedBtns(p)}</div>`:""}</figcaption></figure>`;
 function drawFeeder(force){
   const own=isOwner(), all=(own?FEED:FEED.filter(feedOn)).slice().sort((a,b)=>b.ts-a.ts), first=own?FEED_FIRST_OWN:FEED_FIRST;
   const key=JSON.stringify([own,phx(0),all.map(p=>p.id+(feedOn(p)?"y":"p"))]); if(key===feedKey&&!force) return; feedKey=key;
@@ -2446,12 +2460,46 @@ const REQ_WORDS={received:"Received",considering:"Being considered",asking:"A qu
    She answers once, by picking, writing, or both. The gear shows how many questions are waiting. */
 let REQS=[]; const MOCKPIC={};
 const askOf=r=>{ const th=r.thread||[], q=th[th.length-1]; return r.status==="asking"&&q&&q.from==="w"?{q,qi:th.length-1}:null; };
+/* ---------- passkeys: a device is enrolled once, on purpose, and then signs each approval with Face ID ----------
+   A passkey proves which enrolled device approved exactly which draft. Two kinds of device: an approver signs a draft first; the
+   owner's device signs her "Yes, make it live". The relay checks every signature; this page only asks the device for it. */
+const PASSKEY="haus-passkeys"; let PASS={}; try{ PASS=JSON.parse(localStorage.getItem(PASSKEY)||"{}")||{}; }catch(e){}
+const b64u=u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""), unb64u=t=>Uint8Array.from(atob(t.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+const passCan=()=>!!(window.PublicKeyCredential&&navigator.credentials&&navigator.credentials.create);
+const relayPost=async(path,body)=>{ try{ const r=await fetch(RELAY+path,{method:"POST",headers:relayHead(),body:JSON.stringify(body)}), j=await r.json().catch(()=>({})); return {ok:r.ok,status:r.status,j}; }catch(e){ return {ok:false,status:0,j:{}}; } };
+async function passEnroll(code){
+  if(!passCan()) return "This device cannot make a passkey.";
+  const a=await relayPost("/passkeys/begin",{code}); if(!a.ok) return a.status===403?"That code is not right.":"No code is waiting. Ask for a new one.";
+  let cred; try{ cred=await navigator.credentials.create({publicKey:{challenge:unb64u(a.j.challenge),rp:a.j.rp,user:{id:unb64u(a.j.user.id),name:a.j.user.name,displayName:a.j.user.name},
+    pubKeyCredParams:[{type:"public-key",alg:-7}],authenticatorSelection:{residentKey:"preferred",userVerification:"required"},attestation:"none",timeout:120000,
+    excludeCredentials:(a.j.exclude||[]).map(id=>({type:"public-key",id:unb64u(id)}))}}); }catch(e){ return "The passkey was not made."; }
+  if(!cred||!cred.response.getAuthenticatorData) return "This device cannot finish the enrollment.";
+  const f=await relayPost("/passkeys/finish",{challenge:a.j.challenge,clientDataJSON:b64u(cred.response.clientDataJSON),authData:b64u(cred.response.getAuthenticatorData())});
+  if(!f.ok) return "The enrollment did not go through. Ask for a new code.";
+  PASS[f.j.role]=f.j.id; try{ localStorage.setItem(PASSKEY,JSON.stringify(PASS)); }catch(e){}
+  return "";
+}
+/* one signature: this device, with Face ID, for the draft now put forward on this request. Returns the fresh request list, or null. */
+async function passSign(role,request,draft){
+  if(!passCan()) return null;
+  const a=await relayPost("/approve/begin",{role,request,draft}); if(!a.ok) return null;        /* the draft this device was shown: the relay refuses if a newer one has taken its place */
+  let cred; try{ cred=await navigator.credentials.get({publicKey:{challenge:unb64u(a.j.challenge),rpId:a.j.rpId,userVerification:"required",timeout:120000,allowCredentials:(a.j.allow||[]).map(id=>({type:"public-key",id:unb64u(id)}))}}); }catch(e){ return null; }
+  if(!cred) return null;
+  const f=await relayPost("/approve/finish",{challenge:a.j.challenge,id:b64u(cred.rawId),clientDataJSON:b64u(cred.response.clientDataJSON),authData:b64u(cred.response.authenticatorData),signature:b64u(cred.response.signature)});
+  return f.ok&&Array.isArray(f.j.requests)?f.j.requests:null;
+}
+/* a draft put forward that this device may approve: not yet signed by an approver, not sent back */
+const apprOf=r=>{ const p=r.proposal; return PASS.approver&&p&&!p.declined&&!(r.sigs&&r.sigs.approver&&r.sigs.approver.draft===p.draft)?p:null; };
+const apprCard=r=>{ const p=apprOf(r); return `<section class="ask1 appr" data-appr="${esc(r.id)}"><h4>A draft is waiting for your approval</h4><p class="askwas">The request: “${esc(r.text)}”</p><p class="askq">${esc(p.summary||"A change is ready.")}</p>`+
+  ((p.flags||[]).length?`<ul class="apflags">${p.flags.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>`:`<p class="apnote">The script check raised no flags.</p>`)+(p.second?`<p class="apnote">${esc(p.second)}</p>`:"")+
+  `<p class="askdraft"><button class="pill" type="button" data-draft="${esc(p.draft)}">See the draft</button><small>It opens a private copy of the page with the change in it. Come back here to decide.</small></p>`+
+  `<textarea rows="2" maxlength="400" aria-label="Why not yet" placeholder="If not yet, say why"></textarea><div class="reqrow"><small role="status"></small><span><button class="pill" type="button" data-ap="no">Not yet</button><button class="pill go" type="button" data-ap="yes">Approve this draft</button></span></div></section>`; };
 /* News: a request that was carried out (or could not be) since she last looked. It counts toward the badge and is
    shown at the top of the sheet until she has opened and closed it once. */
 let reqSeen=0; try{ reqSeen=+localStorage.getItem("haus-req-seen")||0; }catch(e){}
 const newsOf=r=>(r.status==="live"||r.status==="declined")&&r.updated>reqSeen&&r.updated>Date.now()-14*864e5;
 function paintAsks(){
-  const q=REQS.filter(askOf).length, live=REQS.filter(r=>newsOf(r)&&r.status==="live"&&!r.kind).length, fresh=REQS.filter(r=>newsOf(r)&&r.kind).length, news=REQS.filter(newsOf).length, n=q+news;
+  const q=REQS.filter(askOf).length+REQS.filter(apprOf).length, live=REQS.filter(r=>newsOf(r)&&r.status==="live"&&!r.kind).length, fresh=REQS.filter(r=>newsOf(r)&&r.kind).length, news=REQS.filter(newsOf).length, n=q+news;
   $("gearDot").hidden=!n; $("gearDot").textContent=n||"";
   $("gear").setAttribute("aria-label",q?`Your requests, ${q} question${q>1?"s":""} for you`:news?"Your requests, news for you":"Your requests and settings");
   document.querySelectorAll(".tabn").forEach(i=>{ i.hidden=!n; i.textContent=n||""; });
@@ -2496,7 +2544,7 @@ const threadLine=x=>x.from==="w"?`<small class="rq-t">Asked back: ${esc(x.text)}
 function drawRequests(list){
   REQS=list||[]; paintAsks();
   const newsCards=REQS.filter(newsOf).map(r=>`<section class="ask1 news"><h4>${r.kind?"New on your page":r.status==="live"?"Your change is live":"About your request"}</h4>${r.kind?"":`<p class="askwas">You asked: “${esc(r.text)}”</p>`}<p class="askq">${esc(r.note||(r.status==="live"?"It is on the page now.":"This one could not be done."))}</p></section>`).join("");
-  $("reqAsks").innerHTML=REQS.filter(askOf).map(r=>{ const {q,qi}=askOf(r);
+  $("reqAsks").innerHTML=REQS.filter(apprOf).map(apprCard).join("")+REQS.filter(askOf).map(r=>{ const {q,qi}=askOf(r);
     return `<section class="ask1" data-id="${esc(r.id)}"><h4>${q.draft?"Your change is ready":"A question about your request"}</h4><p class="askwas">You asked: “${esc(r.text)}”</p><p class="askq">${esc(q.text)}</p>`+
       (q.draft?`<p class="askdraft"><button class="pill" type="button" data-draft="${esc(q.draft)}">See the draft</button><small>It opens a private copy of the page with the change in it. Come back here to answer.</small></p>`:"")+
       (q.opts?`<div class="askopts" role="group" aria-label="Choices">${q.opts.map((o,i)=>`<button type="button" data-pick="${i}" aria-pressed="false">${o.img?`<img alt="" data-mock="${esc(r.id)}/mock/${qi}-${i}.jpg">`:""}<span>${esc(o.label)}</span></button>`).join("")}</div>`:"")+
@@ -2509,6 +2557,14 @@ function drawRequests(list){
 $("reqAsks").addEventListener("click",async e=>{
   const box=e.target.closest(".ask1"); if(!box) return;
   const dr=e.target.closest("[data-draft]"); if(dr){ dr.disabled=true; await openDraft(dr.dataset.draft); dr.disabled=false; return; }
+  const ap=e.target.closest("[data-ap]");
+  if(ap){                                                                        /* the approver's decision on a draft */
+    const say=box.querySelector("[role=status]"), id=box.dataset.appr, why=box.querySelector("textarea").value.trim(); ap.disabled=true;
+    if(ap.dataset.ap==="yes"){ say.textContent="Waiting for Face ID."; const l=await passSign("approver",id,box.querySelector("[data-draft]").dataset.draft); if(l){ drawRequests(l); $("reqSay").textContent="Approved. It goes to the owner for the last look."; return; } say.textContent="That did not go through. Try again."; }
+    else if(!why) say.textContent="Write a few words about what to change.";
+    else{ const d=await relayPost("/approve/decline",{request:id,text:why}); if(d.ok&&Array.isArray(d.j.requests)){ drawRequests(d.j.requests); $("reqSay").textContent="Sent back with your words."; return; } say.textContent="That did not go through. Try again."; }
+    ap.disabled=false; return;
+  }
   const opt=e.target.closest("[data-pick]");
   if(opt){ const on=opt.getAttribute("aria-pressed")==="true"; box.querySelectorAll("[data-pick]").forEach(b=>b.setAttribute("aria-pressed","false")); opt.setAttribute("aria-pressed",String(!on)); return; }
   const go=e.target.closest(".askgo"); if(!go) return;
@@ -2518,6 +2574,15 @@ $("reqAsks").addEventListener("click",async e=>{
   try{
     const r=await fetch(`${RELAY}/requests/${box.dataset.id}/reply`,{method:"POST",headers:relayHead(),body:JSON.stringify(picked?{text,pick:+picked.dataset.pick}:{text})}), j=await r.json().catch(()=>({}));
     if(r.ok){ drawRequests(j.requests); $("reqSay").textContent="Thank you. Your answer was sent."; return; }
+    if(r.status===428){                                                          /* a yes that publishes needs this device's signature first */
+      if(!PASS.owner){ say.textContent="This device is not enrolled yet, so it cannot approve. Ask for an enrollment code."; go.disabled=false; return; }
+      say.textContent="Waiting for Face ID.";
+      if(await passSign("owner",box.dataset.id,(box.querySelector("[data-draft]")||{dataset:{}}).dataset.draft)){
+        const r2=await fetch(`${RELAY}/requests/${box.dataset.id}/reply`,{method:"POST",headers:relayHead(),body:JSON.stringify({text,pick:+picked.dataset.pick})}), j2=await r2.json().catch(()=>({}));
+        if(r2.ok){ drawRequests(j2.requests); $("reqSay").textContent="Thank you. Your answer was sent."; return; }
+      }
+      say.textContent="That did not go through. Try again."; go.disabled=false; return;
+    }
     say.textContent="Could not send that just now. Try again in a moment.";
   }catch(err){ say.textContent="Could not send that just now. Try again in a moment."; }
   go.disabled=false;
@@ -2687,6 +2752,10 @@ $("picBox").addEventListener("click",async e=>{
 });
 $("picBox").addEventListener("close",clipOff);   /* closing the photo stops its clip and its sound */
 $("sFeedW").addEventListener("click",()=>{ range="all"; sumFeedAll=true; paintRange(); if(current()==="summary") route(true); setTimeout(()=>{ if(!$("sumFeedSec").hidden) $("sumFeedSec").scrollIntoView({block:"start"}); },400); });   /* the count is of every photo, so it leads to all of them */   /* after the tab change has put the page back at its top */
+$("passBtn").addEventListener("click",async()=>{
+  const code=(prompt("Enter the one-time enrollment code.")||"").replace(/\D/g,""); if(!code) return;
+  const bad=await passEnroll(code); toast(bad||"This device is enrolled."); if(!bad&&REQS.length) drawRequests(REQS);
+});
 $("setList").addEventListener("click",e=>{ if(e.target.closest("button")) $("setBox").close(); },true);   /* the sheet steps aside for what it opens */
 paintSound();
 const SHOW={list:async()=>{},day:showDay,summary:showSummary,patterns:showPatterns,unsure:showUnsure,bird:showBird};
@@ -2879,7 +2948,7 @@ const OWNER={h:"45f14210ac0b680a8a0da9a4d116de3e2409aa256a77dcf027772fe42499614b
     if((await sha("haus|"+k)).map(b=>b.toString(16).padStart(2,"0")).join("")!==OWNER.h) throw 0;
     const pad=await sha("name|"+k); owner={name:new TextDecoder().decode(Uint8Array.from(atob(OWNER.c),(ch,i)=>ch.charCodeAt(0)^pad[i]))};
     if(!INTRO.preview) try{localStorage.setItem("haus-owner",k)}catch(e){}
-    $("iFor").textContent="A Christmas present for "+owner.name+"."; $("iMerry").textContent="Merry Christmas, "+owner.name+"."; $("iAgain").hidden=false; $("gear").hidden=false; ownerOn=true; ownerKey=k; { const dm=location.hash.match(/^#draft-([a-f0-9]{32})$/); if(dm){ history.replaceState(null,"",location.pathname+location.search); openDraft(dm[1]); } } if(location.hash==="#requests") toRequests(); pushSync(); $("reqBtn").hidden=!RELAY; $("micBtn").hidden=!RELAY; if(agreedSp().size){doubtKey=null; load();} else drawDoubt(true);
+    $("iFor").textContent="A Christmas present for "+owner.name+"."; $("iMerry").textContent="Merry Christmas, "+owner.name+"."; $("iAgain").hidden=false; $("passBtn").hidden=!passCan(); $("gear").hidden=false; ownerOn=true; ownerKey=k; { const dm=location.hash.match(/^#draft-([a-f0-9]{32})$/); if(dm){ history.replaceState(null,"",location.pathname+location.search); openDraft(dm[1]); } } if(location.hash==="#requests") toRequests(); pushSync(); $("reqBtn").hidden=!RELAY; $("micBtn").hidden=!RELAY; if(agreedSp().size){doubtKey=null; load();} else drawDoubt(true);
     box.classList.remove("wait"); if(!seen) openIntro();
   }catch(e){ box.classList.remove("wait"); box.hidden=true; }
 })().finally(()=>{ if(!ownerOn&&/^#draft-[a-f0-9]{32}$/.test(location.hash)){ history.replaceState(null,"",location.pathname+location.search); toast("Open the owner's link first."); }
