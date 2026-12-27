@@ -316,9 +316,9 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 .entry[aria-expanded="true"] .cnt::after{content:" \25B4"}
 /* every song of one bird, opened under wherever the bird was tapped */
 .takes{grid-column:1/-1;padding:0 0 16px;color:var(--ink)}
-.takes-head{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;padding:2px 0 12px}
+.takes-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:12px 14px;padding:2px 0 12px}   /* the opening line with Close at its right; the choices get rows of their own underneath */
 .takes-head p{margin:0;font:400 12.5px/1.4 var(--mono);color:var(--muted)}
-.takes-sort{display:flex;gap:6px;flex-wrap:wrap}
+.takes-sort{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 .takes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
 .takes.dated .takes-grid{grid-template-columns:repeat(auto-fill,minmax(232px,1fr))}
 .takes-day{grid-column:1/-1;margin:10px 0 2px;font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
@@ -456,15 +456,16 @@ dialog{overscroll-behavior:contain}
 #reqList small{font:400 12px/1.5 var(--mono);color:var(--muted)}
 #reqList b{color:var(--ink)}
 .ref{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin:0 0 14px}
-.ref .refplay{display:inline-flex;align-items:center;gap:8px;color:var(--ink);position:relative;overflow:hidden}
+.ref .refplay{justify-content:flex-start;gap:10px;position:relative;overflow:hidden}
 .ref .refplay svg{width:11px;height:11px;fill:currentColor;flex:none}
 .ref .refplay.playing{background:var(--jay);border-color:var(--jay);color:var(--on-jay)}
-.ref .refkinds{display:flex;flex-wrap:wrap;gap:8px;flex:1 0 100%}
+.ref .refkinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex:1 0 100%}   /* a listening grid: one row for each kind of recording */
 .ref .reflead{flex:1 0 100%;font:600 13.5px/1.3 var(--body);color:var(--ink)}
 .refcred{flex:1 1 100%;margin:0;font:400 11.5px/1.5 var(--mono);color:var(--muted)}
 .ref .refcred a{color:inherit}
-.ref .reflink{display:inline-flex;align-items:center;color:var(--ink);text-decoration:none}
-.ref .reflink::after{content:"\2197";margin-left:6px;font-size:11px}
+.ref .reflink{display:inline-flex;align-items:center;min-height:44px;margin-right:8px;font:600 15px/1.3 var(--body);color:var(--jay);text-decoration:none}   /* these leave the page, so they read as links, not as buttons */
+.ref .reflink span{text-decoration:underline;text-underline-offset:3px}
+.ref .reflink::after{content:"\2197";margin-left:5px;font-size:13px}
 #bRef .ref{margin:14px 0 0}
 button.nm[aria-expanded="true"],.rowbtn[aria-expanded="true"]{color:var(--jay)}
 .plate:has(.mini[aria-expanded="true"]) .cover{outline:4px solid var(--ink);outline-offset:-4px}
@@ -502,7 +503,6 @@ button.nm[aria-expanded="true"],.rowbtn[aria-expanded="true"]{color:var(--jay)}
 .lgroup{font:600 12px/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:24px 0 0}
 .lgroup span{white-space:nowrap}
 .lgroup + .album{margin-top:10px}
-.takes-tod{flex-basis:100%}
 .plate{position:relative;color:var(--ink);display:grid;grid-template-rows:auto 1fr}
 .plate .cover{display:block;aspect-ratio:1/1;background:var(--rule) center/cover no-repeat}
 .plate .mini{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:start;align-content:start;width:100%;min-height:56px;background:none;border:0;border-bottom:1px solid var(--rule);padding:9px 0;color:inherit;text-align:left;cursor:pointer}
@@ -593,7 +593,6 @@ footer a{color:inherit}
 .mastr .share{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;background:none;border:1px solid var(--control);border-radius:999px;padding:8px 13px;font:400 13px/1.3 var(--mono);color:var(--muted);cursor:pointer}
 .mastr .share:hover{color:var(--ink)}
 .share svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.pill.share{display:inline-flex;align-items:center;gap:7px}
 #pull{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-70px);z-index:70;background:var(--ink);color:var(--paper);font:400 13px/1.3 var(--mono);padding:9px 16px;border-radius:999px;pointer-events:none;white-space:nowrap;opacity:0}
 #toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,8px);z-index:30;background:var(--ink);color:var(--paper);font:400 13px/1.3 var(--mono);padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap}
 #toast.show{opacity:1;transform:translate(-50%,0)}
@@ -605,7 +604,7 @@ footer a{color:inherit}
 #heard .hwords{display:flex;flex-direction:column;gap:3px;min-width:0}
 #heard b{font:700 16px/1.15 var(--display);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #heard small{font:400 12px/1.2 var(--mono);opacity:.75;white-space:nowrap}
-.pill.tiny{min-height:32px;padding:6px 11px;margin-left:8px;vertical-align:middle}
+#bFirst{margin:4px 0 4px 8px;vertical-align:middle}
 #bSongsBtn{margin:0 0 4px}
 #bLinks a{white-space:nowrap}
 /* first-time introduction: five full screens, night turning to dawn, then the page itself */
@@ -808,7 +807,7 @@ footer a{color:inherit}
 </div>
 
 <div class="view" id="v-bird" hidden>
-  <p class="backrow"><button class="pill" id="bBack" type="button">Back</button><button class="pill share" id="bShare" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>Share this bird</button></p>
+  <p class="backrow"><button class="btn" id="bBack" type="button">Back</button><button class="btn share" id="bShare" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>Share this bird</button></p>
   <section class="latest">
     <div class="photo" id="bPic" role="img" aria-label=""></div>
     <div class="words">
@@ -1760,7 +1759,7 @@ const SPECW=560, SPECN=1024, SPECS={}, specKeys=[], BOOST={}; let liveSpec=null,
 /* How recordings are played: "loud" turns quiet songs up and changes nothing else (the default), "raw" plays exactly
    what the microphone sent. (A third choice that also eased the background hiss was dropped: it added nothing worth having.
    Anyone who had picked it gets "loud".) */
-const SOUNDS=["loud","raw"], SOUND_WORDS={loud:"Louder",raw:"As recorded"}; let soundMode="loud";
+const SOUNDS=["loud","raw"], SOUND_WORDS={loud:"Louder",raw:"As recorded"}; let soundMode="loud"; const soundSays=()=>"Playback: "+SOUND_WORDS[soundMode];
 try{ const sm=localStorage.getItem("haus-sound"); if(SOUNDS.includes(sm)) soundMode=sm; else if(localStorage.getItem("haus-boost")==="0") soundMode="raw"; }catch(e){}
 const boostFor=id=>{ const b=BOOST[id]; return !b||soundMode==="raw"?null:b.loud||null; };
 function setSound(mode){
@@ -1769,11 +1768,11 @@ function setSound(mode){
   if(nowDet&&playingEl&&!player.paused&&playingId===nowDet.id){ const d=nowDet, e=playingEl; playingEl=null; play(d,e); }       /* hear the same song again, the new way */
 }
 function paintSound(){
-  document.querySelectorAll(".soundpill").forEach(b=>{b.textContent="Sound: "+SOUND_WORDS[soundMode].toLowerCase();});
+  document.querySelectorAll(".soundpill").forEach(b=>{b.textContent=soundSays(); b.setAttribute("aria-label",soundSays()+". Change how recordings are played");});
   document.querySelectorAll("#soundSteps button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===soundMode)));
 }
 const nextSound=()=>setSound(SOUNDS[(SOUNDS.indexOf(soundMode)+1)%SOUNDS.length]);
-function soundPill(){ const b=document.createElement("button"); b.type="button"; b.className="pill soundpill"; b.setAttribute("aria-label","Change how recordings are played"); b.textContent="Sound: "+SOUND_WORDS[soundMode].toLowerCase(); b.onclick=e=>{e.stopPropagation(); nextSound();}; return b; }
+function soundPill(){ const b=document.createElement("button"); b.type="button"; b.className="pill soundpill"; b.setAttribute("aria-label",soundSays()+". Change how recordings are played"); b.textContent=soundSays(); b.onclick=e=>{e.stopPropagation(); nextSound();}; return b; }
 /* Faint songs are turned up before they play: rumble below 180 Hz comes out, the loudest moments are brought to a
    comfortable level (never more than 400 times), and anything that would clip is rounded off. */
 function boostClip(x,sr){
@@ -1971,9 +1970,9 @@ function refStrip(sp){
   /* Cornell's and Audubon's guides are bird guides: something that is not a bird gets no link to them, and no strip at all unless xeno-canto has it. */
   const crit=isCrit(sp.id), okEb=u=>!crit&&u&&/^https:\/\/ebird\.org\/species\/[a-z0-9]+$/i.test(u)?u:null, eb=okEb(sp.ebirdUrl), au=crit?"":audubonSlug(sp.commonName);
   box.innerHTML=`<span class="reflead"${crit?" hidden":""}>Compare with a confirmed ${esc(sp.commonName)}</span>`
-    +`<span class="refkinds" hidden></span><button type="button" class="pill refnext" hidden></button><p class="refcred refnow" hidden></p>`
-    +`<a class="pill reflink cornell" target="_blank" rel="noopener"${eb?` href="${esc(eb)}"`:" hidden"}>Cornell (eBird)</a>`
-    +(au?`<a class="pill reflink" target="_blank" rel="noopener" href="https://www.audubon.org/field-guide/bird/${au}">Audubon</a>`:"")
+    +`<span class="refkinds" hidden></span><button type="button" class="btn refnext" hidden></button><p class="refcred refnow" hidden></p>`
+    +`<a class="reflink cornell" target="_blank" rel="noopener"${eb?` href="${esc(eb)}"`:" hidden"}><span>Cornell (eBird)</span></a>`
+    +(au?`<a class="reflink" target="_blank" rel="noopener" href="https://www.audubon.org/field-guide/bird/${au}"><span>Audubon</span></a>`:"")
     +`<p class="refcred refmore"${crit?" hidden":""}>Their songs and calls open on their own pages.</p>`;
   if(!eb&&sp.id&&!crit) (EBIRD[sp.id]||(EBIRD[sp.id]=root(`{species(id:"${sp.id}"){ebirdUrl}}`).then(d=>okEb(d.species.ebirdUrl)).catch(()=>null)))
     .then(u=>{ const a=box.querySelector(".cornell"); if(u&&a){ a.href=u; a.hidden=false; } });
@@ -1986,7 +1985,7 @@ function refStrip(sp){
       now.hidden=false; next.hidden=list.length<2; next.textContent=`Next ${XC_WORDS[k].toLowerCase()} (now ${at[k]+1} of ${list.length})`;
       playRef(b,r.url,Math.min(31,(r.len|0)+1)).catch(()=>{ stopAll(); now.textContent="Tap once more to play it."; }); };
     XC_KINDS.forEach(k=>{ const list=(e.types[k]||[]).filter(ok); if(!list.length) return; at[k]=0;
-      const b=document.createElement("button"); b.type="button"; b.className="pill refplay"; b._k=k; b._list=list;
+      const b=document.createElement("button"); b.type="button"; b.className="btn refplay"; b._k=k; b._list=list;
       b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg><span>${XC_WORDS[k]}</span>`;
       b.onclick=()=>{ if(playingEl===b&&!player.paused){ player.pause(); return; } start(b); }; kinds.appendChild(b); });
     if(!kinds.children.length) return; kinds.hidden=false; box.querySelector(".reflead").hidden=false; if(!crit) box.querySelector(".refmore").textContent="More on Cornell's and Audubon's own pages.";
@@ -2087,12 +2086,14 @@ function drawTakes(tk){
   const el=tk.el, left=some-tk.nodes.length, dated=tk.multi&&tk.sort==="clear", pill=(label,on)=>{const p=document.createElement("button"); p.type="button"; p.className="pill"; p.textContent=label; if(on!==undefined)p.setAttribute("aria-pressed",String(on)); return p;};
   const top=el.querySelector(".takes-top"), body=el.querySelector(".takes-body"), extra=el.querySelector(".takes-extra");
   el.insertBefore(el.querySelector(".twinbox"),extra); el.insertBefore(el.querySelector(".verdict"),extra);      /* they sit under a song in the list: lift them out before it is redrawn */
+  const held=top.contains(document.activeElement)?document.activeElement.textContent:"";      /* a choice redraws the list: the focus goes back to the button that made it */
   top.innerHTML=""; body.innerHTML=""; el.classList.toggle("dated",dated);
   const head=document.createElement("div"); head.className="takes-head";
   const w=songWord(tk.id);
   head.innerHTML=`<p>${tk.total} ${tk.named?esc(tk.name)+" ":""}${w}${tk.total===1?"":"s"} ${esc(tk.words)}. ${tk.total===1?"Tap the picture to hear it, or drag across it to hear just that part":"Tap a picture to hear that "+w+", or drag across one to hear just that part"}.</p>`; el.classList.toggle("solo",tk.total===1);
   if(part){ const r=todRange(tk);                                                /* with a part of the day chosen, say how many of them fall in it, and which hours it means */
     head.firstChild.textContent=`${some||"None"} of the ${tk.total} ${tk.named?tk.name+" ":""}${w}s ${tk.words} ${some===1?"was":"were"} ${part[2]}, ${clockM(r.from)} to ${clockM(r.to)}.${some?` Tap a picture to hear that ${w}, or drag across one to hear just that part.`:""}`; }
+  const x=pill("Close"); x.className="btn"; x.onclick=e=>{e.stopPropagation(); closeTakes()}; head.appendChild(x);      /* an action, so it stands apart from the choices: at the right of the opening line */
   const sort=document.createElement("div"); sort.className="takes-sort";
   if(tk.total>1) [["new","Newest"],["clear","Clearest"]].forEach(([k,label])=>{
     const p=pill(label,tk.sort===k);
@@ -2100,7 +2101,6 @@ function drawTakes(tk){
     sort.appendChild(p);
   });
   sort.appendChild(soundPill());
-  const x=pill("Close"); x.onclick=e=>{e.stopPropagation(); closeTakes()}; sort.appendChild(x);
   head.appendChild(sort);
   if(tk.total>1){ const tod=document.createElement("div"); tod.className="takes-sort takes-tod"; tod.setAttribute("role","group"); tod.setAttribute("aria-label","Time of day");
     TOD.forEach(([k,label])=>{ const p=pill(label,tk.tod===k);                     /* tap the chosen part again for every hour */
@@ -2108,6 +2108,7 @@ function drawTakes(tk){
       tod.appendChild(p); });
     head.appendChild(tod); }
   top.appendChild(head);
+  if(held){ const b=[...head.querySelectorAll("button")].find(b=>b.textContent===held); if(b) b.focus({preventScroll:true}); }
   const grid=document.createElement("div"); grid.className="takes-grid"; let day="";
   tk.nodes.forEach(n=>{
     if(tk.multi&&!dated&&n.timestamp.slice(0,10)!==day){day=n.timestamp.slice(0,10); const h=document.createElement("p"); h.className="takes-day"; h.textContent=niceDay(day); grid.appendChild(h);}
@@ -2125,7 +2126,7 @@ function drawTakes(tk){
   const open=(tk.first&&tk.nodes.find(n=>n.id===tk.first))||(tk.vbar&&tk.nodes.find(n=>!VERD[n.id]))||tk.nodes[0];                /* with her link, start on the first song still to judge */
   if(!tk.spec._det&&open) showSpec(tk.spec,open,specCap(open,tk.multi)); else placeJudge();
   if(tk.cursor&&(left>0||part)){
-    const m=pill(left>0?`Show ${Math.min(TAKES,left)} more (${left} left)`:"Show more"); m.classList.add("takes-more");
+    const m=pill(left>0?`Show ${Math.min(TAKES,left)} more (${left} left)`:"Show more"); m.className="btn takes-more";
     m.onclick=()=>{m.disabled=true; fetchTakes(tk,true)}; body.appendChild(m);
   }
 }
@@ -2554,10 +2555,10 @@ async function showBird(){
   const w=sp.wikipediaSummary||""; $("bAbout").textContent=w.length>640?w.slice(0,w.lastIndexOf(". ",640)+1||640):w;
   $("bLinks").innerHTML=[[sp.ebirdUrl,"eBird"],[sp.wikipediaUrl,"Wikipedia"],[sp.mlUrl,"More recordings at the Macaulay Library"]].filter(x=>x[0]).map(([u,l])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${l}</a>`).join(" · ");
   const key=takesKey("bird",sp,{words:"since the microphone went up",multi:true});
-  $("bSongs").hidden=false; $("bSongsBtn").innerHTML=`<button type="button" class="pill" data-takes="${key}" data-count="${total}" aria-expanded="false">All ${plural(total,songWord(id))}</button>`;
+  $("bSongs").hidden=false; $("bSongsBtn").innerHTML=`<button type="button" class="btn" data-takes="${key}" data-count="${total}" aria-expanded="false">All ${plural(total,songWord(id))}</button>`;
   reattachTakes(); if(hand&&!(takes&&takes.key===key)) toggleTakes($("bSongsBtn").firstChild);
   let daysRow="";
-  const facts=first=>{$("bFacts").innerHTML=(first?`<li><span>First heard here</span><b>${esc(niceDay(first.timestamp.slice(0,10)))} at ${esc(clockS(first.timestamp))}<button class="pill tiny" id="bFirst" type="button">Hear it</button></b></li>`:"")+
+  const facts=first=>{$("bFacts").innerHTML=(first?`<li><span>First heard here</span><b>${esc(niceDay(first.timestamp.slice(0,10)))} at ${esc(clockS(first.timestamp))}<button class="btn" id="bFirst" type="button">Hear it</button></b></li>`:"")+
     `<li><span>Songs so far</span><b>${total}</b></li>${daysRow}<li><span>Busiest hour</span><b>${hourName(busy)}</b></li>
     ${best?`<li><span>Clearest recording</span><b>${Math.round(best.confidence*100)}% sure</b></li>`:""}${newest.probability!=null?`<li><span>For this area, this week</span><b>${likely(newest.probability)}</b></li>`:""}`;
     const fb=$("bFirst"); if(fb){fb._spec=$("bSpec"); fb.onclick=()=>play(first,fb);} };
