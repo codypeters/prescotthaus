@@ -106,8 +106,14 @@ button{font:inherit;color:inherit}
 .facts b{font-weight:600;text-align:right}
 .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:18px 0 0}
 .pill{font:600 12.5px/1 var(--mono);letter-spacing:.04em;color:var(--muted);background:none;border:1px solid var(--control);border-radius:999px;padding:10px 14px;cursor:pointer;min-height:40px}
+/* a filter or a choice on the page's own views (the date range, the order of the Haus list, a song list's sorting, how recordings play): the capsule in the body font, 44 px high */
+.controls .pill,.takes-sort .pill,.soundpill{min-height:44px;padding:0 16px;font:600 14px/1.2 var(--body);letter-spacing:0;color:var(--ink)}
 .pill[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .pill:disabled{opacity:.35;cursor:default}
+/* the date range is one control in four parts, so "All time" is never left alone on a second row; on a very narrow screen it folds two by two */
+.controls[data-range]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;max-width:440px;padding:3px;border:1px solid var(--control);border-radius:12px;background:var(--sheet)}
+.controls[data-range] .pill{min-width:0;padding:0 4px;border:0;border-radius:9px}
+@media (max-width:339px){.controls[data-range]{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Three button shapes, one job each. .pill (above) is a filter or a small choice. .btn is an action: outlined by default,
    .btn.go is the one filled action of a sheet or card, .btn.danger only deletes for good. Status is plain text, never a button shape. */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--control);border-radius:10px;background:none;color:var(--ink);font:600 15px/1.2 var(--body);letter-spacing:0;text-decoration:none;cursor:pointer}
@@ -840,7 +846,7 @@ footer a{color:inherit}
 <div class="view" id="v-summary" hidden>
   <h2 class="title">The tally so far</h2>
   <p class="lede">Who sings the most, and how busy each day has been. Tap a bird’s name to hear its songs.</p>
-  <div class="controls" data-range></div>
+  <div class="controls" data-range role="group" aria-label="Date range"></div>
   <ul class="facts" id="sumFacts"></ul>
   <div class="chart feedview" id="sumFeedSec" hidden><h4 id="sumFeedH">At the feeder</h4><div class="shots" id="sumFeed"></div><p class="feedmore" id="sumFeedMoreW" hidden><button class="pill" id="sumFeedMore" type="button"></button></p></div>
   <div class="chart"><h4>Songs by bird</h4><ol class="rank" id="sumRank"></ol></div>
@@ -852,7 +858,7 @@ footer a{color:inherit}
 <div class="view" id="v-patterns" hidden>
   <h2 class="title">When the <em>Haus</em> sings</h2>
   <p class="lede">The hours of the day, added up. Most birds are loudest just after sunrise, which birders call the dawn chorus. Tap a bird’s name in the grid to hear its songs.</p>
-  <div class="controls" data-range></div>
+  <div class="controls" data-range role="group" aria-label="Date range"></div>
   <div class="chart"><h4>Songs by hour of the day</h4><div id="patHours"></div><p class="caption" id="patNote"></p></div>
   <div class="chart"><h4>Each bird's hours</h4><div id="patGrid"></div></div>
 </div>
