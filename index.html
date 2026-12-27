@@ -891,7 +891,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.65";
+const VERSION="2026-12-27.66";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -910,9 +910,11 @@ function noteCrit(sp){ const c=sp&&CRITTERS[(sp.scientificName||"").toLowerCase(
 /* Look-alikes. When a bird that is unlikely here is heard within a minute of a far likelier bird of the same genus (a Gilded Flicker
    six seconds after a Northern Flicker), the microphone has probably named one bird twice. The unlikely one waits in Not sure with
    its twin named beside it, however sure the microphone sounded, until it is judged by ear. */
-const TWIN_GAP=60, TWIN_KEY="haus-twins2"; let TWIN={key:null,extra:{},pair:{},sp:{}}; try{TWIN=JSON.parse(localStorage.getItem(TWIN_KEY))||TWIN}catch(e){}
+const TWIN_GAP=60, TWIN_KEY="haus-twins3"; let TWIN={key:null,extra:{},pair:{},sp:{}}; try{TWIN=JSON.parse(localStorage.getItem(TWIN_KEY))||TWIN}catch(e){}
 const barFor=p=>{ for(const [lt,c] of LADDER) if(p<lt) return c; return 0.70; };
 const twinWhen=g=>Math.abs(g)<2?"at the same moment":plural(Math.abs(g),"second")+(g<0?" earlier":" later");
+/* how a look-alike is named: the relative heard within the minute, or (tw.far) a far likelier relative that simply lives here */
+const twinOr=tw=>tw.far?`${art(tw.name)} ${esc(tw.name)}, which is far likelier here`:`the ${esc(tw.name)} heard ${twinWhen(tw.gap)}`;
 async function findTwins(life){
   const by={}; life.forEach(t=>{ const g=((t.species.scientificName||"").split(" ")[0]||"").toLowerCase(); if(g) (by[g]||(by[g]=[])).push(t); });
   const groups=Object.values(by).filter(g=>g.length>1), all=groups.flat(), key=all.map(t=>t.species.id+":"+t.count).sort().join(",");
@@ -920,20 +922,33 @@ async function findTwins(life){
   const next={key,extra:{},pair:{},sp:{}}, sib={}, q=ids=>`[${ids.map(i=>`"${i}"`).join(",")}]`, at=d=>new Date(d.timestamp).getTime();
   groups.forEach(g=>g.forEach(t=>{ sib[t.species.id]=g.filter(o=>o!==t).map(o=>o.species.id); }));
   const cand=all.filter(t=>t.count<=30).map(t=>t.species.id), rareLt=LADDER[LADDER.length-1][0];
+  const hold=(d,o,far)=>{                                                    /* song d waits for its likelier relative o */
+    const tw={id:o.species.id,name:o.species.commonName,gap:Math.round((at(o)-at(d))/1000),det:{id:o.id,timestamp:o.timestamp,confidence:o.confidence,soundscape:o.soundscape}}; if(far) tw.far=true;
+    next.pair[d.id]=tw; next.sp[d.species.id]=next.sp[d.species.id]||{id:tw.id,name:tw.name,gap:tw.gap,far:!!far,name0:d.species.commonName,tier:d.probability<LADDER[0][0]?0:1};
+    if(d.confidence>=barFor(d.probability)) next.extra[d.species.id]=(next.extra[d.species.id]||0)+1;      /* it would have counted on its own */
+  };
   if(cand.length){
-    const mine=(await gql(`detections(first:100,speciesIds:${q(cand)}){nodes{id timestamp confidence probability species{id commonName}}}`)).detections.nodes
-      .filter(d=>d.probability!=null&&d.probability<rareLt).slice(0,12);
+    const every=(await gql(`detections(first:100,speciesIds:${q(cand)}){nodes{id timestamp confidence probability species{id commonName}}}`)).detections.nodes
+      .filter(d=>d.probability!=null&&d.probability<rareLt), mine=every.slice(0,12);      /* the within-a-minute check costs a request for every three songs, so it keeps to the newest twelve */
     for(let i=0;i<mine.length;i+=3){                                         /* three detection fields a request is BirdWeather's limit */
       const part=mine.slice(i,i+3);
       const st=await gql(part.map((d,k)=>`t${k}:detections(first:20,speciesIds:${q(sib[d.species.id])},period:{from:"${new Date(at(d)-TWIN_GAP*1000).toISOString()}",to:"${new Date(at(d)+TWIN_GAP*1000).toISOString()}"}){nodes{id timestamp confidence probability soundscape{url startTime endTime} species{id commonName}}}`).join(" "));
       part.forEach((d,k)=>{
         const near=((st["t"+k]||{}).nodes||[]).filter(o=>o.probability!=null&&o.probability>=rareLt&&o.probability>=3*d.probability).sort((a,b)=>Math.abs(at(a)-at(d))-Math.abs(at(b)-at(d)))[0];
-        if(!near) return;
-        const tw={id:near.species.id,name:near.species.commonName,gap:Math.round((at(near)-at(d))/1000),det:{id:near.id,timestamp:near.timestamp,confidence:near.confidence,soundscape:near.soundscape}};
-        next.pair[d.id]=tw; next.sp[d.species.id]=next.sp[d.species.id]||{id:tw.id,name:tw.name,gap:tw.gap,name0:d.species.commonName,tier:d.probability<LADDER[0][0]?0:1};
-        if(d.confidence>=barFor(d.probability)) next.extra[d.species.id]=(next.extra[d.species.id]||0)+1;      /* it would have counted on its own */
+        if(near) hold(d,near,false);
       });
     }
+    /* The relative need not have sung within the minute. When a far likelier bird of the same genus is on the station's list at all,
+       the unlikely one waits as well, with the relative's latest song beside it to compare. (2026-12-27: a California Scrub-Jay, 93% sure,
+       where Woodhouse's Scrub-Jay is the resident and no jay had called for five minutes.) THE RELAY APPLIES THE SAME RULE before it
+       sends a new-bird notification: birdProof in relay/worker.js. Change them together. */
+    const rest=every.filter(d=>!next.pair[d.id]), need=[...new Set(rest.flatMap(d=>sib[d.species.id]))], rel={};
+    for(let i=0;i<need.length;i+=3){
+      const part=need.slice(i,i+3);
+      const st=await gql(part.map((id,k)=>`r${k}:detections(first:1,speciesIds:${q([id])}){nodes{id timestamp confidence probability soundscape{url startTime endTime} species{id commonName}}}`).join(" "));
+      part.forEach((id,k)=>{ const o=((st["r"+k]||{}).nodes||[])[0]; if(o&&o.probability!=null) rel[id]=o; });
+    }
+    rest.forEach(d=>{ const o=sib[d.species.id].map(id=>rel[id]).filter(o=>o&&o.probability>=rareLt&&o.probability>=3*d.probability).sort((a,b)=>b.probability-a.probability)[0]; if(o) hold(d,o,true); });
   }
   TWIN=next; try{localStorage.setItem(TWIN_KEY,JSON.stringify(TWIN))}catch(e){}
 }
@@ -1168,9 +1183,9 @@ async function drawDoubt(force){
   const by={}, mine=isOwner(), on=verdOn();
   DOUBTS.forEach(x=>{const b=by[x.species.id]||(by[x.species.id]={best:0,p:null,left:0}); b.best=Math.max(b.best,x.confidence); if(b.p==null&&x.probability!=null) b.p=x.probability; if(!(on&&VERD[x.id])) b.left++;});
   const rows=ids.map(id=>({id,tw:(TWIN.sp||{})[id],name:UNSURE.nm[id],count:UNSURE.n[id],need:LADDER[UNSURE.tier[id]][1],...(by[id]||{best:0,p:null,left:UNSURE.n[id]})})).filter(r=>r.left>0).sort((a,b)=>b.best-a.best||a.name.localeCompare(b.name));
-  $("doubt").innerHTML=rows.map(r=>`<li><button type="button" class="dbt" data-takes="${takesKey("doubt",{id:r.id,commonName:r.name},{words:"so far",multi:true})}" data-count="${r.count}" aria-expanded="false"><span class="dwho"><span class="dname">${esc(r.name)}</span>${SCI[r.id]?`<span class="dlike dsci">${esc(SCI[r.id])}</span>`:""}${isCrit(r.id)?`<span class="dlike">${art(kindOf(r.id))==="an"?"An":"A"} ${kindOf(r.id)}, not a bird</span>`:""}${r.p!=null?`<span class="dlike">${likely(r.p)} · about ${pctLikely(r.p)} likely this week</span>`:""}${r.tw?`<span class="dlike dtwin">Or was it the ${esc(r.tw.name)} heard ${twinWhen(r.tw.gap)}?</span>`:""}</span><span class="dmeta">${r.left<r.count?`${r.left} of ${r.count} still to judge`:plural(r.count,songWord(r.id))} · ${r.best?Math.round(r.best*100)+"% sure at best · ":""}${r.tw&&r.best>=r.need?"held for its look-alike":"needs "+Math.round(r.need*100)+"%"}</span></button></li>`).join("");
+  $("doubt").innerHTML=rows.map(r=>`<li><button type="button" class="dbt" data-takes="${takesKey("doubt",{id:r.id,commonName:r.name},{words:"so far",multi:true})}" data-count="${r.count}" aria-expanded="false"><span class="dwho"><span class="dname">${esc(r.name)}</span>${SCI[r.id]?`<span class="dlike dsci">${esc(SCI[r.id])}</span>`:""}${isCrit(r.id)?`<span class="dlike">${art(kindOf(r.id))==="an"?"An":"A"} ${kindOf(r.id)}, not a bird</span>`:""}${r.p!=null?`<span class="dlike">${likely(r.p)} · about ${pctLikely(r.p)} likely this week</span>`:""}${r.tw?`<span class="dlike dtwin">Or was it ${twinOr(r.tw)}?</span>`:""}</span><span class="dmeta">${r.left<r.count?`${r.left} of ${r.count} still to judge`:plural(r.count,songWord(r.id))} · ${r.best?Math.round(r.best*100)+"% sure at best · ":""}${r.tw&&r.best>=r.need?"held for its look-alike":"needs "+Math.round(r.need*100)+"%"}</span></button></li>`).join("");
   const nCrit=rows.filter(r=>isCrit(r.id)).length, dw=!nCrit?["this bird","birds","a bird","the Haus list"]:nCrit===rows.length?["this animal","animals","an animal","the list of other critters"]:["this one","names","anything","the lists"];
-  $("doubtNote").textContent=rows.length?`The microphone thought it heard ${rows.length===1?dw[0]:"these "+rows.length+" "+dw[1]}, but not clearly enough for ${dw[2]} that is unlikely around here, so ${rows.length===1?"it stays":"they stay"} off ${dw[3]} and out of every count. Tap a name to listen${nCrit===rows.length?"":" and compare it with a confirmed recording"}${mine?", then say whether you agree":""}.${rows.some(r=>r.tw)?" Where a likelier close relative was heard within a minute, it is named underneath: the microphone may have named one "+(rows.some(r=>r.tw&&isCrit(r.id))?"animal":"bird")+" twice.":""}`:"Nothing is in doubt right now. Birds the microphone is unsure about will wait here.";
+  $("doubtNote").textContent=rows.length?`The microphone thought it heard ${rows.length===1?dw[0]:"these "+rows.length+" "+dw[1]}, but not clearly enough for ${dw[2]} that is unlikely around here, so ${rows.length===1?"it stays":"they stay"} off ${dw[3]} and out of every count. Tap a name to listen${nCrit===rows.length?"":" and compare it with a confirmed recording"}${mine?", then say whether you agree":""}.${rows.some(r=>r.tw&&!r.tw.far)?" Where a likelier close relative was heard within a minute, it is named underneath: the microphone may have named one "+(rows.some(r=>r.tw&&isCrit(r.id))?"animal":"bird")+" twice.":""}${rows.some(r=>r.tw&&r.tw.far)?" Where a far likelier close relative lives here, it is named underneath, and the unlikely one waits however sure the microphone sounded.":""}`:"Nothing is in doubt right now. Birds the microphone is unsure about will wait here.";
   $("tabN").textContent=rows.length||"";
   drawResolved(); reattachTakes();
 }
@@ -1198,7 +1213,7 @@ function paintVerdict(){
     :v?`<p>${v.v==="yes"?"You agreed: "+who+".":v.v==="maybe"?"You couldn’t tell if this is "+who+".":v.nb?"You said this isn’t a bird at all.":v.asName?"You called this "+art(v.asName)+" "+esc(v.asName)+", not "+who+".":"You disagreed: not "+who+"."}<small>${when}</small></p><span><button type="button" class="pill" data-v="undo">Undo</button></span>${more}`
     :quiet?`<button type="button" class="vlink" data-v="open">Doesn’t sound like ${who}?</button>${more}`
     :!asked?`<p>Not ${who}?<small>${when} · only if you want to say</small></p><span><button type="button" class="pill" data-v="no">${crit?"Not this one":"Not this bird"}</button>${nb}<button type="button" class="pill" data-v="close">Never mind</button></span>`
-    :(tw?`<p>${art(takes.name)==="an"?"An":"A"} ${esc(takes.name)}, or the ${esc(tw.name)} heard ${twinWhen(tw.gap)}?<small>${when}</small></p><span><button type="button" class="pill" data-v="yes">${esc(takes.name)}</button><button type="button" class="pill" data-v="as">${esc(tw.name)}</button><button type="button" class="pill" data-v="no">Neither</button>${nb}<button type="button" class="pill" data-v="maybe">Can’t tell</button></span>`
+    :(tw?`<p>${art(takes.name)==="an"?"An":"A"} ${esc(takes.name)}, or ${twinOr(tw)}?<small>${when}</small></p><span><button type="button" class="pill" data-v="yes">${esc(takes.name)}</button><button type="button" class="pill" data-v="as">${esc(tw.name)}</button><button type="button" class="pill" data-v="no">Neither</button>${nb}<button type="button" class="pill" data-v="maybe">Can’t tell</button></span>`
     :`<p>Is this ${who}?<small>${when}</small></p><span><button type="button" class="pill" data-v="yes">Agree</button><button type="button" class="pill" data-v="no">Disagree</button>${nb}<button type="button" class="pill" data-v="maybe">Can’t tell</button></span>`)+more;
   if(picking){ alsoSearch(bar); const inp=bar.querySelector(".alsoq"); try{ inp.focus({preventScroll:true}); }catch(e){} }
 }
@@ -1216,7 +1231,7 @@ function paintTwin(){
   const d=takes.spec._det, tw=d&&UNSURE.ids.has(String(takes.id))&&(TWIN.pair||{})[d.id];
   if(!tw||!tw.det||!tw.det.soundscape||!tw.det.soundscape.url){ box.hidden=true; box._for=null; return; }
   if(box._for===d.id) return; box._for=d.id; box.hidden=false;
-  box.innerHTML=`<p class="reflead">For comparison: the ${esc(tw.name)} heard here ${twinWhen(tw.gap)}</p><div class="spec" hidden></div>`;
+  box.innerHTML=`<p class="reflead">For comparison: ${tw.far?`${art(tw.name)} ${esc(tw.name)} heard here ${shortDay(tw.det.timestamp)}`:`the ${esc(tw.name)} heard here ${twinWhen(tw.gap)}`}</p><div class="spec" hidden></div>`;
   showSpec(box.querySelector(".spec"),tw.det,tw.name+" · "+specCap(tw.det,false));
 }
 /* Scientific names as something to learn from: names.json, beside this page, says what each half means and names the family. */
