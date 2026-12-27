@@ -970,7 +970,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.91";
+const VERSION="2026-12-27.92";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -2885,8 +2885,8 @@ document.querySelectorAll("dialog").forEach(d=>{
   if(d.big) openPic(d.big);
   else if(d.public) feedDecide(d.public,"public",b);
   else if(d.private) feedDecide(d.private,"private",b);
-  else if(d.del) b.parentNode.innerHTML=`<p class="ask">Deleting cannot be undone. The photo is gone for good.</p><button class="pill" type="button" data-delyes="${d.del}">Delete it</button><button class="pill" type="button" data-delno="1">Not yet</button>`;
-  else if(d.delyes) feedDecide(d.delyes,"delete",b);
+  else if(d.del){ picAskAt=Date.now(); b.parentNode.innerHTML=`<p class="ask">Deleting cannot be undone. The photo is gone for good.</p><button class="pill" type="button" data-delno="1">Not yet</button><button class="pill" type="button" data-delyes="${d.del}">Delete it</button>`; }   /* "Not yet" lands where the finger was, and a second tap right away is not a yes: the same guard as in the photo sheet */
+  else if(d.delyes){ if(Date.now()-picAskAt<700) return; feedDecide(d.delyes,"delete",b); }
   else if(d.delno) drawFeeder(true);
 }));
 $("picBox").addEventListener("click",async e=>{
