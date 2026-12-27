@@ -334,7 +334,8 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 .takes-slot .takes{padding:16px 0 0}
 .rank .takes{padding:8px 0 4px}
 button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text-align:left;cursor:pointer}
-.rank button.nm{display:block;width:100%;min-height:24px}
+.rank button.nm{position:relative;z-index:1;display:block;width:100%;min-height:44px;margin:-10px 0;padding:10px 0}   /* 44 px to tap without a taller row: the name reaches up into the row's own padding and down over its bar */
+.rank a.ph{margin:-4px;padding:4px}
 .rowbtn{font:inherit;display:block;width:100%;min-height:26px}
 .doubt{list-style:none;margin:16px 0 0;padding:0;border-top:1px solid var(--rule)}
 .doubt li{border-bottom:1px solid var(--rule)}
@@ -475,12 +476,12 @@ button.nm[aria-expanded="true"],.rowbtn[aria-expanded="true"]{color:var(--jay)}
 
 /* log */
 .log{list-style:none;margin:14px 0 0;padding:0 0 0 18px;border-left:2px solid var(--rule)}
-.log li{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr);gap:0 12px;align-items:center;border-bottom:1px solid var(--rule);padding:5px 0}
+.log li{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 12px;align-items:center;border-bottom:1px solid var(--rule);padding:5px 0}
 .log li:last-child{border-bottom:0}
-.log .thumb img{width:40px;height:40px}
+.log .thumb img{width:44px;height:44px}
 .log .takes{padding-top:6px}
-.log li::before{content:"";position:absolute;left:-24px;top:18px;width:10px;height:10px;border-radius:50%;background:var(--paper);border:2px solid var(--jay)}
-.line{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:baseline;width:100%;background:none;border:0;padding:10px 0;cursor:pointer;text-align:left}
+.log li::before{content:"";position:absolute;left:-24px;top:20px;width:10px;height:10px;border-radius:50%;background:var(--paper);border:2px solid var(--jay)}
+.line{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:baseline;align-content:center;width:100%;min-height:44px;background:none;border:0;padding:10px 0;cursor:pointer;text-align:left}
 .line time{font:400 13px/1 var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
 .line .who{font:600 16px/1.25 var(--body)}
 .line .pct{font:400 12.5px/1 var(--mono);color:var(--muted)}
@@ -519,7 +520,7 @@ button.nm[aria-expanded="true"],.rowbtn[aria-expanded="true"]{color:var(--jay)}
 .plate.playing .nm{color:var(--jay)}
 .plate.seen .cover{width:100%;border:0;padding:0;cursor:pointer}
 .plate .mini.seenm{cursor:default}
-.plate .seenlink{display:flex;align-items:center;gap:6px;width:100%;margin:0;padding:8px 0;border:0;background:none;color:var(--muted);font:400 12px/1.3 var(--mono);text-align:left;cursor:pointer}
+.plate .seenlink{display:flex;align-items:center;gap:6px;width:100%;min-height:44px;margin:0;padding:8px 0;border:0;background:none;color:var(--muted);font:400 12px/1.3 var(--mono);text-align:left;cursor:pointer}
 .plate .seenlink svg{width:15px;height:15px;flex:none;fill:none;stroke:var(--jay);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .plate .mini.seenm .eye{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--rule);border-radius:50%;color:var(--jay)}
 .plate .mini.seenm .eye svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
