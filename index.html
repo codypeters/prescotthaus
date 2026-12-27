@@ -970,7 +970,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.90";
+const VERSION="2026-12-27.91";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -2846,8 +2846,8 @@ async function pushSet(want){
       await soon(navigator.serviceWorker.register("sw.js"),15000); const reg=await soon(navigator.serviceWorker.ready,15000);
       const key=(await (await soon(fetch(`${RELAY}/push/key`),15000)).json()).key, opt={userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(key.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))};
       let sub; try{ sub=await soon(reg.pushManager.subscribe(opt),20000); }catch(e){ const old=await soon(reg.pushManager.getSubscription(),5000); if(!old) throw e; await old.unsubscribe(); sub=await soon(reg.pushManager.subscribe(opt),20000); }
-      const r=await soon(fetch(`${RELAY}/push/subscribe`,{method:"POST",headers:relayHead(),body:JSON.stringify(sub.toJSON())}),15000); if(!r.ok){ await sub.unsubscribe(); throw 0; }
-      try{localStorage.setItem("haus-push-sync",String(Date.now()))}catch(e){}
+      const r=await soon(fetch(`${RELAY}/push/subscribe`,{method:"POST",headers:relayHead(),body:JSON.stringify(pushSay(sub))}),15000); if(!r.ok){ await sub.unsubscribe(); throw 0; }
+      try{localStorage.setItem("haus-push-sync",Date.now()+"|"+passMine())}catch(e){}
     }
   }catch(e){ ok=false; toast(want?"Could not turn that on. Try again.":"Could not turn that off. Try again."); }
   $("pushAskGo").disabled=false; await pushPaint(); return ok;
@@ -2855,12 +2855,14 @@ async function pushSet(want){
 $("pushBtn").onclick=()=>pushSet($("pushBtn").getAttribute("aria-pressed")!=="true");
 $("pushAskGo").onclick=async()=>{ if(await pushSet(true)) toast("Notifications are on."); };
 $("pushAskNo").onclick=()=>{ try{localStorage.setItem("haus-push-later","1")}catch(e){} $("pushAsk").hidden=true; };
-/* Once a day, remind the relay of this device, in case it forgot. */
+/* The relay is told which passkey this phone enrolled, if any, so each notification can go to the phones it is meant for. */
+const passMine=()=>PASS.approver||PASS.owner||"", pushSay=sub=>({...sub.toJSON(),pass:passMine()});
+/* Once a day, and whenever this phone's passkey changes, remind the relay of this device. */
 async function pushSync(){
   if(!PUSH_OK||!RELAY||!ownerKey||Notification.permission!=="granted") return;
   try{ const reg=await navigator.serviceWorker.getRegistration(); if(reg) reg.update().catch(()=>{}); }catch(e){}      /* each visit picks up the newest sw.js */
-  try{ if(Date.now()-(+localStorage.getItem("haus-push-sync")||0)<864e5) return; const sub=await pushSub(); if(!sub) return;
-    const r=await fetch(`${RELAY}/push/subscribe`,{method:"POST",headers:relayHead(),body:JSON.stringify(sub.toJSON())}); if(r.ok) localStorage.setItem("haus-push-sync",String(Date.now())); }catch(e){}
+  try{ const [t,w]=String(localStorage.getItem("haus-push-sync")||"").split("|"); if(Date.now()-(+t||0)<864e5&&w===passMine()) return; const sub=await pushSub(); if(!sub) return;
+    const r=await fetch(`${RELAY}/push/subscribe`,{method:"POST",headers:relayHead(),body:JSON.stringify(pushSay(sub))}); if(r.ok) localStorage.setItem("haus-push-sync",Date.now()+"|"+passMine()); }catch(e){}
 }
 /* A tap on a notification lands on her requests. */
 const toRequests=()=>{ if(location.hash==="#requests") history.replaceState(null,"",location.pathname+location.search); if(ownerOn&&RELAY) openRequests(); };
@@ -2920,7 +2922,7 @@ $("passBox").addEventListener("click",async e=>{
   }else if(b.id==="passGo"){
     b.disabled=true; say.textContent="Waiting for Face ID."; const bad=await passFinish($("passName").value.trim()); b.disabled=false;       /* nothing is awaited before the passkey call: the tap is still fresh */
     if(bad){ say.textContent=bad; return; }
-    $("passBox").close(); toast("This device is enrolled."); passPaint(); passListPaint(); if(REQS.length) drawRequests(REQS);
+    $("passBox").close(); toast("This device is enrolled."); passPaint(); passListPaint(); pushSync(); if(REQS.length) drawRequests(REQS);
   }
 });
 $("setList").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b&&b.id!=="passBtn") $("setBox").close(); },true);   /* enrollment opens on top of Settings, so closing it lands back here */   /* the sheet steps aside for what it opens */
