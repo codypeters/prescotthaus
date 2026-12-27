@@ -70,7 +70,7 @@ button{font:inherit;color:inherit}
 /* masthead */
 .mast{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:26px 0 0}
 .mast h1{font:800 clamp(34px,9.5vw,58px)/.92 var(--display);letter-spacing:-.035em;margin:0}
-.mast h1 em{font-style:normal;color:var(--jay)}
+.mast h1 em,h2.title em{font-style:normal;color:var(--jay)}   /* "Haus" is the name: green in the masthead and the large headings, plain in running text */
 .status{font:400 13px/1.3 var(--mono);color:var(--muted);display:flex;align-items:center;gap:8px;background:none;border:1px solid var(--rule);border-radius:999px;padding:8px 12px;cursor:pointer;min-height:40px}
 .status svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .status.busy svg{animation:spin .8s linear infinite}
@@ -248,7 +248,9 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 #picBox .vidacts small{font:400 12.5px/1.45 var(--mono);color:var(--muted);flex:1 1 180px}
 #picBox .vidpic{overflow:hidden}
 #picBox .vidframe{position:absolute;box-sizing:border-box;border:2px solid #fff;box-shadow:0 0 0 2000px rgba(10,20,26,.5);pointer-events:none}
-#picBox .vidframe[hidden]{display:none}
+#picBox .vidframe[hidden],#picBox .vidsize[hidden]{display:none}
+#picBox .vidsize{display:flex;align-items:center;gap:10px;margin:10px 0 0;font:400 12.5px/1 var(--mono);color:var(--muted)}
+#picBox .vidsize input{flex:1;accent-color:var(--jay);touch-action:none}
 #picBox .vidpic.picking video{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair;outline:2px solid var(--jay);outline-offset:-2px}
 #picBox .vidpic button{position:absolute;right:8px;bottom:8px;min-height:0;padding:6px 11px;border:0;border-radius:999px;background:rgba(10,20,26,.72);color:#fff;font:400 12px/1.2 var(--mono)}
 #picBox .vidwrap .paused{position:absolute;left:8px;bottom:8px;padding:6px 11px;border-radius:999px;background:rgba(10,20,26,.72);color:#fff;font:400 12px/1.2 var(--mono);pointer-events:none}
@@ -721,7 +723,7 @@ footer a{color:inherit}
 </div>
 
 <div class="view" id="v-list" hidden>
-  <h2 class="title">The Haus list</h2>
+  <h2 class="title">The <em>Haus</em> list</h2>
   <p class="lede" id="lifeNote">Every species the microphone has ever heard here. Your own life list is the ones you catch yourself.</p>
   <div class="find"><input type="search" id="find" placeholder="Search" aria-label="Search the Haus list by name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><p class="note" id="findNote" aria-live="polite" hidden></p></div>
   <div class="controls" id="lifeSort" role="group" aria-label="Order of the Haus list"><button class="pill" type="button" data-k="count" aria-pressed="true">Most heard</button><button class="pill" type="button" data-k="new" aria-pressed="false">Newest</button><button class="pill" type="button" data-k="last" aria-pressed="false">Last heard</button><button class="pill" type="button" data-k="family" aria-pressed="false">Family order</button></div>
@@ -772,7 +774,7 @@ footer a{color:inherit}
 </div>
 
 <div class="view" id="v-day" hidden>
-  <h2 class="title">A day at the Haus</h2>
+  <h2 class="title">A day at the <em>Haus</em></h2>
   <p class="lede">Each row is a bird, each box is an hour. The darker the box, the more it sang. Tap a bird’s name to hear its songs from that day.</p>
   <div class="controls">
     <button class="pill" id="dayPrev" type="button" aria-label="Previous day">Earlier</button>
@@ -797,7 +799,7 @@ footer a{color:inherit}
 </div>
 
 <div class="view" id="v-patterns" hidden>
-  <h2 class="title">When the Haus sings</h2>
+  <h2 class="title">When the <em>Haus</em> sings</h2>
   <p class="lede">The hours of the day, added up. Most birds are loudest just after sunrise, which birders call the dawn chorus. Tap a bird’s name in the grid to hear its songs.</p>
   <div class="controls" data-range></div>
   <div class="chart"><h4>Songs by hour of the day</h4><div id="patHours"></div><p class="caption" id="patNote"></p></div>
@@ -909,7 +911,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.72";
+const VERSION="2026-12-27.73";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1231,12 +1233,14 @@ async function clipPlay(){
     const back=document.createElement("button"); back.type="button"; back.className="pill"; back.textContent="Go back to the first photo"; back.hidden=!p.own;
     const note=document.createElement("small"); note.setAttribute("role","status");
     const frame=document.createElement("div"); frame.className="vidframe"; frame.hidden=true; pic.append(frame);   /* the square that will be the photo, drawn on the picture */
+    const sizeRow=document.createElement("label"); sizeRow.className="vidsize"; sizeRow.hidden=true; sizeRow.append("Size ");
+    const size=document.createElement("input"); size.type="range"; size.step=1; sizeRow.append(size); w.append(sizeRow);
     let sel=null;
-    const stop=()=>{ picking=false; sel=null; frame.hidden=true; save.hidden=true; pic.classList.remove("picking"); use.textContent="Use this moment as the photo"; };
+    const stop=()=>{ picking=false; sel=null; frame.hidden=true; save.hidden=true; sizeRow.hidden=true; pic.classList.remove("picking"); use.textContent="Use this moment as the photo"; };
     stop(); use.hidden=true;
     v.addEventListener("pause",()=>{ use.hidden=false; });                       /* only a stopped picture can be chosen exactly */
     v.addEventListener("play",()=>{ if(picking){ stop(); note.textContent=""; } use.hidden=true; });
-    use.addEventListener("click",()=>{ if(picking){ stop(); note.textContent=""; return; } if(!v.paused) return; picking=true; pic.classList.add("picking"); use.textContent="Never mind"; note.textContent="Drag across the bird to frame it, or just tap it."; });
+    use.addEventListener("click",()=>{ if(picking){ stop(); note.textContent=""; return; } if(!v.paused) return; picking=true; pic.classList.add("picking"); use.textContent="Never mind"; note.textContent="Tap the bird, or drag across it. Then move and size the square."; });
     /* Drag across the bird to draw the square, as on a spectrogram; a plain tap puts a square of the usual size there. Each new
        drag or tap replaces it, and nothing is saved until she says so. The photo is square because the cards are. */
     let from=null;
@@ -1245,18 +1249,29 @@ async function clipPlay(){
     const at=e=>{ const g=geo(); return {x:cl((e.clientX-g.box.left-g.ox)/g.k,0,v.videoWidth),y:cl((e.clientY-g.box.top-g.oy)/g.k,0,v.videoHeight)}; };
     const show=()=>{ const g=geo(); frame.style.left=(g.ox+sel.x*g.k)+"px"; frame.style.top=(g.oy+sel.y*g.k)+"px"; frame.style.width=frame.style.height=(sel.side*g.k)+"px"; frame.hidden=false; };
     const least=()=>Math.round(Math.min(v.videoWidth,v.videoHeight)*.15);
-    v.addEventListener("pointerdown",e=>{ if(!picking||!v.videoWidth) return; e.preventDefault(); from=at(e); try{ v.setPointerCapture(e.pointerId); }catch(err){} });
+    /* Once there is a square: a drag that starts inside it moves it, the slider under the picture makes it larger or smaller
+       around its middle, and a drag that starts outside draws a new one. */
+    let grab=null;
+    const big=()=>Math.min(v.videoWidth,v.videoHeight), fit=()=>{ sel.side=Math.round(cl(sel.side,least(),big())); sel.x=Math.round(cl(sel.x,0,v.videoWidth-sel.side)); sel.y=Math.round(cl(sel.y,0,v.videoHeight-sel.side)); };
+    const ready=()=>{ size.max=big(); size.min=least(); size.value=sel.side; sizeRow.hidden=false; save.hidden=false; note.textContent="Drag the square to move it. The slider changes its size."; };
+    v.addEventListener("pointerdown",e=>{ if(!picking||!v.videoWidth) return; e.preventDefault(); const q=at(e);
+      if(sel&&q.x>=sel.x&&q.x<=sel.x+sel.side&&q.y>=sel.y&&q.y<=sel.y+sel.side){ grab={dx:q.x-sel.x,dy:q.y-sel.y}; from=null; } else { from=q; grab=null; }
+      try{ v.setPointerCapture(e.pointerId); }catch(err){} });
     v.addEventListener("pointermove",e=>{
-      if(!picking||!from) return; const to=at(e), dx=to.x-from.x, dy=to.y-from.y; if(Math.max(Math.abs(dx),Math.abs(dy))<least()) return;
+      if(!picking) return; const to=at(e);
+      if(grab){ sel.x=to.x-grab.dx; sel.y=to.y-grab.dy; fit(); show(); return; }
+      if(!from) return; const dx=to.x-from.x, dy=to.y-from.y; if(Math.max(Math.abs(dx),Math.abs(dy))<least()) return;
       let side=Math.max(Math.abs(dx),Math.abs(dy)); side=Math.round(Math.min(side,dx<0?from.x:v.videoWidth-from.x,dy<0?from.y:v.videoHeight-from.y));   /* as far as the picture's edges allow */
       sel={x:Math.round(dx<0?from.x-side:from.x),y:Math.round(dy<0?from.y-side:from.y),side}; show();
     });
     const up=e=>{
-      if(!picking||!from) return; const to=at(e), moved=Math.max(Math.abs(to.x-from.x),Math.abs(to.y-from.y))>=least();
-      if(!moved){ const side=Math.round(Math.min(v.videoWidth,v.videoHeight)*.55); sel={x:Math.round(cl(from.x-side/2,0,v.videoWidth-side)),y:Math.round(cl(from.y-side/2,0,v.videoHeight-side)),side}; show(); }
-      from=null; if(sel&&sel.side>=least()){ save.hidden=false; note.textContent="The square is the photo. Drag again to change it, then save."; }
+      if(!picking) return; if(grab){ grab=null; return; } if(!from) return;
+      const to=at(e), moved=Math.max(Math.abs(to.x-from.x),Math.abs(to.y-from.y))>=least();
+      if(!moved){ const side=Math.round(big()*.7); sel={x:from.x-side/2,y:from.y-side/2,side}; fit(); show(); }
+      from=null; if(sel&&sel.side>=least()) ready();
     };
-    v.addEventListener("pointerup",up); v.addEventListener("pointercancel",()=>{ from=null; });
+    v.addEventListener("pointerup",up); v.addEventListener("pointercancel",()=>{ from=null; grab=null; });
+    size.addEventListener("input",()=>{ if(!sel) return; const cx=sel.x+sel.side/2, cy=sel.y+sel.side/2; sel.side=+size.value; sel.x=cx-sel.side/2; sel.y=cy-sel.side/2; fit(); show(); });
     save.addEventListener("click",async()=>{
       if(!sel) return; const {x,y,side}=sel;
       save.disabled=use.disabled=true; note.textContent="Saving the photo.";
