@@ -836,7 +836,7 @@ footer a{color:inherit}
 
 <div class="view" id="v-day" hidden>
   <h2 class="title">A day at the <em>Haus</em></h2>
-  <p class="lede">Each row is a bird, each box is an hour. The darker the box, the more it sang. Tap a bird’s name to hear its songs from that day.</p>
+  <p class="lede">Each row is a bird. Each box is an hour. The stronger the green, the more it sang. Tap a bird’s name to hear its songs from that day.</p>
   <div class="controls">
     <button class="btn" id="dayPrev" type="button" aria-label="Previous day">Earlier</button>
     <span class="daylabel" id="dayLabel"></span>
@@ -2476,7 +2476,7 @@ async function showPatterns(){
   const total=perHour.reduce((a,b)=>a+b,0);
   columns($("patHours"),perHour.map((v,h)=>({v,dim:h<Math.floor(sun.rise)||h>Math.floor(sun.set),tick:h%3===0?hourShort(h):"",tip:`${hourName(h)} · ${plural(v,"song")}`})),{label:"Songs by hour of the day"});
   const morning=perHour.slice(0,10).reduce((a,b)=>a+b,0);
-  $("patNote").textContent=total?`${Math.round(100*morning/total)}% of the songs ${rangeWords()} came before 10 am. Paler bars are hours of darkness.`:"No songs in this stretch yet.";
+  $("patNote").textContent=total?`${Math.round(100*morning/total)}% of the songs ${rangeWords()} came before 10 am. Fainter bars are hours of darkness.`:"No songs in this stretch yet.";
   grid($("patGrid"),rows,sun,{prefix:"pat",period:p,words:rangeWords(),multi:range!=="today"});
   grow=false;
 }
@@ -2553,7 +2553,7 @@ async function showBird(){
   const hours=Array(24).fill(0); ((st.t[0]||{}).bins||[]).forEach(b=>{hours[Math.floor(b.key)%24]+=b.count});
   const busy=hours.indexOf(Math.max(...hours)), sun=sunHours(D), firstHr=hours.findIndex(v=>v>0);
   grow=hand; columns($("bHours"),hours.map((v,h)=>({v,dim:h<Math.floor(sun.rise)||h>Math.floor(sun.set),tick:h%3===0?hourShort(h):"",tip:`${hourName(h)} · ${plural(v,"song")}`})),{label:"Songs by hour of the day"}); grow=false;
-  $("bHoursNote").textContent=`Busiest around ${hourName(busy)}, and never yet before ${hourName(firstHr)}. Paler bars are hours of darkness.`;
+  $("bHoursNote").textContent=`Busiest around ${hourName(busy)}, and never yet before ${hourName(firstHr)}. Fainter bars are hours of darkness.`;
   const w=sp.wikipediaSummary||""; $("bAbout").textContent=w.length>640?w.slice(0,w.lastIndexOf(". ",640)+1||640):w;
   $("bLinks").innerHTML=[[sp.ebirdUrl,"eBird"],[sp.wikipediaUrl,"Wikipedia"],[sp.mlUrl,"More recordings at the Macaulay Library"]].filter(x=>x[0]).map(([u,l])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${l}</a>`).join(" · ");
   const key=takesKey("bird",sp,{words:"since the microphone went up",multi:true});
