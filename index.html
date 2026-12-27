@@ -168,6 +168,7 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 .scinote a{color:inherit}
 .scinote .scihead{font:600 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;margin:0 0 6px}
 .ptree{position:relative;color:var(--ink)}
+.ptree-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
 .ptree svg{position:absolute;left:0;top:0;color:var(--ink);pointer-events:none}
 .ptree .prows{display:block}
 .ptree p{margin:0}
@@ -742,7 +743,7 @@ footer a{color:inherit}
   <div class="controls" data-range></div>
   <ul class="facts" id="sumFacts"></ul>
   <div class="chart"><h4>Songs by bird</h4><ol class="rank" id="sumRank"></ol></div>
-  <div class="chart" id="sumTreeBox" hidden><h4>How they are related</h4><div class="ptree" id="sumTree"></div><p class="caption" id="sumTreeNote"></p></div>
+  <div class="chart" id="sumTreeBox" hidden><h4>How they are related</h4><p class="caption" id="sumTreeHint" hidden>Swipe sideways to see the whole tree.</p><div class="ptree-scroll" id="sumTreeScroll"><div class="ptree" id="sumTree"></div></div><p class="caption" id="sumTreeNote"></p></div>
   <div class="chart"><h4>Songs each day, last two weeks</h4><div id="sumDays"></div></div>
   <div class="chart"><h4>Different birds each day</h4><div id="sumSpecies"></div></div>
 </div>
@@ -852,7 +853,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-26.54";
+const VERSION="2026-12-26.55";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1199,7 +1200,11 @@ async function drawTree(top,mine){
 }
 function SP_TREE(){
   const box=$("sumTree"); if(!treeLast||!box.firstChild||!box.offsetParent) return; const {root,leaves}=treeLast, svg=box.querySelector("svg"), rows=box.querySelector(".prows");
-  const W=box.clientWidth, TW=Math.round(Math.max(150,Math.min(420,W*.5))); rows.style.marginLeft=(TW+10)+"px";
+  /* the tree is as wide as its branch names need (about 76px for each level of branching), and scrolls sideways when that is wider than the page */
+  const sc=box.parentNode, W=sc.clientWidth, deep=(function dp(n){ return n.s?0:1+Math.max(...n.c.map(dp)); })(root);
+  const TW=Math.round(Math.max(150,Math.min(420,W*.5),Math.min(1000,deep*76+6))), need=TW+10+220, wide=need>W+1;
+  box.style.minWidth=wide?need+"px":""; $("sumTreeHint").hidden=!wide; rows.style.marginLeft=(TW+10)+"px";
+  if(wide&&SP_TREE.w!==need){ SP_TREE.w=need; requestAnimationFrame(()=>{ sc.scrollLeft=sc.scrollWidth; }); }   /* start at the birds' names; the older branches are to the left */
   const top0=box.getBoundingClientRect().top; leaves.forEach((l,i)=>{ const r=rows.querySelector(`.ps[data-i="${i}"]`).getBoundingClientRect(); l.y=r.top-top0+r.height/2; l.h=0; });
   (function h(n){ if(!n.s){ n.c.forEach(h); n.h=1+Math.max(...n.c.map(c=>c.h)); n.y=(n.c[0].y+n.c[n.c.length-1].y)/2; } })(root);
   const X=n=>n.s?TW+4:Math.round((3+(TW-6)*(1-n.h/root.h))*10)/10; let d="", dd="", t="";
@@ -2155,7 +2160,7 @@ function drawRequests(list){
     return `<section class="ask1" data-id="${esc(r.id)}"><h4>A question about your request</h4><p class="askwas">You asked: “${esc(r.text)}”</p><p class="askq">${esc(q.text)}</p>`+
       (q.opts?`<div class="askopts" role="group" aria-label="Choices">${q.opts.map((o,i)=>`<button type="button" data-pick="${i}" aria-pressed="false">${o.img?`<img alt="" data-mock="${esc(r.id)}/mock/${qi}-${i}.jpg">`:""}<span>${esc(o.label)}</span></button>`).join("")}</div>`:"")+
       `<textarea rows="2" maxlength="500" aria-label="Your answer" placeholder="${q.opts?"Or say it in your own words":"Your answer"}"></textarea><div class="reqrow"><small role="status"></small><span><button class="pill askgo" type="button">Send answer</button></span></div></section>`; }).join("");
-  $("reqList").innerHTML=REQS.map(r=>r.kind?`<li><p>${esc(r.note)}</p><small><b>New on your page</b> · ${new Date(r.at).toLocaleDateString([], {month:"short",day:"numeric"})}</small></li>`:`<li><p>${esc(r.text)}</p>${r.img?`<img class="rq-shot" alt="The picture you sent" data-mock="${esc(r.id)}/shot.jpg">`:""}${(r.thread||[]).map(threadLine).join("")}<small><b class="rq-${esc(r.status)}">${REQ_WORDS[r.status]||"Received"}</b> · ${new Date(r.at).toLocaleDateString([], {month:"short",day:"numeric"})}${r.note?" · "+esc(r.note):""}</small></li>`).join("");
+  $("reqList").innerHTML=REQS.map(r=>r.kind?`<li><p>${esc(r.note)}</p><small><b>New on your page</b> · ${new Date(r.at).toLocaleDateString([], {month:"short",day:"numeric"})}</small></li>`:`<li><p>${esc(r.text)}</p>${r.img?`<img class="rq-shot" alt="The picture you sent" data-mock="${esc(r.id)}/shot.jpg">`:""}${(r.thread||[]).map(threadLine).join("")}<small><b class="rq-${esc(r.status)}">${REQ_WORDS[r.status]||"Received"}</b> · Asked ${new Date(r.at).toLocaleDateString([], {month:"short",day:"numeric"})}, ${clock(r.at)}${r.note?" · "+esc(r.note):""}</small></li>`).join("");
   $("reqBox").querySelectorAll("img[data-mock]").forEach(mockPic);
   $("reqEarlier").hidden=!REQS.length;
 }
