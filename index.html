@@ -244,7 +244,10 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 #picBox .vidwrap{margin:0 0 14px}
 #picBox .vidpic{position:relative}
 #picBox .vidbar{display:block;width:100%;margin:10px 0 0;accent-color:var(--jay);touch-action:none}
-#picBox .vidwrap button{position:absolute;right:8px;bottom:8px;min-height:0;padding:6px 11px;border:0;border-radius:999px;background:rgba(10,20,26,.72);color:#fff;font:400 12px/1.2 var(--mono)}
+#picBox .vidacts{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:10px 0 0}
+#picBox .vidacts small{font:400 12.5px/1.45 var(--mono);color:var(--muted);flex:1 1 180px}
+#picBox .vidpic.picking video{cursor:crosshair;outline:2px solid var(--jay);outline-offset:-2px}
+#picBox .vidpic button{position:absolute;right:8px;bottom:8px;min-height:0;padding:6px 11px;border:0;border-radius:999px;background:rgba(10,20,26,.72);color:#fff;font:400 12px/1.2 var(--mono)}
 #picBox .vidwrap .paused{position:absolute;left:8px;bottom:8px;padding:6px 11px;border-radius:999px;background:rgba(10,20,26,.72);color:#fff;font:400 12px/1.2 var(--mono);pointer-events:none}
 #picBox .picclip{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px}
 #picBox img[hidden],#picBox .picclip[hidden]{display:none}
@@ -903,7 +906,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.69";
+const VERSION="2026-12-27.70";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1086,7 +1089,7 @@ async function relaySync(){
 let FEED=[], feedKey=null, picId=null, feedAll=false; const FEED_FIRST=4, FEED_FIRST_OWN=8; const FEEDPIC={}, feedId=id=>/^[A-Za-z0-9_-]{6,48}$/.test(id||"");
 const feedClean=l=>l.filter(p=>p&&feedId(p.id)&&typeof p.bird==="string"&&p.bird&&p.ts>0), feedOn=p=>(p.st||"y")==="y";
 const feedWhen=ts=>{ const d=new Date(ts*1000); return d.toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})+", "+clock(d); };
-const feedSrc=p=>`${RELAY}/feeder/${p.id}.jpg`, feedSure=p=>`${Math.round(p.c)}% sure`;
+const feedSrc=p=>`${RELAY}/feeder/${p.id}.jpg${+p.v?`?v=${+p.v}`:""}`, feedSure=p=>`${Math.round(p.c)}% sure`;
 const feedHaus=p=>{ const s=String(p.sci||"").toLowerCase(); return s?LIFE_SP.find(o=>String(o.scientificName||SCI[o.id]||"").toLowerCase()===s):null; };   /* the same species, by its exact scientific name */
 /* Our own photos. When a bird the microphone hears has also been photographed at the feeder, those photos lead, newest
    first: the latest-visitor picture and the bird's own page open on them, with the usual photos after. Everyone gets
@@ -1114,7 +1117,7 @@ async function feederSync(){
 }
 /* A private photo can only be fetched with her key, which travels in a header and never in an address. */
 function feedPic(id){
-  if(!FEEDPIC[id]) FEEDPIC[id]=fetch(feedSrc({id}),{headers:{"X-Haus-Key":ownerKey||""},cache:"no-store"}).then(r=>{ if(!r.ok) throw 0; return r.blob(); }).then(b=>URL.createObjectURL(b)).catch(e=>{ delete FEEDPIC[id]; throw e; });
+  if(!FEEDPIC[id]) FEEDPIC[id]=fetch(feedSrc(FEED.find(x=>x.id===id)||{id}),{headers:{"X-Haus-Key":ownerKey||""},cache:"no-store"}).then(r=>{ if(!r.ok) throw 0; return r.blob(); }).then(b=>URL.createObjectURL(b)).catch(e=>{ delete FEEDPIC[id]; throw e; });
   return FEEDPIC[id];
 }
 const feedDrop=id=>{ if(FEEDPIC[id]){ FEEDPIC[id].then(u=>URL.revokeObjectURL(u)).catch(()=>{}); delete FEEDPIC[id]; } };
@@ -1193,7 +1196,8 @@ async function clipPlay(){
   const snd=document.createElement("button"); snd.type="button"; const mark=()=>{ snd.textContent=v.muted?"Sound off":"Sound on"; snd.setAttribute("aria-pressed",String(!v.muted)); };
   const tag=document.createElement("span"); tag.className="paused"; tag.textContent="Paused"; tag.hidden=true;
   snd.addEventListener("click",e=>{ e.stopPropagation(); v.muted=!v.muted; mark(); });
-  const flip=()=>{ if(v.paused) v.play().catch(()=>{}); else v.pause(); };
+  let picking=false;
+  const flip=()=>{ if(picking) return; if(v.paused) v.play().catch(()=>{}); else v.pause(); };
   v.tabIndex=0; v.addEventListener("click",flip); v.addEventListener("keydown",e=>{ if(e.key===" "||e.key==="Enter"){ e.preventDefault(); flip(); } });
   v.addEventListener("pause",()=>{ tag.textContent="Paused"; tag.hidden=false; }); v.addEventListener("play",()=>{ tag.hidden=true; });
   v.addEventListener("error",()=>{ if(picId===id){ clipOff(); $("picClip").hidden=false; say.textContent="The clip is not available just now."; } });
@@ -1205,7 +1209,46 @@ async function clipPlay(){
   v.addEventListener("timeupdate",at); v.addEventListener("seeked",at);
   bar.addEventListener("input",()=>{ drag=true; v.pause(); if(v.duration>0) v.currentTime=bar.value/1000*v.duration; });
   bar.addEventListener("change",()=>{ drag=false; });
-  w.append(pic,bar); v.src=src; $("picImg").hidden=true; $("picImg").before(w); $("picClip").hidden=true;
+  w.append(pic,bar);
+  /* With her link: stop on a moment, tap the bird, and that close-up becomes the visit's photo from then on. The first photo is
+     kept by the relay, so she can go back. The picture is cut on her phone; visitors never get these buttons. */
+  if(isOwner()){
+    v.crossOrigin="anonymous";                                                   /* needed to copy a frame out of the clip */
+    const acts=document.createElement("div"); acts.className="vidacts";
+    const use=document.createElement("button"); use.type="button"; use.className="pill"; use.textContent="Use this moment as the photo";
+    const back=document.createElement("button"); back.type="button"; back.className="pill"; back.textContent="Go back to the first photo"; back.hidden=!p.own;
+    const note=document.createElement("small"); note.setAttribute("role","status");
+    const stop=()=>{ picking=false; pic.classList.remove("picking"); use.textContent="Use this moment as the photo"; };
+    use.addEventListener("click",()=>{ if(picking){ stop(); note.textContent=""; return; } v.pause(); picking=true; pic.classList.add("picking"); use.textContent="Never mind"; note.textContent="Now tap the bird in the picture."; });
+    v.addEventListener("click",async e=>{
+      if(!picking||!v.videoWidth) return;
+      const box=v.getBoundingClientRect(), k=Math.min(box.width/v.videoWidth,box.height/v.videoHeight), ox=(box.width-v.videoWidth*k)/2, oy=(box.height-v.videoHeight*k)/2;
+      const side=Math.round(Math.min(v.videoWidth,v.videoHeight)*.55), cl=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+      const x=cl(Math.round((e.clientX-box.left-ox)/k-side/2),0,v.videoWidth-side), y=cl(Math.round((e.clientY-box.top-oy)/k-side/2),0,v.videoHeight-side);
+      stop(); use.disabled=true; note.textContent="Saving the photo.";
+      try{
+        const c=document.createElement("canvas"); c.width=c.height=Math.min(720,side); c.getContext("2d").drawImage(v,x,y,side,side,0,0,c.width,c.height);
+        let url="", q=.86; do{ url=c.toDataURL("image/jpeg",q); q-=.12; }while(url.length>500000&&q>.3);
+        const r=await fetch(`${RELAY}/feeder/${id}/photo`,{method:"PUT",headers:relayHead(),body:JSON.stringify({jpeg:url.slice(url.indexOf(",")+1)})}), j=await r.json().catch(()=>({}));
+        if(!r.ok||!Array.isArray(j.photos)) throw 0;
+        FEED=feedClean(j.photos); feedDrop(id); drawFeeder(true); back.hidden=false; note.textContent="That is the photo now."; toast("That moment is the photo now.");
+        const np=FEED.find(z=>z.id===id); if(np) feedUrl(np).then(u=>{ if(picId===id){ $("picImg").src=u; v.poster=u; } }).catch(()=>{});
+      }catch(err){ note.textContent="That did not go through. Try again in a moment."; }
+      use.disabled=false;
+    });
+    back.addEventListener("click",async()=>{
+      back.disabled=true; note.textContent="";
+      try{
+        const r=await fetch(`${RELAY}/feeder/${id}/photo`,{method:"DELETE",headers:relayHead()}), j=await r.json().catch(()=>({}));
+        if(!r.ok||!Array.isArray(j.photos)) throw 0;
+        FEED=feedClean(j.photos); feedDrop(id); drawFeeder(true); back.hidden=true; note.textContent="The first photo is back."; toast("The first photo is back.");
+        const np=FEED.find(z=>z.id===id); if(np) feedUrl(np).then(u=>{ if(picId===id){ $("picImg").src=u; v.poster=u; } }).catch(()=>{});
+      }catch(err){ note.textContent="That did not go through. Try again in a moment."; }
+      back.disabled=false;
+    });
+    acts.append(use,back,note); w.append(acts);
+  }
+  v.src=src; $("picImg").hidden=true; $("picImg").before(w); $("picClip").hidden=true;
   v.muted=true; mark(); v.play().catch(()=>{ tag.textContent="Tap to play"; tag.hidden=false; });   /* it starts silent: nobody asked for sound by opening a photo. The button turns it on. */
 }
 function openPic(id){
