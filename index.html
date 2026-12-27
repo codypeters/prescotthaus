@@ -891,7 +891,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.64";
+const VERSION="2026-12-27.65";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -2283,7 +2283,7 @@ function reqLooked(){
 }
 async function reqSync(){
   if(!RELAY||!ownerKey) return;
-  try{ const r=await fetch(`${RELAY}/requests`,{headers:relayHead()}); if(r.ok){ REQS=(await r.json()).requests||[]; paintAsks(); } }catch(e){}
+  try{ const r=await fetch(`${RELAY}/requests`,{headers:relayHead(),cache:"no-store"}); if(r.ok){ REQS=(await r.json()).requests||[]; paintAsks(); } }catch(e){}
 }
 function mockPic(img){
   const k=img.dataset.mock;
@@ -2345,10 +2345,22 @@ const REQ_FIRST=5; let reqAll=false;
 const reqFormShow=on=>{ $("reqForm").hidden=!on; $("reqNewRow").hidden=on; };
 $("reqNew").onclick=()=>{ reqFormShow(true); $("reqText").focus(); };
 $("reqMore").onclick=()=>{ reqAll=true; drawRequests(REQS); };
+/* The sheet always shows the newest correspondence: it asks the relay afresh when opened, when the button is tapped while it is
+   open, when she comes back to the page, and every 20 seconds while it stays open. It is redrawn only when something changed, and
+   never while she is typing in it, so an answer she is writing is not wiped. */
+let reqLast="", reqTick=0;
+async function reqFresh(){
+  if(!RELAY||!ownerKey) return;
+  try{ const r=await fetch(`${RELAY}/requests`,{headers:relayHead(),cache:"no-store"}); if(!r.ok) return; const list=(await r.json()).requests||[], k=JSON.stringify(list);
+    if(k===reqLast) return; const el=document.activeElement, typing=el&&$("reqBox").contains(el)&&/^(TEXTAREA|INPUT)$/.test(el.tagName)&&el.value;
+    if(typing) return; reqLast=k; drawRequests(list); }catch(e){}
+}
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&$("reqBox").open) reqFresh(); });
 async function openRequests(){
-  if($("reqBox").open) return;
+  if($("reqBox").open){ reqFresh(); return; }
+  clearInterval(reqTick); reqTick=setInterval(()=>{ if($("reqBox").open&&!document.hidden) reqFresh(); },20000);
   $("reqSay").textContent=""; reqAll=false; reqFormShow(!!($("reqText").value.trim()||reqShot)); if(REQS.length) drawRequests(REQS); pushPaint(); $("reqBox").showModal(); $("reqBox").scrollTop=0;
-  try{ const r=await fetch(`${RELAY}/requests`,{headers:relayHead()}); if(r.ok) drawRequests((await r.json()).requests); }catch(e){}
+  reqLast=""; await reqFresh();
 }
 /* Microphone sensitivity. She picks one of four fixed steps; the relay keeps the wish, the Home Assistant box at the Haus
    applies it to the microphone within a minute or two and reports back what the microphone is really set to. */
@@ -2373,7 +2385,7 @@ $("micSteps").addEventListener("click",async e=>{
   }catch(err){ drawMic(); $("micSay").textContent="Could not send that just now."; }
 });
 $("micBtn").onclick=openMic;
-$("reqBox").addEventListener("close",()=>{ reqLooked(); reqViaGear=false; });
+$("reqBox").addEventListener("close",()=>{ clearInterval(reqTick); reqLooked(); reqViaGear=false; });
 $("reqBtn").onclick=()=>{ $("setBox").close(); openRequests(); }; $("reqToSet").onclick=()=>{ $("reqBox").close(); openSettings(); };
 $("reqText").oninput=()=>{ $("reqCount").textContent=$("reqText").value.length+" / 500"; };
 $("reqSend").onclick=async()=>{
