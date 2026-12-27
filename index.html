@@ -391,13 +391,33 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .micsteps button[aria-pressed="true"] small{color:inherit;opacity:.75}
 .micsteps button:disabled{opacity:.55;cursor:default}
 .micsteps.one{grid-template-columns:1fr;margin:10px 0 4px}
-.micsteps.three{grid-template-columns:repeat(3,1fr);margin:10px 0 6px}.micsteps.three button{text-align:center}
-#setBox p.setnote{margin:0;font:400 12px/1.4 var(--mono)}
+#setBox p.setnote{margin:0;font:400 14px/1.4 var(--body)}
+#setBox p.setnote:not(:empty){margin:6px 0 0}
+/* One control type per kind of setting. A ruled row is the base: a switch at its end for on or off, a check for one choice of a few,
+   a chevron when it opens something. The three color modes are one segmented control. Names 600 15, explanations 400 14, both in the body font. */
+.setrows{margin:10px 0 0}
+.setrow{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:12px 0;border:0;border-top:1px solid var(--rule);background:none;color:var(--ink);font:600 15px/1.3 var(--body);text-align:left;cursor:pointer}
+.setrow .rw{flex:1;min-width:0}
+.setrow b{display:block;font:inherit}
+.setrow small{display:block;margin-top:2px;font:400 14px/1.4 var(--body);color:var(--muted)}
+.setrow .end{flex:none;display:flex;align-items:center;gap:10px;color:var(--muted);font:400 14px/1 var(--body)}
+.setrow .end svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.setrow:disabled{cursor:default}.setrow:disabled .end{opacity:.45}                  /* the reason stays readable; only the control dims */
+.setrow .sw{position:relative;width:46px;height:28px;border-radius:999px;background:var(--control);transition:background .15s}
+.setrow .sw::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--sheet);transition:left .15s}
+.setrow[aria-checked="true"] .sw{background:var(--jay)}
+.setrow[aria-checked="true"] .sw::after{left:21px}
+.setrow .end svg.chk{width:22px;height:22px;stroke:var(--jay);stroke-width:2.4}
+.setrow input:not(:checked)~.end svg{visibility:hidden}
+.setrow:has(input:focus-visible){outline:3px solid var(--jay);outline-offset:3px}
+#setBox .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin:10px 0 0;padding:3px;border:1px solid var(--control);border-radius:12px;background:var(--paper)}
+#setBox .seg button{min-width:0;min-height:44px;padding:0 4px;border:0;border-radius:9px;background:none;color:var(--muted);font:600 14px/1.15 var(--body);cursor:pointer}
+#setBox .seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 /* Settings in three groups: what changes on this phone, what changes at the Haus, and about the page. A rule parts the groups;
    a setting with choices under it has its name in the body font. A group with nothing in it yet shows no heading. */
 #setBox h4{margin-top:26px;padding-top:20px;border-top:1px solid var(--rule)}
 #setBox h4:has(+div>button[hidden]:only-child){display:none}
-#setBox p.setname{margin:18px 0 0;font:600 15px/1.3 var(--body);color:var(--ink)}
+#setBox p.setname{margin:18px 0 0;font:600 15px/1.3 var(--body)}
 #setBox p.setver{margin:16px 0 2px;font:400 11px/1.4 var(--mono);letter-spacing:.04em}
 #setBox .reqrow{margin-top:18px}
 .mastr .gear{padding:8px 11px;position:relative}
@@ -436,9 +456,9 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
 dialog{overscroll-behavior:contain}
 .passlist{list-style:none;margin:10px 0 0;padding:0}
-.passlist li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--rule)}
+.passlist li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--rule)}
 .passlist b{display:block;font:600 15px/1.3 var(--body);color:var(--ink)}
-.passlist small{display:block;font:400 12px/1.4 var(--mono);color:var(--muted)}
+.passlist small{display:block;margin-top:2px;font:400 14px/1.4 var(--body);color:var(--muted)}
 .passlist[hidden]{display:none}
 .sheetver{display:block;margin:8px 0 0 4px;font:400 11px/1 var(--mono);letter-spacing:.04em;color:var(--muted);opacity:.8}
 #setBox .sheethead+h4{margin-top:8px;padding-top:0;border-top:0}
@@ -880,25 +900,26 @@ footer a{color:inherit}
   <h3 id="setTitle" class="vh">Settings</h3>
   <div class="sheethead"><div class="tabs2" role="group" aria-label="Messages or settings"><button id="reqBtn" type="button" aria-pressed="false" hidden>Messages<i class="tabn" hidden></i></button><button type="button" aria-pressed="true">Settings</button></div><button class="sheetref" type="button" data-ref="set" aria-label="Refresh the page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button><small class="sheetver"></small></div>
   <h4>On this device</h4>
-  <div class="micsteps one" id="pushRow" hidden><button id="pushBtn" type="button" aria-pressed="false">Notify me on this device<small id="pushNote"></small></button></div>
+  <div class="setrows" id="pushRow" hidden><button class="setrow" id="pushBtn" type="button" role="switch" aria-checked="false" aria-labelledby="pushName" aria-describedby="pushNote"><span class="rw"><b id="pushName">Notify me on this device</b><small id="pushNote"></small></span><span class="end" aria-hidden="true"><span id="pushVal">Off</span><i class="sw"></i></span></button></div>
+  <p class="setnote" id="pushSay" role="status"></p>
   <div id="passSec" hidden>
-  <div class="micsteps one" id="passRow"><button id="passBtn" type="button">Enroll this device<small id="passNote"></small></button></div>
+  <div class="setrows" id="passRow"><button class="setrow" id="passBtn" type="button"><span class="rw"><b>Enroll this device</b><small id="passNote"></small></span><span class="end"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button></div>
   <p class="setname" id="passListName" hidden>Devices that can approve</p>
   <ul class="passlist" id="passList" hidden></ul>
   <p class="setnote" id="passListSay" role="status"></p>
   </div>
   <p class="setname" id="soundName">How songs play</p>
-  <div class="micsteps one" id="soundSteps" role="group" aria-labelledby="soundName"></div>
+  <div class="setrows" id="soundSteps" role="radiogroup" aria-labelledby="soundName"></div>
   <p class="setname" id="themeName">Colors</p>
-  <div class="micsteps three" id="themeSteps" role="group" aria-labelledby="themeName"></div>
+  <div class="seg" id="themeSteps" role="group" aria-labelledby="themeName"></div>
   <p class="setnote" id="themeSay" role="status"></p>
   <h4>At the Haus</h4>
-  <div class="micsteps one" id="setList">
-    <button id="micBtn" type="button" hidden>Microphone sensitivity<small>How much the microphone turns up what it sends</small></button>
+  <div class="setrows" id="setList">
+    <button class="setrow" id="micBtn" type="button" hidden><span class="rw"><b>Microphone sensitivity</b><small>How much the microphone turns up what it sends</small></span><span class="end"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
   </div>
   <h4>About PrescottHaus</h4>
-  <div class="micsteps one" id="setAbout">
-    <button id="iAgain" type="button" hidden>Play the Christmas introduction</button>
+  <div class="setrows" id="setAbout">
+    <button class="setrow" id="iAgain" type="button" hidden><span class="rw"><b>Play the Christmas introduction</b></span><span class="end"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
   </div>
   <p class="setver" id="setVer"></p>
 </dialog>
@@ -1785,7 +1806,7 @@ function setSound(mode){
 }
 function paintSound(){
   document.querySelectorAll(".soundpill").forEach(b=>{b.textContent=soundSays(); b.setAttribute("aria-label",soundSays()+". Change how recordings are played");});
-  document.querySelectorAll("#soundSteps button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===soundMode)));
+  document.querySelectorAll("#soundSteps input").forEach(b=>{ b.checked=b.value===soundMode; });
 }
 const nextSound=()=>setSound(SOUNDS[(SOUNDS.indexOf(soundMode)+1)%SOUNDS.length]);
 function soundPill(){ const b=document.createElement("button"); b.type="button"; b.className="pill soundpill"; b.setAttribute("aria-label",soundSays()+". Change how recordings are played"); b.textContent=soundSays(); b.onclick=e=>{e.stopPropagation(); nextSound();}; return b; }
@@ -2813,8 +2834,8 @@ $("resolved").addEventListener("click",e=>{
   else if(pl&&VERD[pl.dataset.play]) play(verdDet(pl.dataset.play,VERD[pl.dataset.play]),pl);
 });
 const SOUND_NOTES={loud:"Quiet songs are turned up",raw:"Nothing is changed"};
-$("soundSteps").innerHTML=SOUNDS.map(m=>`<button type="button" data-mode="${m}" aria-pressed="false">${SOUND_WORDS[m]}<small>${SOUND_NOTES[m]}</small></button>`).join("");
-$("soundSteps").onclick=e=>{ const b=e.target.closest("button[data-mode]"); if(b) setSound(b.dataset.mode); };
+$("soundSteps").innerHTML=SOUNDS.map(m=>`<label class="setrow"><input class="vh" type="radio" name="sound" value="${m}"><span class="rw"><b>${SOUND_WORDS[m]}</b><small>${SOUND_NOTES[m]}</small></span><span class="end"><svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></label>`).join("");      /* real radio buttons: one of the two, with a check on the chosen row */
+$("soundSteps").onchange=e=>{ if(e.target.name==="sound") setSound(e.target.value); };
 const THEME_WORDS={light:"Light",dark:"Dark",auto:"Auto"}, THEME_NOTES={light:"Light green, all day.",dark:"Dark green, all day.",auto:"Light by day, dark after sunset at the Haus."};
 $("themeSteps").innerHTML=THEMES.map(m=>`<button type="button" data-theme-mode="${m}" aria-pressed="false">${THEME_WORDS[m]}</button>`).join("");
 function paintThemeSteps(){ document.querySelectorAll("#themeSteps button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.themeMode===themeMode))); $("themeSay").textContent=THEME_NOTES[themeMode]; }
@@ -2871,7 +2892,7 @@ async function pushPaint(){
   passPaint(); passListPaint();
   if(!RELAY||!ownerKey) return; $("pushRow").hidden=false;
   const s=await pushState(), b=$("pushBtn");
-  b.disabled=s!=="on"&&s!=="off"; b.setAttribute("aria-pressed",String(s==="on"));
+  b.disabled=s!=="on"&&s!=="off"; b.setAttribute("aria-checked",String(s==="on")); $("pushVal").textContent=s==="on"?"On":"Off";      /* a switch that cannot be turned (blocked, Home Screen needed, no support) is dimmed and off; the line under the name says why */
   $("pushNote").textContent={on:"On. Tap to turn off.",off:"A short note when there is a question, a draft to look at, or news",home:"Add this page to your Home Screen first, then turn this on from there",blocked:"Notifications are blocked for this page in this device's settings",none:"This browser cannot show notifications"}[s];
   /* while they are off, Requests offers them at the top, until she says not now */
   let later=false; try{ later=!!localStorage.getItem("haus-push-later"); }catch(e){}
@@ -2879,7 +2900,7 @@ async function pushPaint(){
   $("pushAskSay").textContent=s==="home"?"To get a notification when there is an answer for you, add this page to your Home Screen and open it from there.":"Get a notification when there is a question for you, or news.";
 }
 async function pushSet(want){
-  const b=$("pushBtn"); b.disabled=$("pushAskGo").disabled=true; let ok=true;
+  const b=$("pushBtn"); b.disabled=$("pushAskGo").disabled=true; $("pushSay").textContent=""; let ok=true;
   try{
     if(!want){ const sub=await soon(pushSub(),5000); if(sub){ await fetch(`${RELAY}/push/unsubscribe`,{method:"POST",headers:relayHead(),body:JSON.stringify({endpoint:sub.endpoint})}).catch(()=>{}); await sub.unsubscribe(); } }
     else{
@@ -2891,10 +2912,12 @@ async function pushSet(want){
       const r=await soon(fetch(`${RELAY}/push/subscribe`,{method:"POST",headers:relayHead(),body:JSON.stringify(pushSay(sub))}),15000); if(!r.ok){ await sub.unsubscribe(); throw 0; }
       try{localStorage.setItem("haus-push-sync",Date.now()+"|"+passMine())}catch(e){}
     }
-  }catch(e){ ok=false; toast(want?"Could not turn that on. Try again.":"Could not turn that off. Try again."); }
-  $("pushAskGo").disabled=false; await pushPaint(); return ok;
+  }catch(e){ ok=false; }
+  $("pushAskGo").disabled=false; await pushPaint();
+  if(!ok){ const t=want?"Could not turn that on. Try again.":"Could not turn that off. Try again."; if(!$("setBox").open) toast(t); else if(!b.disabled) $("pushSay").textContent=t; }      /* said under the switch when that is where she tapped; a switch that is now blocked already says why */
+  return ok;
 }
-$("pushBtn").onclick=()=>pushSet($("pushBtn").getAttribute("aria-pressed")!=="true");
+$("pushBtn").onclick=()=>pushSet($("pushBtn").getAttribute("aria-checked")!=="true");
 $("pushAskGo").onclick=async()=>{ if(await pushSet(true)) toast("Notifications are on."); };
 $("pushAskNo").onclick=()=>{ try{localStorage.setItem("haus-push-later","1")}catch(e){} $("pushAsk").hidden=true; };
 /* The relay is told which passkey this phone enrolled, if any, so each notification can go to the phones it is meant for. */
