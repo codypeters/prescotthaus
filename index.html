@@ -968,7 +968,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.88";
+const VERSION="2026-12-27.89";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -2649,11 +2649,11 @@ function drawRequests(list){
   REQS=list||[]; paintAsks();
   const newsCards=REQS.filter(newsOf).map(r=>`<section class="ask1 news"><h4>${r.kind?"New on your page":r.status==="live"?"Your change is live":"About your request"}</h4>${r.kind?"":`<p class="askwas">You asked: “${esc(r.text)}”</p>`}<p class="askq">${esc(r.note||(r.status==="live"?"It is on the page now.":"This one could not be done."))}</p>${sigLine(r)?`<p class="apnote">${esc(sigLine(r))}</p>`:""}</section>`).join("");
   $("reqAsks").innerHTML=REQS.filter(apprOf).map(apprCard).join("")+REQS.filter(askOf).map(r=>{ const {q,qi}=askOf(r);
-    return `<section class="ask1" data-id="${esc(r.id)}"><h4>${q.draft?"Your change is ready":"A question about your request"}</h4><p class="askwas">You asked: “${esc(r.text)}”</p><p class="askq">${esc(q.text)}</p>`+
+    return `<section class="ask1" data-id="${esc(r.id)}"><h4>${q.draft?"Your change is ready":r.kind?"A question for you":"A question about your request"}</h4>${r.text?`<p class="askwas">You asked: “${esc(r.text)}”</p>`:""}<p class="askq">${esc(q.text)}</p>`+
       (q.draft?`<p class="askdraft"><button class="pill" type="button" data-draft="${esc(q.draft)}">See the draft</button><small>It opens a private copy of the page with the change in it. Come back here to answer.</small></p>`:"")+
       (q.opts?`<div class="askopts" role="group" aria-label="Choices">${q.opts.map((o,i)=>`<button type="button" data-pick="${i}" aria-pressed="false">${o.img?`<img alt="" data-mock="${esc(r.id)}/mock/${qi}-${i}.jpg">`:""}<span>${esc(o.label)}</span></button>`).join("")}</div>`:"")+
       `<textarea rows="2" maxlength="500" aria-label="Your answer" placeholder="${q.draft?"If not quite, say what to change":q.opts?"Or say it in your own words":"Your answer"}"></textarea><div class="reqrow"><small role="status"></small><span><button class="pill askgo" type="button">Send answer</button></span></div></section>`; }).join("")+newsCards;      /* what needs her answer comes first */
-  $("reqList").innerHTML=REQS.map(r=>r.kind?`<li><p>${esc(r.note)}</p><small class="rq-m"><b>New on your page</b><span class="nb">${new Date(r.at).toLocaleDateString([], {month:"short",day:"numeric"})}</span></small></li>`:`<li><p>${esc(r.text)}</p>${r.img?`<img class="rq-shot" alt="The picture you sent" data-mock="${esc(r.id)}/shot.jpg">`:""}${(r.thread||[]).map(threadLine).join("")}<small class="rq-m"><b class="rq-${esc(r.status)}">${REQ_WORDS[r.status]||"Received"}</b><span class="nb">Asked ${new Date(r.at).toLocaleDateString([], {month:"short",day:"numeric"})}, ${clock(r.at)}</span></small>${r.note?`<small class="rq-n">${esc(r.note)}</small>`:""}${sigLine(r)?`<small class="rq-n">${esc(sigLine(r))}</small>`:""}</li>`).join("");
+  $("reqList").innerHTML=REQS.map(r=>r.kind?`<li><p>${esc(r.note||((r.thread||[])[0]||{}).text||"")}</p>${(r.thread||[]).slice(r.note?0:1).map(threadLine).join("")}<small class="rq-m"><b>${(r.thread||[]).length?(REQ_WORDS[r.status]||"A question for you"):"New on your page"}</b><span class="nb">${new Date(r.at).toLocaleDateString([], {month:"short",day:"numeric"})}</span></small></li>`:`<li><p>${esc(r.text)}</p>${r.img?`<img class="rq-shot" alt="The picture you sent" data-mock="${esc(r.id)}/shot.jpg">`:""}${(r.thread||[]).map(threadLine).join("")}<small class="rq-m"><b class="rq-${esc(r.status)}">${REQ_WORDS[r.status]||"Received"}</b><span class="nb">Asked ${new Date(r.at).toLocaleDateString([], {month:"short",day:"numeric"})}, ${clock(r.at)}</span></small>${r.note?`<small class="rq-n">${esc(r.note)}</small>`:""}${sigLine(r)?`<small class="rq-n">${esc(sigLine(r))}</small>`:""}</li>`).join("");
   $("reqBox").querySelectorAll("img[data-mock]").forEach(mockPic);
   const rows=[...$("reqList").children]; rows.forEach((li,i)=>{ li.hidden=!reqAll&&i>=REQ_FIRST; }); $("reqMore").hidden=reqAll||rows.length<=REQ_FIRST; $("reqMore").textContent="Show all "+rows.length;
   $("reqEarlier").hidden=!REQS.length;
