@@ -485,8 +485,7 @@ button.nm[aria-expanded="true"],.rowbtn[aria-expanded="true"]{color:var(--jay)}
 .plate.playing .nm{color:var(--jay)}
 .slot{align-self:start;aspect-ratio:1/1;border:2px dashed var(--rule);display:grid;place-items:center;text-align:center;color:var(--muted);font:400 12.5px/1.4 var(--mono);padding:10px}
 
-.mast{position:relative}
-.vertag{position:absolute;top:6px;right:0;color:var(--muted);font:400 10.5px/1.4 var(--mono);letter-spacing:.03em;opacity:.8}   /* the owner sees which version this is, in the very top right corner */
+.vertag{margin-left:auto;color:var(--muted);font:400 10.5px/1.4 var(--mono);letter-spacing:.03em;white-space:nowrap}   /* the owner sees which version this is: at the right, level with the foot of the name, clear of the phone's blurred strip */
 .vertag[hidden]{display:none}
 footer{color:var(--muted);font:400 12px/1.6 var(--mono);margin-top:54px;padding-top:14px;border-top:1px solid var(--rule)}
 footer a{color:inherit}
@@ -687,8 +686,8 @@ footer a{color:inherit}
 <div class="page">
 
 <header class="mast">
-  <span id="verTag" class="vertag" hidden></span>
   <h1>Prescott<em>Haus</em></h1>
+  <span id="verTag" class="vertag" hidden></span>
   <div class="mastr">
     <button class="status" id="status" type="button" aria-label="Refresh"><i></i><span id="statusText">Listening</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button>
     <button class="share" id="share" type="button" aria-label="Share this page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg><span>Share</span></button>
@@ -952,7 +951,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.79";
+const VERSION="2026-12-27.80";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
