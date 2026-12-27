@@ -425,6 +425,14 @@ button.nm[aria-expanded="true"],.rowbtn[aria-expanded="true"]{color:var(--jay)}
 .find input:focus-visible{outline:2px solid var(--jay);outline-offset:1px}
 .find .note a{color:inherit}
 .album .plate[hidden],.album .slot[hidden]{display:none}
+/* the order of the Haus list: one row of choices under the search box. Family order is drawn as one small album for each family, under its name */
+#v-list .controls{margin-top:12px}
+#sortNote{color:var(--muted);font-size:14.5px;margin:8px 0 0}
+#life.grouped{display:block;margin-top:0}
+.lgroup{font:600 12px/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:24px 0 0}
+.lgroup span{white-space:nowrap}
+.lgroup + .album{margin-top:10px}
+.takes-tod{flex-basis:100%}
 .plate{position:relative;color:var(--ink);display:grid;grid-template-rows:auto 1fr}
 .plate .cover{display:block;aspect-ratio:1/1;background:var(--rule) center/cover no-repeat}
 .plate .mini{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:start;align-content:start;width:100%;min-height:56px;background:none;border:0;border-bottom:1px solid var(--rule);padding:9px 0;color:inherit;text-align:left;cursor:pointer}
@@ -699,6 +707,8 @@ footer a{color:inherit}
   <h2 class="title">The Haus list</h2>
   <p class="lede" id="lifeNote">Every species the microphone has ever heard here. Your own life list is the ones you catch yourself.</p>
   <div class="find"><input type="search" id="find" placeholder="Search" aria-label="Search the Haus list by name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><p class="note" id="findNote" aria-live="polite" hidden></p></div>
+  <div class="controls" id="lifeSort" role="group" aria-label="Order of the Haus list"><button class="pill" type="button" data-k="count" aria-pressed="true">Most heard</button><button class="pill" type="button" data-k="new" aria-pressed="false">Newest</button><button class="pill" type="button" data-k="last" aria-pressed="false">Last heard</button><button class="pill" type="button" data-k="family" aria-pressed="false">Family order</button></div>
+  <p id="sortNote" aria-live="polite" hidden></p>
   <div class="album" id="life"></div>
   <section class="sec" id="critSec">
     <h3>Other critters</h3>
@@ -879,7 +889,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-26.61";
+const VERSION="2026-12-26.62";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1747,24 +1757,39 @@ function reattachTakes(){
   const c=+tr.dataset.count||0;
   if(c&&c!==takes.count&&!takes.el.contains(playingEl)){takes.count=c; takes.cursor=null; fetchTakes(takes);}
 }
+/* Songs by the time of day. The station can keep to a stretch of the clock (timeOfDayGte and timeOfDayLte: the clock as one number,
+   635 for 6:35 am, both ends counted, and a stretch may run past midnight). The four parts follow the station's own sunrise and
+   sunset: dawn and dusk are the hour either side of each. Its totalCount ignores the clock, so the count is asked for beside it. */
+const TOD=[["dawn","Dawn","at dawn"],["day","Day","in the day"],["dusk","Dusk","at dusk"],["night","Night","at night"]];
+const clockM=m=>((Math.floor(m/60)%12)||12)+":"+String(m%60).padStart(2,"0")+(m<720?" am":" pm");
+function todRange(tk){
+  const one=/from:"(\d{4}-\d\d-\d\d)T[^"]*",to:"\1T/.exec(tk.period||""), sun=sunHours(one?one[1]:phx(0)), r=Math.round(sun.rise*60), s=Math.round(sun.set*60);
+  const [a,b]={dawn:[r-60,r+60],day:[r+60,s-60],dusk:[s-60,s+60],night:[s+60,r-60]}[tk.tod].map(m=>(m+1440)%1440), last=(b+1439)%1440, hm=m=>Math.floor(m/60)*100+m%60;
+  return {from:a,to:b,args:`timeOfDayGte:${hm(a)},timeOfDayLte:${hm(last)}`};
+}
 async function fetchTakes(tk,more){
   if(tk.single){ tk.nodes=[tk.single]; tk.total=1; tk.cursor=null; drawTakes(tk); return; }      /* one song from "Just heard": nothing to fetch */
   try{
-    const args=[`first:${TAKES}`,`speciesId:"${tk.id}"`,tk.period,tk.sort==="clear"?'sortBy:"score"':"",more&&tk.cursor?`after:"${tk.cursor}"`:""].filter(Boolean).join(",");
-    const st=await gql(`detections(${args}){totalCount pageInfo{hasNextPage endCursor} nodes{id timestamp confidence soundscape{url startTime endTime}}}`);
-    if(takes!==tk) return;
+    const part=tk.tod||"", tod=part?todRange(tk).args:"";
+    const args=[`first:${TAKES}`,`speciesId:"${tk.id}"`,tk.period,tk.sort==="clear"?'sortBy:"score"':"",tod,more&&tk.cursor?`after:"${tk.cursor}"`:""].filter(Boolean).join(",");
+    const st=await gql(`detections(${args}){totalCount pageInfo{hasNextPage endCursor} nodes{id timestamp confidence soundscape{url startTime endTime}}}`+(tod&&!more?` n:timeOfDayDetectionCounts(${tk.period||ever()},speciesId:"${tk.id}",${tod}){count}`:""));
+    if(takes!==tk||(tk.tod||"")!==part) return;
     const d=st.detections; tk.nodes=more?tk.nodes.concat(d.nodes):d.nodes; tk.total=d.totalCount; tk.cursor=d.pageInfo.hasNextPage?d.pageInfo.endCursor:null;
+    if(tod&&!more) tk.todN=(st.n||[]).reduce((a,x)=>a+x.count,0);
     drawTakes(tk);
   }catch(e){ if(takes===tk&&!tk.nodes.length) tk.el.querySelector(".takes-top").innerHTML='<div class="takes-head"><p>Could not fetch its songs just now. Tap the bird to try again.</p></div>'; }
 }
 function drawTakes(tk){
-  const el=tk.el, left=tk.total-tk.nodes.length, dated=tk.multi&&tk.sort==="clear", pill=(label,on)=>{const p=document.createElement("button"); p.type="button"; p.className="pill"; p.textContent=label; if(on!==undefined)p.setAttribute("aria-pressed",String(on)); return p;};
+  const part=tk.tod&&TOD.find(x=>x[0]===tk.tod), some=part?Math.max(tk.todN||0,tk.nodes.length):tk.total;
+  const el=tk.el, left=some-tk.nodes.length, dated=tk.multi&&tk.sort==="clear", pill=(label,on)=>{const p=document.createElement("button"); p.type="button"; p.className="pill"; p.textContent=label; if(on!==undefined)p.setAttribute("aria-pressed",String(on)); return p;};
   const top=el.querySelector(".takes-top"), body=el.querySelector(".takes-body"), extra=el.querySelector(".takes-extra");
   el.insertBefore(el.querySelector(".twinbox"),extra); el.insertBefore(el.querySelector(".verdict"),extra);      /* they sit under a song in the list: lift them out before it is redrawn */
   top.innerHTML=""; body.innerHTML=""; el.classList.toggle("dated",dated);
   const head=document.createElement("div"); head.className="takes-head";
   const w=songWord(tk.id);
   head.innerHTML=`<p>${tk.total} ${tk.named?esc(tk.name)+" ":""}${w}${tk.total===1?"":"s"} ${esc(tk.words)}. ${tk.total===1?"Tap the picture to hear it, or drag across it to hear just that part":"Tap a picture to hear that "+w+", or drag across one to hear just that part"}.</p>`; el.classList.toggle("solo",tk.total===1);
+  if(part){ const r=todRange(tk);                                                /* with a part of the day chosen, say how many of them fall in it, and which hours it means */
+    head.firstChild.textContent=`${some||"None"} of the ${tk.total} ${tk.named?tk.name+" ":""}${w}s ${tk.words} ${some===1?"was":"were"} ${part[2]}, ${clockM(r.from)} to ${clockM(r.to)}.${some?` Tap a picture to hear that ${w}, or drag across one to hear just that part.`:""}`; }
   const sort=document.createElement("div"); sort.className="takes-sort";
   if(tk.total>1) [["new","Newest"],["clear","Clearest"]].forEach(([k,label])=>{
     const p=pill(label,tk.sort===k);
@@ -1773,7 +1798,13 @@ function drawTakes(tk){
   });
   sort.appendChild(soundPill());
   const x=pill("Close"); x.onclick=e=>{e.stopPropagation(); closeTakes()}; sort.appendChild(x);
-  head.appendChild(sort); top.appendChild(head);
+  head.appendChild(sort);
+  if(tk.total>1){ const tod=document.createElement("div"); tod.className="takes-sort takes-tod"; tod.setAttribute("role","group"); tod.setAttribute("aria-label","Time of day");
+    TOD.forEach(([k,label])=>{ const p=pill(label,tk.tod===k);                     /* tap the chosen part again for every hour */
+      p.onclick=()=>{ tk.tod=tk.tod===k?"":k; tk.cursor=null; tod.querySelectorAll("[aria-pressed]").forEach(x=>x.setAttribute("aria-pressed",String(!!tk.tod&&x===p))); fetchTakes(tk); };
+      tod.appendChild(p); });
+    head.appendChild(tod); }
+  top.appendChild(head);
   const grid=document.createElement("div"); grid.className="takes-grid"; let day="";
   tk.nodes.forEach(n=>{
     if(tk.multi&&!dated&&n.timestamp.slice(0,10)!==day){day=n.timestamp.slice(0,10); const h=document.createElement("p"); h.className="takes-day"; h.textContent=niceDay(day); grid.appendChild(h);}
@@ -1790,8 +1821,8 @@ function drawTakes(tk){
   body.appendChild(grid);
   const open=(tk.first&&tk.nodes.find(n=>n.id===tk.first))||(tk.vbar&&tk.nodes.find(n=>!VERD[n.id]))||tk.nodes[0];                /* with her link, start on the first song still to judge */
   if(!tk.spec._det&&open) showSpec(tk.spec,open,specCap(open,tk.multi)); else placeJudge();
-  if(tk.cursor&&left>0){
-    const m=pill(`Show ${Math.min(TAKES,left)} more (${left} left)`); m.classList.add("takes-more");
+  if(tk.cursor&&(left>0||part)){
+    const m=pill(left>0?`Show ${Math.min(TAKES,left)} more (${left} left)`:"Show more"); m.classList.add("takes-more");
     m.onclick=()=>{m.disabled=true; fetchTakes(tk,true)}; body.appendChild(m);
   }
 }
@@ -1804,6 +1835,7 @@ function applyFind(){
   let nc=0; document.querySelectorAll("#crit .plate").forEach(p=>{ const hit=words.every(w=>(p.dataset.find||"").includes(w)); p.hidden=!hit; if(hit) nc++; });
   $("critSec").hidden=words.length>0&&!nc;
   const slot=document.querySelector("#life .slot"); if(slot) slot.hidden=words.length>0;
+  document.querySelectorAll("#life .lgroup").forEach(h=>{ const g=h.nextElementSibling; h.hidden=g.hidden=!g.querySelector(".plate:not([hidden])"); });   /* in family order, a family with no match goes with its heading */
   if(!words.length){ note.hidden=true; return; }
   const no=vetoCount(), match=id=>{ const nm=(UNSURE.nm||{})[id]; return nm&&words.every(w=>nm.toLowerCase().includes(w)); }, out=id=>no[id]>=((UNSURE.n||{})[id]||Infinity);
   const doubt=[...(UNSURE.ids||[])].filter(id=>match(id)&&!out(id)).map(id=>UNSURE.nm[id]).sort(), gone=[...(UNSURE.ids||[])].filter(id=>match(id)&&out(id)).map(id=>UNSURE.nm[id]).sort();
@@ -1811,6 +1843,75 @@ function applyFind(){
   note.innerHTML=(n?`${plural(n,"bird")} on the Haus list.`:`Nothing on the Haus list has “${esc(findQ.trim())}” in its name.`)+(nc?` ${nc===1?"One":nc} among the other critters, below.`:"")+(doubt.length?` Not sure yet: <a href="#unsure">${doubt.map(esc).join(", ")}</a>.`:"")+(gone.length?` Disagreed with: <a href="#unsure">${gone.map(esc).join(", ")}</a>.`:"");
 }
 $("find").addEventListener("input",e=>{ findQ=e.target.value; closeTakes(); applyFind(); });
+/* The order of the Haus list. "Most heard" is the station's own order. "Family order" follows the family tree (tree.json), earliest
+   branches first, as a field guide does. "Newest" and "Last heard" need the day each bird was first and last heard. The station has
+   no field for that, so the page asks which birds sang on each day (topSpecies, one for each day, sixty days a request), keeps the
+   answer, and afterwards asks only about the days since: when one of those two orders is chosen, and at most every three hours. */
+const SORTS=["count","new","last","family"], SORT_KEY="haus-list-sort", WHEN_KEY="haus-list-when", WHEN_TTL=3*36e5;
+let lifeSort="count"; try{ const s=localStorage.getItem(SORT_KEY); if(SORTS.includes(s)) lifeSort=s; }catch(e){}
+let WHEN=null; try{ WHEN=JSON.parse(localStorage.getItem(WHEN_KEY)); }catch(e){}
+if(!WHEN||!WHEN.sp||!WHEN.thru) WHEN=null;
+let whenBusy=false, whenFail=0, whenRedo=0, FAM=null, famBusy=false, LIFE_DAY={day:"",start:"",heard:new Set(),fresh:new Set()};
+const nextDay=d=>new Date(Date.parse(d+"T12:00:00Z")+864e5).toISOString().slice(0,10);
+async function fetchWhen(redo){
+  if(whenBusy||!LIFE_DAY.day) return; whenBusy=true;
+  try{
+    const old=redo?null:WHEN, sp=old?JSON.parse(JSON.stringify(old.sp)):{}, end=LIFE_DAY.day, days=[];
+    for(let d=old?old.thru:LIFE_DAY.start; d<=end&&days.length<1200; d=nextDay(d)) days.push(d);      /* the last day asked about was not over then, so it is asked again */
+    for(let i=0;i<days.length;i+=60){
+      const part=days.slice(i,i+60), st=await gql(part.map((d,j)=>`d${j}:topSpecies(limit:300,${span(d)}){speciesId}`).join(" "));
+      part.forEach((d,j)=>(st["d"+j]||[]).forEach(t=>{ const w=sp[t.speciesId]||(sp[t.speciesId]=[d,d]); if(d<w[0]) w[0]=d; if(d>w[1]) w[1]=d; }));
+    }
+    WHEN={at:Date.now(),thru:end,sp}; whenFail=0; try{localStorage.setItem(WHEN_KEY,JSON.stringify(WHEN))}catch(e){}
+  }catch(e){ whenFail=Date.now(); }
+  whenBusy=false; relist();
+}
+/* where each bird sits in the family tree, top to bottom as the tree is drawn, and the family it belongs to */
+async function famOrder(){
+  if(FAM||famBusy) return; famBusy=true;
+  const [T,N]=await Promise.all([treeData(),nameNotes()]), at={}; let i=0;
+  if(T&&T.tree) (function walk(n){ if(n.s){ const v={i:i++,f:n.f||""}; at[n.s]=v; (n.a||[]).forEach(a=>{ at[a]??=v; }); } else [...n.c].reverse().forEach(walk); })(T.tree);
+  FAM={at,N:N||{},en:(T&&T.fam)||{}}; famBusy=false; relist();
+}
+function paintSort(){ document.querySelectorAll("#lifeSort .pill").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===lifeSort))); }
+function relist(){ orderLife(); reattachTakes(); applyFind(); }
+function orderLife(){
+  const lg=$("life"), plates=[...lg.querySelectorAll(".plate")], slot=lg.querySelector(".slot"), note=$("sortNote"), dated=lifeSort==="new"||lifeSort==="last";
+  const rank=p=>+p.dataset.rank||0, byRank=(a,b)=>rank(a)-rank(b), today=LIFE_DAY.day; let say="";
+  if(takes&&lg.contains(takes.el)) takes.el.remove();                           /* an open list of songs is put back under its bird by reattachTakes */
+  plates.forEach(p=>{ const w=p.querySelector(".when"); if(w) w.remove(); });
+  lg.replaceChildren(); lg.classList.remove("grouped");
+  if(dated){
+    const stale=!WHEN||WHEN.thru!==today||Date.now()-WHEN.at>WHEN_TTL;
+    const redo=!stale&&Date.now()-whenRedo>WHEN_TTL&&plates.some(p=>!WHEN.sp[p.dataset.sp]&&!LIFE_DAY.heard.has(p.dataset.sp));   /* a listed bird the kept answer does not know: ask about every day again, once */
+    if(plates.length&&(stale||redo)&&!whenBusy&&Date.now()-whenFail>12e4){ if(redo) whenRedo=Date.now(); fetchWhen(redo); }
+    if(!WHEN&&plates.length) say=whenFail&&!whenBusy?"Could not fetch the dates just now, so the list is most heard first. It will try again shortly.":"Checking when each bird was heard.";
+  }
+  if(lifeSort==="family"&&!FAM) famOrder();
+  if(dated&&WHEN){
+    const first=lifeSort==="new", dayMs=d=>Date.parse(d+"T00:00:00-07:00"), words=first?"first heard ":"last heard ";
+    const at=p=>{ const id=p.dataset.sp, w=WHEN.sp[id], d=latest[id];
+      if(first){ const day=LIFE_DAY.fresh.has(id)?today:w?w[0]:LIFE_DAY.heard.has(id)?today:""; return {ms:day?dayMs(day):-1,day}; }
+      if(d) return {ms:Date.parse(d.timestamp),day:d.timestamp.slice(0,10),ts:d.timestamp};      /* among the newest songs on the Now tab: known to the second */
+      const day=LIFE_DAY.heard.has(id)?today:w?w[1]:""; return {ms:day?dayMs(day):-1,day}; };
+    plates.forEach(p=>{ p._at=at(p); const box=p.querySelector(".mini .n"); if(!box||!p._at.day) return;
+      const s=document.createElement("span"); s.className="n when"; s.textContent=words+(p._at.day!==today?shortDay(p._at.day):p._at.ts?"at "+clock(p._at.ts):"today"); box.after(s); });
+    plates.sort((a,b)=>b._at.ms-a._at.ms||byRank(a,b)); lg.append(...plates);
+  }else if(lifeSort==="family"&&FAM){
+    const groups=new Map();
+    plates.forEach(p=>{ const sci=p.dataset.sci||"", leaf=FAM.at[sci], n=FAM.N[sci]||{}, fam=(leaf&&leaf.f)||n.family||"";
+      p._pos=leaf?leaf.i:Infinity; const g=groups.get(fam)||groups.set(fam,{fam,en:FAM.en[fam]||n.familyEn||"",pos:Infinity,list:[]}).get(fam); g.list.push(p); g.pos=Math.min(g.pos,p._pos); });
+    lg.classList.add("grouped");
+    [...groups.values()].sort((a,b)=>(!a.fam)-(!b.fam)||(a.pos===b.pos?a.fam.localeCompare(b.fam):a.pos-b.pos)).forEach(g=>{   /* a bird with no family in the tree's data goes in a last group */
+      const h=document.createElement("h3"), box=document.createElement("div"); h.className="lgroup"; box.className="album";
+      h.textContent=g.fam?(g.en||g.fam):"Family not known"; if(g.fam&&g.en){ const sci=document.createElement("span"); sci.textContent="· "+g.fam; h.append(" ",sci); }
+      box.append(...g.list.sort((a,b)=>(a._pos===b._pos?0:a._pos-b._pos)||byRank(a,b))); lg.append(h,box); });
+  }else lg.append(...plates.sort(byRank));
+  if(slot){ if(lg.classList.contains("grouped")){ const box=document.createElement("div"); box.className="album"; box.appendChild(slot); lg.appendChild(box); } else lg.appendChild(slot); }
+  note.textContent=say; note.hidden=!say;
+}
+$("lifeSort").addEventListener("click",e=>{ const k=e.target.dataset.k; if(!k||k===lifeSort) return; lifeSort=k; try{localStorage.setItem(SORT_KEY,k)}catch(_){} paintSort(); closeTakes(); relist(); });
+paintSort();
 async function load(){
   /* A failed fetch must never blank the page: fall back to the last good answer, and try again shortly. */
   let st, stale=false; clearTimeout(retry);
@@ -1838,6 +1939,7 @@ async function load(){
   const firstToday=t=>lifeCount[t.species.id]!==undefined && lifeCount[t.species.id]<=t.count;
   /* "New here" only means something once the Haus has history: at least one species heard before today. */
   const todayIds=new Set(today.filter(firstToday).map(t=>t.species.id));
+  LIFE_DAY={day:phx(0),start:(st.earliestDetectionAt||"2026-12-01").slice(0,10),heard:new Set(today.map(t=>t.species.id)),fresh:todayIds};   /* for the order of the Haus list */
   const hasHistory=life.some(t=>!todayIds.has(t.species.id));
   const isLifer=t=>hasHistory && firstToday(t);
   $("todayNote").textContent=hasHistory?"One mark for every song. Tap a photo for the bird’s own page, or its name to hear every song it sang today.":"Day one at the Haus, so every bird is a first. Tap a photo for the bird’s own page, or its name to hear every song it sang today.";
@@ -1914,6 +2016,7 @@ async function load(){
   $("lifeNote").textContent=life.length?`${life.length} species heard here so far. Tap a photo for the bird’s own page, or its name to hear every song it has sung here. Your own life list is the ones you catch yourself.`:"Every species the microphone has ever heard here.";
   const plate=(t,prefix,to)=>{
     const w=songWord(t.species.id), b=document.createElement("div"); b.className="plate"; b.dataset.find=(t.species.commonName+" "+(t.species.scientificName||"")+" "+kindOf(t.species.id)).toLowerCase();
+    b.dataset.sp=t.species.id; b.dataset.sci=t.species.scientificName||""; b.dataset.rank=to.children.length;      /* for the order of the Haus list */
     b.innerHTML=`<a class="cover" href="#bird-${esc(t.species.id)}" aria-label="Open the ${esc(t.species.commonName)} page"></a>`;
     /* The album shows the larger photo (400 wide, sharp on a phone); the small one only if the larger will not load. */
     { const big=t.species.imageUrl, small=t.species.thumbnailUrl, cv=b.firstChild; cv.style.backgroundImage=`url("${big||small}")`;
@@ -1930,6 +2033,7 @@ async function load(){
   $("critNote").textContent=crit.length?`Not birds, so ${crit.length===1?"it stays":"they stay"} off the Haus list, out of every count and out of the family tree. Tap a photo for its own page, or its name to hear every recording.`
     :"None yet. The microphone can also name some of the mammals, frogs, toads and insects around Prescott, such as the Cliff Chipmunk, the Rock Squirrel and the Coyote. They are not birds, so they will be kept here, off the Haus list and out of every count.";
   const slot=document.createElement("div"); slot.className="slot"; slot.textContent="saved for whoever sings next"; lg.appendChild(slot);
+  orderLife();
   reattachTakes();
   applyFind();
 }
