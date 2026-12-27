@@ -891,7 +891,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.66";
+const VERSION="2026-12-27.67";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1965,7 +1965,7 @@ async function load(){
   setUnsure(st,st.life||[]); unsureDone(); drawDoubt();
   const keep=t=>!UNSURE.ids.has(t.species.id), notVetoed=d=>!(verdOn()&&VERD[d.id]&&VERD[d.id].v==="no");   /* a song she disagreed with is not shown as that bird */
   const bird=x=>!isCrit(x.species.id), heardAll=st.detections.nodes.filter(keep).filter(notVetoed), lifeAll=(st.life||[]).filter(keep);
-  const dets=heardAll.filter(bird), today=(st.today||[]).filter(keep).filter(bird), life=lifeAll.filter(bird), crit=lifeAll.filter(t=>!bird(t));   /* other critters never count as birds */
+  const dets=heardAll.filter(bird), today=dropVetoed({top:(st.today||[]).filter(keep).filter(bird)},d=>d===phx(0)).top, life=lifeAll.filter(bird), crit=lifeAll.filter(t=>!bird(t));   /* other critters never count as birds; a song she marked wrong today is off today's sheet and out of today's counts */
   latest={}; heardAll.forEach(d=>{latest[d.species.id]??=d});
   INTRO.data={best:[...dets].sort((a,b)=>b.confidence-a.confidence)[0],songs:life.reduce((a,t)=>a+t.count,0),birds:life.length,since:st.earliestDetectionAt,
     faces:life.slice(0,12).map(t=>t.species.thumbnailUrl||t.species.imageUrl).filter(Boolean)}; introFill();
@@ -2137,7 +2137,7 @@ const rangeWords=()=>({today:"today",7:"in the last 7 days",30:"in the last 30 d
 async function showDay(){
   drawFeedViews(); const D=phx(dayOff), mine=++seq; $("dayLabel").textContent=dayOff===0?"Today":niceDay(D); $("dayNext").disabled=dayOff>=0;
   const st=await gql(`t:timeOfDayDetectionCounts(${span(D,D)}){count species{id commonName} bins{key count}} c:counts(${span(D,D)}){detections species}`);
-  if(mine!==seq)return; await unsureReady; dropUnsure(st);
+  if(mine!==seq)return; await unsureReady; dropUnsure(st); dropVetoed(st,d=>d===D);
   const rows=byHour(st.t), sun=sunHours(D), early=[...rows].sort((a,b)=>a.first-b.first)[0];
   const perHour=Array(24).fill(0); rows.forEach(r=>r.hours.forEach((c,h)=>perHour[h]+=c)); const busy=perHour.indexOf(Math.max(...perHour));
   $("dayFacts").innerHTML=rows.length?`<li><span>Songs</span><b>${st.c.detections}</b></li><li><span>Different birds</span><b>${st.c.species}</b></li>
@@ -2153,9 +2153,10 @@ async function showSummary(){
   const mine14=offIds.length?`x:detections(first:100,speciesIds:[${offIds.map(i=>`"${i}"`).join(",")}],${span(days[0],days[13])}){nodes{timestamp species{id}}} `:"";
   const st=await gql(mine14+`top:topSpecies${arg("limit:40",p)}{count species{id commonName scientificName thumbnailUrl imageUrl ebirdUrl wikipediaUrl}} c:counts${arg(p)}{detections species} t:timeOfDayDetectionCounts${arg(p)}{count species{id commonName} bins{key count}} `+
     days.map((d,i)=>`d${i}:counts(${span(d,d)}){detections species}`).join(" "));
-  if(mine!==seq)return; await unsureReady; dropUnsure(st);
+  if(mine!==seq)return; await unsureReady; dropUnsure(st); dropVetoed(st,vetoRange());
   const off={}; ((st.x||{}).nodes||[]).forEach(x=>{const e=off[x.timestamp.slice(0,10)]??={dets:0,species:new Set()}; e.dets++; e.species.add(x.species.id);});
   days.forEach((d,i)=>{const u=off[d]; if(u) st["d"+i]={detections:Math.max(0,st["d"+i].detections-u.dets),species:Math.max(0,st["d"+i].species-u.species.size)};});
+  days.forEach((d,i)=>{const n=(st.vetoDays||{})[d]; if(n) st["d"+i]={...st["d"+i],detections:Math.max(0,st["d"+i].detections-n)};});   /* songs she marked wrong leave the daily totals as well */
   const rows=byHour(st.t), perHour=Array(24).fill(0); rows.forEach(r=>r.hours.forEach((c,h)=>perHour[h]+=c));
   const busy=perHour.indexOf(Math.max(...perHour)), top=st.top[0], early=[...rows].sort((a,b)=>a.first-b.first)[0];
   $("sumFacts").innerHTML=st.c.detections?`<li><span>Songs ${rangeWords()}</span><b>${st.c.detections}</b></li><li><span>Different birds</span><b>${st.c.species}</b></li>
@@ -2175,7 +2176,7 @@ async function showSummary(){
 async function showPatterns(){
   const mine=++seq, p=period();
   const st=await gql(`t:timeOfDayDetectionCounts${arg(p)}{count species{id commonName} bins{key count}}`);
-  if(mine!==seq)return; await unsureReady; dropUnsure(st);
+  if(mine!==seq)return; await unsureReady; dropUnsure(st); dropVetoed(st,vetoRange());
   const rows=byHour(st.t), sun=sunHours(phx(0)), perHour=Array(24).fill(0); rows.forEach(r=>r.hours.forEach((c,h)=>perHour[h]+=c));
   const total=perHour.reduce((a,b)=>a+b,0);
   columns($("patHours"),perHour.map((v,h)=>({v,dim:h<Math.floor(sun.rise)||h>Math.floor(sun.set),tick:h%3===0?hourShort(h):"",tip:`${hourName(h)} · ${plural(v,"song")}`})),{label:"Songs by hour of the day"});
@@ -2190,6 +2191,21 @@ function dropUnsure(st){
   if(st.t){const gone=st.t.filter(out); st.t=st.t.filter(x=>!out(x));
     if(st.c) st.c={detections:st.c.detections-gone.reduce((a,x)=>a+x.count,0),species:st.c.species-gone.length};}
   if(st.top) st.top=st.top.filter(x=>!UNSURE.ids.has(x.species.id)&&!isCrit(x.species.id));
+  return st;
+}
+/* A song she marked as wrong (another bird, or not a bird at all) is taken back out of a tab's numbers too: out of its bird's
+   hours and count, and the bird leaves the tab if that was its only song there. The station's totals know nothing of her verdicts. */
+const vetoRange=()=>{ const a=range==="all"?"":range==="today"?phx(0):phx(-(+range-1)); return d=>d>=a; };
+function dropVetoed(st,inRange){
+  if(!verdOn()) return st;
+  const gone={}; Object.values(VERD).forEach(v=>{ if(v.v!=="no"||!v.ts) return; const t=new Date(v.ts).getTime(); if(isNaN(t)) return;
+    const d=new Date(t-7*3600e3), day=d.toISOString().slice(0,10); if(inRange(day)) (gone[String(v.sp)]??=[]).push({day,h:d.getUTCHours()}); });   /* the Haus keeps Arizona time, seven hours behind UTC all year */
+  let dets=0, sp=0;
+  if(st.t){ st.t.forEach(t=>{ (gone[t.species.id]||[]).forEach(g=>{ const b=t.bins.find(b=>Math.floor(b.key)%24===g.h&&b.count>0)||t.bins.find(b=>b.count>0); if(b&&t.count>0){ b.count--; t.count--; dets++; } }); });
+    sp=st.t.filter(t=>t.count<=0).length; st.t=st.t.filter(t=>t.count>0); }
+  if(st.top){ let d2=0, s2=0; st.top.forEach(t=>{ const n=Math.min(t.count,(gone[t.species.id]||[]).length); t.count-=n; d2+=n; if(n&&t.count<=0) s2++; }); st.top=st.top.filter(t=>t.count>0); if(!st.t){ dets=d2; sp=s2; } }
+  if(st.c) st.c={detections:Math.max(0,st.c.detections-dets),species:Math.max(0,st.c.species-sp)};
+  st.vetoDays={}; Object.values(gone).flat().forEach(g=>{ st.vetoDays[g.day]=(st.vetoDays[g.day]||0)+1; });
   return st;
 }
 /* ---------- a page for each bird on the Haus list ---------- */
