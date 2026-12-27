@@ -216,6 +216,7 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 .playing .disc svg{display:none}.playing .disc .bars{display:flex}
 .hear-label b{display:block;font:600 17px/1.2 var(--body)}
 .hear-label small{font:400 13px/1.3 var(--mono);color:var(--muted)}
+#hPlay .hear-label small,.when.says{font:400 14.5px/1.4 var(--body)}   /* mono is for what was recorded (a time, a count, how sure); a sentence from the page is in the body font */
 .about{color:var(--muted);max-width:62ch;margin:18px 0 0;font-size:15.5px}
 .more{margin:12px 0 0;font:600 15px/1.3 var(--body)}
 .more a{color:var(--jay);text-underline-offset:3px}
@@ -317,7 +318,7 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 /* every song of one bird, opened under wherever the bird was tapped */
 .takes{grid-column:1/-1;padding:0 0 16px;color:var(--ink)}
 .takes-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:12px 14px;padding:2px 0 12px}   /* the opening line with Close at its right; the choices get rows of their own underneath */
-.takes-head p{margin:0;font:400 12.5px/1.4 var(--mono);color:var(--muted)}
+.takes-head p{margin:0;font:400 14.5px/1.4 var(--body);color:var(--muted)}
 .takes-sort{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 .takes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
 .takes.dated .takes-grid{grid-template-columns:repeat(auto-fill,minmax(232px,1fr))}
@@ -462,6 +463,7 @@ dialog{overscroll-behavior:contain}
 .ref .refkinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex:1 0 100%}   /* a listening grid: one row for each kind of recording */
 .ref .reflead{flex:1 0 100%;font:600 13.5px/1.3 var(--body);color:var(--ink)}
 .refcred{flex:1 1 100%;margin:0;font:400 11.5px/1.5 var(--mono);color:var(--muted)}
+.refcred.refmore,.refcred.says{font:400 14px/1.4 var(--body)}   /* a sentence from the page, not a recording's credit line */
 .ref .refcred a{color:inherit}
 .ref .reflink{display:inline-flex;align-items:center;min-height:44px;margin-right:8px;font:600 15px/1.3 var(--body);color:var(--jay);text-decoration:none}   /* these leave the page, so they read as links, not as buttons */
 .ref .reflink span{text-decoration:underline;text-underline-offset:3px}
@@ -521,11 +523,11 @@ button.nm[aria-expanded="true"],.rowbtn[aria-expanded="true"]{color:var(--jay)}
 .plate .seenlink svg{width:15px;height:15px;flex:none;fill:none;stroke:var(--jay);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .plate .mini.seenm .eye{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--rule);border-radius:50%;color:var(--jay)}
 .plate .mini.seenm .eye svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.slot{align-self:start;aspect-ratio:1/1;border:2px dashed var(--rule);display:grid;place-items:center;text-align:center;color:var(--muted);font:400 12.5px/1.4 var(--mono);padding:10px}
+.slot{align-self:start;aspect-ratio:1/1;border:2px dashed var(--rule);display:grid;place-items:center;text-align:center;color:var(--muted);font:400 14px/1.4 var(--body);padding:10px}
 
 .vertag{margin-left:auto;color:var(--muted);font:400 10.5px/1.4 var(--mono);letter-spacing:.03em;white-space:nowrap}   /* the owner sees which version this is: at the right, level with the foot of the name, clear of the phone's blurred strip */
 .vertag[hidden]{display:none}
-footer{color:var(--muted);font:400 12px/1.6 var(--mono);margin-top:54px;padding-top:14px;border-top:1px solid var(--rule)}
+footer{color:var(--muted);font:400 14px/1.5 var(--body);margin-top:54px;padding-top:14px;border-top:1px solid var(--rule)}
 footer a{color:inherit}
 /* spectrogram: time runs left to right, pitch bottom to top (0 to 10 kHz), darker is louder */
 .spec{position:relative;height:120px;margin:16px 0 0;overflow:hidden;cursor:pointer;border-block:1px solid var(--rule);
@@ -593,8 +595,8 @@ footer a{color:inherit}
 .mastr .share{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;background:none;border:1px solid var(--control);border-radius:999px;padding:8px 13px;font:400 13px/1.3 var(--mono);color:var(--muted);cursor:pointer}
 .mastr .share:hover{color:var(--ink)}
 .share svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-#pull{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-70px);z-index:70;background:var(--ink);color:var(--paper);font:400 13px/1.3 var(--mono);padding:9px 16px;border-radius:999px;pointer-events:none;white-space:nowrap;opacity:0}
-#toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,8px);z-index:30;background:var(--ink);color:var(--paper);font:400 13px/1.3 var(--mono);padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap}
+#pull{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-70px);z-index:70;background:var(--ink);color:var(--paper);font:600 14px/1.3 var(--body);padding:9px 16px;border-radius:999px;pointer-events:none;white-space:nowrap;opacity:0}
+#toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,8px);z-index:30;background:var(--ink);color:var(--paper);font:600 14px/1.3 var(--body);padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #heard{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,24px);z-index:40;display:flex;align-items:center;gap:12px;
   max-width:min(420px,calc(100vw - 28px));padding:9px 20px 9px 9px;border-radius:999px;background:var(--ink);color:var(--paper);text-decoration:none;
@@ -1982,8 +1984,8 @@ function refStrip(sp){
     const ok=r=>r&&/^https:\/\/xeno-canto\.org\/\d+\/download$/.test(r.url)&&/^https:\/\/xeno-canto\.org\/\d+$/.test(r.page||"");
     const start=b=>{ cur=b; const k=b._k, list=b._list, r=list[at[k]];
       now.innerHTML=`${XC_WORDS[k]} ${at[k]+1} of ${list.length}${k==="other"&&r.type?" ("+esc(r.type)+")":""} · ${r.len|0} s · ${esc(r.rec||"")}${r.loc?" · "+esc(r.loc):""}${r.lic?" · "+esc(r.lic):""} · <a href="${esc(r.page)}" target="_blank" rel="noopener">xeno-canto ${esc(r.id||"")}</a>`;
-      now.hidden=false; next.hidden=list.length<2; next.textContent=`Next ${XC_WORDS[k].toLowerCase()} (now ${at[k]+1} of ${list.length})`;
-      playRef(b,r.url,Math.min(31,(r.len|0)+1)).catch(()=>{ stopAll(); now.textContent="Tap once more to play it."; }); };
+      now.classList.remove("says"); now.hidden=false; next.hidden=list.length<2; next.textContent=`Next ${XC_WORDS[k].toLowerCase()} (now ${at[k]+1} of ${list.length})`;
+      playRef(b,r.url,Math.min(31,(r.len|0)+1)).catch(()=>{ stopAll(); now.textContent="Tap once more to play it."; now.classList.add("says"); }); };
     XC_KINDS.forEach(k=>{ const list=(e.types[k]||[]).filter(ok); if(!list.length) return; at[k]=0;
       const b=document.createElement("button"); b.type="button"; b.className="btn refplay"; b._k=k; b._list=list;
       b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg><span>${XC_WORDS[k]}</span>`;
@@ -2525,7 +2527,7 @@ async function firstSong(id,day){
 }
 async function showBird(){
   const id=birdId(), mine=++seq, hand=grow, box=$("v-bird"); grow=false; if(!id) return;
-  const say=(name,msg)=>{$("bName").textContent=name; $("bWhen").textContent=msg;};
+  const say=(name,msg)=>{$("bName").textContent=name; $("bWhen").textContent=msg; $("bWhen").classList.add("says");};
   if(box.dataset.id!==id){
     box.dataset.id=id; $("bSciNote").hidden=true; ["bName","bSci","bWhen","bAbout","bLinks","bFacts","bHours","bDays","bHoursNote","bSongsBtn"].forEach(k=>$(k).innerHTML="");
     $("bPic").style.backgroundImage=""; $("bPic").innerHTML=""; delete $("bPic").dataset.gal; $("bPic").setAttribute("role","img"); $("bSpec").hidden=true; $("bSpec")._det=null; $("bPlay").hidden=true; $("bSongs").hidden=true; $("bKick").textContent="On the Haus list";
@@ -2540,7 +2542,7 @@ async function showBird(){
   const sp=d.species, st=d.station, total=st.newest.totalCount, newest=st.newest.nodes[0], best=st.best.nodes[0];
   if(!sp||!total||!newest) return say(sp?sp.commonName:"Unknown bird","The microphone has not heard this one at the Haus yet.");
   $("bName").textContent=sp.commonName; sciName($("bSci"),sp); sciNote($("bSciNote"),sp,true);
-  $("bWhen").textContent=`Last heard ${whenLong(newest.timestamp)} · ${ago(newest.timestamp)}`;
+  $("bWhen").classList.remove("says"); $("bWhen").textContent=`Last heard ${whenLong(newest.timestamp)} · ${ago(newest.timestamp)}`;
   if(!$("bPic").style.backgroundImage) $("bPic").style.backgroundImage=`url("${sp.imageUrl||sp.thumbnailUrl}")`;
   $("bPic").setAttribute("aria-label",sp.commonName);
   heroPhoto(sp).then(u=>{if(u&&birdId()===id) $("bPic").style.backgroundImage=`url("${u}")`;});
