@@ -860,11 +860,11 @@ footer a{color:inherit}
   <div id="passStep1">
     <p>Once enrolled, this device can approve with Face ID. You need a one-time code.</p>
     <label class="passrow">The code<input id="passCode" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="8 digits"></label>
-    <label class="passrow">What to call this device<input id="passName" maxlength="40" autocomplete="off" placeholder="For example: my phone"></label>
     <div class="reqrow"><small></small><span><button class="pill" type="button" data-act="close">Close</button><button class="pill go" type="button" id="passNext">Continue</button></span></div>
   </div>
   <div id="passStep2" hidden>
-    <p>The code is right. Now confirm it is you.</p>
+    <p>The code is right. Name this device, then confirm it is you.</p>
+    <label class="passrow">What to call this device<input id="passName" maxlength="40" autocomplete="off"></label>
     <div class="reqrow"><small></small><span><button class="pill" type="button" data-act="close">Close</button><button class="pill go" type="button" id="passGo">Confirm with Face ID</button></span></div>
   </div>
   <p id="passSay" role="status"></p>
@@ -957,7 +957,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.81";
+const VERSION="2026-12-27.82";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -2523,19 +2523,19 @@ const relayPost=async(path,body)=>{ try{ const r=await fetch(RELAY+path,{method:
 /* Enrollment is two taps on purpose. The first sends the code and gets the relay's challenge; the second calls for Face ID
    straight from the tap, because a phone only makes a passkey in direct answer to a tap. */
 let passWait=null;
-async function passBegin(code,name){
+async function passBegin(code){
   if(!passCan()) return "This device cannot make a passkey.";
-  const a=await relayPost("/passkeys/begin",{code,name}); if(!a.ok) return a.status===403?"That code is not right.":a.status===0?"Could not reach the relay. Try again.":"No code is waiting. Ask for a new one.";
+  const a=await relayPost("/passkeys/begin",{code}); if(!a.ok) return a.status===403?"That code is not right.":a.status===0?"Could not reach the relay. Try again.":"No code is waiting. Ask for a new one.";
   passWait=a.j; return "";
 }
-async function passFinish(){
+async function passFinish(name){
   const j=passWait; if(!j) return "Start again with the code.";
-  let cred; try{ cred=await navigator.credentials.create({publicKey:{challenge:unb64u(j.challenge),rp:j.rp,user:{id:unb64u(j.user.id),name:j.user.name,displayName:j.name||j.user.name},
+  let cred; try{ cred=await navigator.credentials.create({publicKey:{challenge:unb64u(j.challenge),rp:j.rp,user:{id:unb64u(j.user.id),name:j.user.name,displayName:name||j.name||j.user.name},
     pubKeyCredParams:[{type:"public-key",alg:-7}],authenticatorSelection:{residentKey:"preferred",userVerification:"required"},attestation:"none",timeout:120000,
     excludeCredentials:(j.exclude||[]).map(id=>({type:"public-key",id:unb64u(id)}))}}); }catch(e){ return "The passkey was not made ("+String(e&&e.name||"no reason given").slice(0,40)+"). You can try again."; }
   if(!cred||!cred.response.getAuthenticatorData) return "This device cannot finish the enrollment.";
   passWait=null;
-  const f=await relayPost("/passkeys/finish",{challenge:j.challenge,clientDataJSON:b64u(cred.response.clientDataJSON),authData:b64u(cred.response.getAuthenticatorData())});
+  const f=await relayPost("/passkeys/finish",{challenge:j.challenge,clientDataJSON:b64u(cred.response.clientDataJSON),authData:b64u(cred.response.getAuthenticatorData()),name});
   if(!f.ok) return "The enrollment did not go through. Ask for a new code.";
   PASS[f.j.role]=f.j.id; try{ localStorage.setItem(PASSKEY,JSON.stringify(PASS)); }catch(e){}
   return "";
@@ -2830,12 +2830,13 @@ $("passBox").addEventListener("click",async e=>{
   const b=e.target.closest("button"); if(!b) return; const say=$("passSay");
   if(b.dataset.act==="close"){ $("passBox").close(); return; }
   if(b.id==="passNext"){
-    const code=$("passCode").value.replace(/\D/g,""), name=$("passName").value.trim(); if(code.length<8){ say.textContent="Enter the eight-digit code."; return; }
-    b.disabled=true; say.textContent="Checking the code."; const bad=await passBegin(code,name); b.disabled=false;
+    const code=$("passCode").value.replace(/\D/g,""); if(code.length<8){ say.textContent="Enter the eight-digit code."; return; }
+    b.disabled=true; say.textContent="Checking the code."; const bad=await passBegin(code); b.disabled=false;
     if(bad){ say.textContent=bad; return; }
+    $("passName").value=(passWait&&passWait.name)||"";                          /* the name suggested with the code; she may change it */
     say.textContent=""; $("passStep1").hidden=true; $("passStep2").hidden=false;
   }else if(b.id==="passGo"){
-    b.disabled=true; say.textContent="Waiting for Face ID."; const bad=await passFinish(); b.disabled=false;       /* nothing is awaited before the passkey call: the tap is still fresh */
+    b.disabled=true; say.textContent="Waiting for Face ID."; const bad=await passFinish($("passName").value.trim()); b.disabled=false;       /* nothing is awaited before the passkey call: the tap is still fresh */
     if(bad){ say.textContent=bad; return; }
     $("passBox").close(); toast("This device is enrolled."); passPaint(); if(REQS.length) drawRequests(REQS);
   }
