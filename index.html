@@ -424,7 +424,6 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 #setBox h4:has(+div>button[hidden]:only-child){display:none}
 #setBox p.setname{margin:18px 0 0;font:600 15px/1.3 var(--body)}
 #setBox p.setver{margin:16px 0 2px;font:400 11px/1.4 var(--mono);letter-spacing:.04em}
-#setBox .reqrow{margin-top:18px}
 .mastr .gear{padding:8px 11px;position:relative}
 .qdot{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;border-radius:10px;background:var(--jay);color:var(--on-jay);font:600 11px/19px var(--mono);text-align:center;padding:0 5px;box-shadow:0 0 0 2px var(--paper)}
 #reqNewRow{margin:14px 0 6px}#reqForm{margin-top:14px}#reqSay:empty{display:none}
@@ -461,7 +460,12 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
 dialog{overscroll-behavior:contain}
 .passlist{list-style:none;margin:10px 0 0;padding:0}
-.passlist li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--rule)}
+.passlist li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px;padding:12px 0;border-top:1px solid var(--rule)}
+.passlist li>.rw{flex:1 1 0;min-width:0}
+.passlist .btn{min-width:92px}.passlist .btn[hidden]{display:none}        /* "Keep" is as wide as "Remove" and sits exactly where it was */
+#setBox .passlist .rmsay{flex:1 0 100%;margin:0;font:400 15px/1.4 var(--body);color:var(--ink)}
+#setBox .passlist .rmsay:not(:empty){margin:12px 0 0}
+.passlist .rmgo{margin:12px 0 4px}
 .passlist b{display:block;font:600 15px/1.3 var(--body);color:var(--ink)}
 .passlist small{display:block;margin-top:2px;font:400 14px/1.4 var(--body);color:var(--muted)}
 .passlist[hidden]{display:none}
@@ -917,7 +921,6 @@ footer a{color:inherit}
   <p class="setnote said" id="passDone" role="status"></p>
   <p class="setname" id="passListName" hidden>Devices that can approve</p>
   <ul class="passlist" id="passList" hidden></ul>
-  <p class="setnote said" id="passListSay" role="status"></p>
   <p class="setnote passagain" id="passAgainRow" hidden><button class="linkish" id="passAgain" type="button">Set up again</button> Needs a new one-time code.</p>
   </div>
   <p class="setname" id="soundName">How songs play</p>
@@ -2889,26 +2892,33 @@ function passPaint(){
   $("passStateB").textContent=have?"Approvals are set up":"Approvals";
   $("passNote").textContent=PASS.approver?"This device has full access. Each approval is confirmed with Face ID.":have?"This device gives the final yes on a change, with Face ID.":"This device cannot be set up for approvals. Its browser cannot make a passkey.";
 }
-/* The enrolled devices, listed in Settings. Any of them can be removed, but only by an enrolled device, with Face ID:
-   the relay refuses a removal that is not signed. */
+/* The enrolled devices, listed in Settings. Any of them can be removed, but only by a full-access device, with Face ID:
+   the relay refuses a removal that is not signed. The question opens inside the device's own row: "Keep" takes the place of
+   "Remove", so a second tap in the same spot is the safe one, and "Remove with Face ID" is on a line of its own. What happened
+   is said in the row too. A removed device stays as a receipt in its place until the list is next loaded. */
 let passRowsSeen=[];
-async function passListPaint(){
-  if(!RELAY||!ownerKey) return;
-  try{ const r=await fetch(RELAY+"/passkeys",{headers:relayHead()}); if(!r.ok) return; const j=await r.json(); passRowsSeen=j.list||[];
-    let changed=false; for(const k of Object.keys(PASS)) if(PASS[k]&&!(j.ids||{})[PASS[k]]){ delete PASS[k]; changed=true; }       /* this device was removed elsewhere */
-    if(changed){ try{ localStorage.setItem(PASSKEY,JSON.stringify(PASS)); }catch(e){} passPaint(); }
-  }catch(e){ return; }
+/* this device forgets an enrollment the relay no longer knows: it was removed, here or elsewhere */
+function passKnown(ids){
+  let changed=false; for(const k of Object.keys(PASS)) if(PASS[k]&&!ids[PASS[k]]){ delete PASS[k]; changed=true; }
+  if(changed){ try{ localStorage.setItem(PASSKEY,JSON.stringify(PASS)); }catch(e){} passPaint(); pushSync(); }       /* and the relay hears that this phone holds no passkey now */
+}
+function passListDraw(){
   const mine=new Set(Object.values(PASS)), can=!!PASS.approver, ul=$("passList");            /* only a first-tier device manages the list */
   ul.hidden=$("passListName").hidden=!passRowsSeen.length;
-  ul.innerHTML=passRowsSeen.map(d=>`<li><span><b>${esc(d.name)}${mine.has(d.id)?" (this device)":""}</b><small>${d.role==="owner"?"Gives the final yes on a change":"Full access: approves drafts, gives the final yes, manages devices"} · since ${new Date(d.since).toLocaleDateString([], {month:"short",day:"numeric"})}</small></span>${can?`<button class="pill" type="button" data-rm="${esc(d.id)}">Remove</button>`:""}</li>`).join("");
-  if(passRowsSeen.length&&!can) $("passListSay").textContent="";
+  ul.innerHTML=passRowsSeen.map(d=>d.gone?`<li class="gone" tabindex="-1"><span class="rw"><b>${esc(d.name)}</b><small>Removed. It can no longer approve.</small></span></li>`:`<li data-id="${esc(d.id)}"><span class="rw"><b>${esc(d.name)}${mine.has(d.id)?" (this device)":""}</b><small>${d.role==="owner"?"Gives the final yes on a change":"Full access: approves drafts, gives the final yes, manages devices"} · since ${new Date(d.since).toLocaleDateString([], {month:"short",day:"numeric"})}</small></span>${can?`<button class="btn" type="button" data-rm="1" aria-expanded="false"><span>Remove</span><span class="vh"> ${esc(d.name)}</span></button>`:""}<p class="rmsay" role="status"></p>${can?`<button class="btn rmgo" type="button" data-rmgo="1" hidden>Remove<span class="vh"> ${esc(d.name)}</span> with Face ID</button>`:""}</li>`).join("");
 }
+async function passListPaint(){
+  if(!RELAY||!ownerKey) return;
+  try{ const r=await fetch(RELAY+"/passkeys",{headers:relayHead()}); if(!r.ok) return; const j=await r.json(); passRowsSeen=j.list||[]; passKnown(j.ids||{}); }catch(e){ return; }
+  passListDraw();
+}
+/* "" once the device is off the list, else the sentence for its row */
 async function passRemove(id){
-  const a=await relayPost("/passkeys/remove/begin",{id}); if(!a.ok) return false;
-  let cred; try{ cred=await navigator.credentials.get({publicKey:{challenge:unb64u(a.j.challenge),rpId:a.j.rpId,userVerification:"required",timeout:120000,allowCredentials:(a.j.allow||[]).map(x=>({type:"public-key",id:unb64u(x)}))}}); }catch(e){ return false; }
-  if(!cred) return false;
+  const a=await relayPost("/passkeys/remove/begin",{id}); if(!a.ok) return a.status===404?"":a.status===0?"Could not reach the relay. Nothing was removed.":"The relay refused this. Nothing was removed.";       /* 404: it is already gone, which is what she asked for */
+  let cred; try{ cred=await navigator.credentials.get({publicKey:{challenge:unb64u(a.j.challenge),rpId:a.j.rpId,userVerification:"required",timeout:120000,allowCredentials:(a.j.allow||[]).map(x=>({type:"public-key",id:unb64u(x)}))}}); }catch(e){ return passWhy(e,"Nothing was removed."); }
+  if(!cred) return passWhy(null,"Nothing was removed.");
   const f=await relayPost("/passkeys/remove/finish",{challenge:a.j.challenge,id:b64u(cred.rawId),clientDataJSON:b64u(cred.response.clientDataJSON),authData:b64u(cred.response.authenticatorData),signature:b64u(cred.response.signature)});
-  return f.ok;
+  return f.ok||f.status===404?"":f.status===0?"Could not reach the relay. It may not have been removed.":f.status===403?"The relay refused this. Only a full-access device can remove one.":"The relay refused this. Nothing was removed.";
 }
 async function pushPaint(){
   passPaint(); passListPaint();
@@ -2989,10 +2999,20 @@ $("sFeedW").addEventListener("click",()=>{ range="all"; sumFeedAll=true; paintRa
 /* the round arrow at the top of Requests and Settings: load the newest page and come back to the same sheet */
 document.querySelectorAll(".sheetref").forEach(b=>b.addEventListener("click",async()=>{ b.disabled=true; b.classList.add("busy"); try{ sessionStorage.setItem(REOPEN,b.dataset.ref); }catch(e){} try{ await fetch(location.href.split("#")[0],{cache:"reload"}); }catch(e){} location.reload(); }));
 $("passList").addEventListener("click",async e=>{
-  const b=e.target.closest("[data-rm]"); if(!b) return; const say=$("passListSay"), d=passRowsSeen.find(x=>x.id===b.dataset.rm)||{};
-  if(b.dataset.sure!=="1"){ $("passList").querySelectorAll("[data-rm]").forEach(x=>{ x.dataset.sure=""; x.textContent="Remove"; }); b.dataset.sure="1"; b.textContent="Yes, remove"; say.textContent="Remove “"+(d.name||"this device")+"”? It will no longer be able to approve. Tap again to confirm with Face ID."; return; }
-  b.disabled=true; say.textContent="Waiting for Face ID."; const ok=await passRemove(b.dataset.rm);
-  say.textContent=ok?"Removed.":"That did not go through. Try again."; b.disabled=false; await passListPaint(); if(ok&&REQS.length) drawRequests(REQS);
+  const b=e.target.closest("button"), ul=$("passList"); if(!b||ul.dataset.busy) return; const li=b.closest("li"), id=li.dataset.id, d=passRowsSeen.find(x=>x.id===id)||{}, say=li.querySelector(".rmsay");
+  const shut=x=>{ x.classList.remove("asking"); const r=x.querySelector("[data-rm]"); r.firstChild.textContent="Remove"; r.setAttribute("aria-expanded","false"); x.querySelector(".rmgo").hidden=true; x.querySelector(".rmsay").textContent=""; };
+  if(b.dataset.rm){
+    const open=li.classList.contains("asking"); ul.querySelectorAll("li.asking").forEach(shut); if(open) return;            /* "Keep", where "Remove" was; one question at a time */
+    li.classList.add("asking"); b.firstChild.textContent="Keep"; b.setAttribute("aria-expanded","true"); li.querySelector(".rmgo").hidden=false;
+    say.textContent="Remove “"+(d.name||"this device")+"”? "+(Object.values(PASS).includes(id)?"That is this device. It will no longer be able to approve, or to remove devices.":"It will no longer be able to approve."); return;
+  }
+  if(!b.dataset.rmgo) return;
+  ul.dataset.busy="1"; li.querySelectorAll("button").forEach(x=>{ x.disabled=true; }); say.textContent="Waiting for Face ID.";
+  const bad=await passRemove(id); delete ul.dataset.busy;
+  if(bad){ li.querySelectorAll("button").forEach(x=>{ x.disabled=false; }); say.textContent=bad; return; }            /* the row stays open: she can try again, or keep it */
+  d.gone=true; passKnown(Object.fromEntries(passRowsSeen.filter(x=>!x.gone).map(x=>[x.id,1]))); passListDraw();
+  const g=[...ul.children][passRowsSeen.indexOf(d)]; if(g) g.focus();
+  if(REQS.length) drawRequests(REQS);
 });
 $("passAskGo").onclick=()=>$("passBtn").click();
 $("passAskNo").onclick=()=>{ try{localStorage.setItem("haus-pass-later","1")}catch(e){} $("passAsk").hidden=true; };
