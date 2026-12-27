@@ -490,6 +490,7 @@ footer a{color:inherit}
 .mastr .share:hover{color:var(--ink)}
 .share svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .pill.share{display:inline-flex;align-items:center;gap:7px}
+#pull{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-70px);z-index:70;background:var(--ink);color:var(--paper);font:400 13px/1.3 var(--mono);padding:9px 16px;border-radius:999px;pointer-events:none;white-space:nowrap;opacity:0}
 #toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,8px);z-index:30;background:var(--ink);color:var(--paper);font:400 13px/1.3 var(--mono);padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #heard{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,24px);z-index:40;display:flex;align-items:center;gap:12px;
@@ -757,6 +758,7 @@ footer a{color:inherit}
 </div>
 <div id="tip" role="status"></div>
 <div id="toast" role="status"></div>
+<div id="pull" aria-hidden="true"></div>
 <dialog id="setBox" aria-labelledby="setTitle">
   <h3 id="setTitle">Settings</h3>
   <h4>How songs play</h4>
@@ -853,7 +855,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-26.55";
+const VERSION="2026-12-26.56";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -2464,6 +2466,19 @@ route(true); setInterval(()=>{if(!document.hidden&&current()!=="now")route()},12
 load(); setInterval(()=>{if(!document.hidden)load()},30000); setInterval(()=>{if(!document.hidden)checkVersion()},600000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){load();checkVersion()}});
 window.addEventListener("pageshow",e=>{if(e.persisted){load();checkVersion()}});
+/* Pull down to refresh, for the page saved to the Home Screen: Safari itself does this in a tab, but a Home Screen page has no such gesture.
+   It starts only at the very top of the page, with nothing open over it, and only for a pull that is mostly downward. */
+(function(){ const alone=navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches); if(!alone) return;
+  const tag=$("pull"), NEED=80; let y0=null, x0=0, far=0;
+  const busy=()=>document.querySelector("dialog[open]")||!$("intro").hidden;
+  const show=d=>{ tag.style.transition=d===null?"transform .2s,opacity .2s":"none"; if(d===null){ tag.style.opacity=0; tag.style.transform="translate(-50%,-70px)"; return; }
+    tag.textContent=d>=NEED?"Let go to refresh":"Pull to refresh"; tag.style.opacity=Math.min(1,d/40); tag.style.transform=`translate(-50%,${Math.min(0,d/2-40)}px)`; };
+  addEventListener("touchstart",e=>{ y0=(scrollY<=0&&e.touches.length===1&&!busy())?e.touches[0].clientY:null; x0=e.touches[0].clientX; far=0; },{passive:true});
+  addEventListener("touchmove",e=>{ if(y0===null) return; const d=e.touches[0].clientY-y0, dx=Math.abs(e.touches[0].clientX-x0);
+    if(scrollY>0||d<0||dx>Math.max(30,d)){ y0=null; far=0; show(null); return; } far=d; if(d>12) show(d); },{passive:true});
+  const end=()=>{ if(y0===null) return; y0=null; if(far>=NEED){ tag.textContent="Refreshing"; setTimeout(()=>location.reload(),120); } else show(null); far=0; };
+  addEventListener("touchend",end,{passive:true}); addEventListener("touchcancel",()=>{ y0=null; far=0; show(null); },{passive:true});
+})();
 </script>
 </body>
 </html>
