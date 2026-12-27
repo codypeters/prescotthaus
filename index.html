@@ -948,7 +948,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.76";
+const VERSION="2026-12-27.77";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -2261,6 +2261,27 @@ async function load(){
 }
 /* A home-screen web app has no reload button, so the page refreshes itself:
    new songs every 30 seconds, and a newer version of the page whenever one is published. */
+/* Opening her requests or Settings always looks for a newer page first, so those sheets are never an old version's. If there is
+   one, the page reloads and opens the same sheet again. Not while she is typing, and never over the introduction or a song. */
+const REOPEN="haus-reopen";
+async function freshSheet(which){
+  try{
+    const t=await (await fetch("index.html?ts="+Date.now(),{cache:"no-store"})).text(), m=t.match(/const VERSION="([^"]+)"/);
+    if(!m||m[1]===VERSION||INTRO.open||!player.paused) return;
+    if([...document.querySelectorAll("#reqBox textarea,#reqBox input,#passBox input")].some(x=>x.value&&x.value.trim())) return;
+    try{ sessionStorage.setItem(REOPEN,which); }catch(e){}
+    try{ await fetch(location.href.split("#")[0],{cache:"reload"}); }catch(e){}
+    location.reload();
+  }catch(e){}
+}
+function reopenSheet(n=0){
+  try{
+    let w=null; try{ w=sessionStorage.getItem(REOPEN); }catch(e){} if(!w) return;
+    if(!isOwner()){ if(n<20) setTimeout(()=>reopenSheet(n+1),300); else try{ sessionStorage.removeItem(REOPEN); }catch(e){} return; }
+    try{ sessionStorage.removeItem(REOPEN); }catch(e){}
+    if(w==="set") openSettings(); else openRequests(true);
+  }catch(e){}
+}
 async function checkVersion(){
   try{
     const t=await (await fetch("index.html?ts="+Date.now(),{cache:"no-store"})).text();
@@ -2698,7 +2719,7 @@ paintThemeSteps(); setInterval(paintTheme,60000); document.addEventListener("vis
    dialogs of the same size with the same header, so switching looks like one sheet changing its contents. */
 let reqViaGear=false;
 document.querySelectorAll(".sheetver").forEach(v=>{ v.textContent="Version "+VERSION; });
-const openSettings=()=>{ pushPaint(); $("setBox").showModal(); $("setBox").scrollTop=0; };
+const openSettings=()=>{ pushPaint(); $("setBox").showModal(); $("setBox").scrollTop=0; freshSheet("set"); };
 $("gear").onclick=()=>{ if(RELAY&&ownerKey){ reqViaGear=true; openRequests(); } else openSettings(); };
 /* Notifications on this device, for the owner only. The relay sends a short fixed line when there is a question, a
    draft to look at, a finished or declined request, or news. On an iPhone they work only from the Home Screen icon. */
