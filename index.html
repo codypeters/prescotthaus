@@ -495,6 +495,10 @@ button.nm[aria-expanded="true"],.rowbtn[aria-expanded="true"]{color:var(--jay)}
 .plate .n{display:block;font:400 12px/1.2 var(--mono);color:var(--muted);margin-top:4px}
 .plate.playing .cover{outline:4px solid var(--jay);outline-offset:-4px}
 .plate.playing .nm{color:var(--jay)}
+.plate.seen .cover{width:100%;border:0;padding:0;cursor:pointer}
+.plate .mini.seenm{cursor:default}
+.plate .mini.seenm .eye{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--rule);border-radius:50%;color:var(--jay)}
+.plate .mini.seenm .eye svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .slot{align-self:start;aspect-ratio:1/1;border:2px dashed var(--rule);display:grid;place-items:center;text-align:center;color:var(--muted);font:400 12.5px/1.4 var(--mono);padding:10px}
 
 .vertag{margin-left:auto;color:var(--muted);font:400 10.5px/1.4 var(--mono);letter-spacing:.03em;white-space:nowrap}   /* the owner sees which version this is: at the right, level with the foot of the name, clear of the phone's blurred strip */
@@ -964,7 +968,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.87";
+const VERSION="2026-12-27.88";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1194,7 +1198,28 @@ const feedUrl=p=>feedOn(p)?Promise.resolve(feedSrc(p)):isOwner()?feedPic(p.id):P
 const feedTag=p=>feedOn(p)?'<span class="seen pub">Public</span>':'<span class="seen">Only you see this</span>';
 const feedBtns=p=>feedOn(p)?`<button class="pill" type="button" data-private="${p.id}">Make private</button>`:`<button class="pill go" type="button" data-public="${p.id}">Make public</button><button class="pill" type="button" data-del="${p.id}">Delete</button>`;
 const shotCard=(p,own)=>`<figure class="shot${own?(feedOn(p)?" is-pub":" is-priv"):""}" data-id="${p.id}"><button class="pic${p.clip?" hasclip":""}" type="button" data-big="${p.id}" aria-label="${esc(p.bird)}, larger${p.clip?", with a video clip":""}">${feedOn(p)?`<img alt="${esc(p.bird)} at the feeder" loading="lazy" src="${feedSrc(p)}">`:""}</button><figcaption><b class="nm">${esc(p.bird)}</b><span class="n">${feedWhen(p.ts)}</span><span class="n">named from the photo, ${feedSure(p)}</span>${own?`${feedTag(p)}<div class="choose">${feedBtns(p)}</div>`:""}</figcaption></figure>`;
+/* A bird photographed at the feeder and never heard by the microphone joins the Haus list once she makes its photo public:
+   showing the photo to everyone is her yes to the name. It is marked "Seen at the feeder", has no songs, and stays out of
+   every song count. When the microphone hears it, its ordinary entry takes over. */
+let lifeReady=false, LIFE_N=0;
+function seenOnly(){ const got=new Map(); if(!lifeReady) return [];
+  for(const p of FEED){ const k=String(p.sci||"").toLowerCase(); if(!k||!p.bird||!feedOn(p)||feedHaus(p)||got.has(k)) continue; got.set(k,p); }
+  return [...got.values()]; }
+function drawSeen(order){
+  const lg=$("life"); if(!lg||!lifeReady) return; lg.querySelectorAll(".plate.seen").forEach(x=>x.remove());
+  const list=seenOnly();
+  for(const p of list){
+    const b=document.createElement("div"); b.className="plate seen"; b.dataset.find=(p.bird+" "+p.sci+" feeder").toLowerCase(); b.dataset.sci=p.sci;
+    b.innerHTML=`<button class="cover" type="button" data-pic="${esc(p.id)}" aria-label="Open the photo of the ${esc(p.bird)}"></button><div class="mini seenm"><span class="eye" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg></span><span><span class="nm">${esc(p.bird)}</span><span class="sc">${esc(p.sci)}</span><span class="n">Seen at the feeder · not heard yet</span></span></div>`;
+    b.firstChild.style.backgroundImage=`url("${feedSrc(p)}")`; lg.appendChild(b);
+  }
+  if(LIFE_N||list.length){ countTo($("sLife"),LIFE_N+list.length);
+    $("lifeNote").textContent=`${LIFE_N} species heard here so far${list.length?`, and ${list.length} more seen at the feeder`:""}. Tap a photo for the bird’s own page, or its name to hear every song it has sung here. Your own life list is the ones you catch yourself.`; }
+  if(order){ orderLife(); applyFind(); }
+}
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("#life .plate.seen [data-pic]"); if(b) openPic(b.dataset.pic); });
 function drawFeeder(force){
+  drawSeen(true);
   const own=isOwner(), all=(own?FEED:FEED.filter(feedOn)).slice().sort((a,b)=>b.ts-a.ts), first=own?FEED_FIRST_OWN:FEED_FIRST;
   const key=JSON.stringify([own,phx(0),all.map(p=>p.id+(feedOn(p)?"y":"p"))]); if(key===feedKey&&!force) return; feedKey=key;
   if(heroSp&&lastId) heroPics(heroSp,lastId);                  /* a photo made public, made private or deleted changes whose picture leads */
@@ -2119,7 +2144,7 @@ async function famOrder(){
 function paintSort(){ document.querySelectorAll("#lifeSort .pill").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===lifeSort))); }
 function relist(){ orderLife(); reattachTakes(); applyFind(); }
 function orderLife(){
-  const lg=$("life"), plates=[...lg.querySelectorAll(".plate")], slot=lg.querySelector(".slot"), note=$("sortNote"), dated=lifeSort==="new"||lifeSort==="last";
+  const lg=$("life"), plates=[...lg.querySelectorAll(".plate:not(.seen)")], seen=[...lg.querySelectorAll(".plate.seen")], slot=lg.querySelector(".slot"), note=$("sortNote"), dated=lifeSort==="new"||lifeSort==="last";
   const rank=p=>+p.dataset.rank||0, byRank=(a,b)=>rank(a)-rank(b), today=LIFE_DAY.day; let say="";
   if(takes&&lg.contains(takes.el)) takes.el.remove();                           /* an open list of songs is put back under its bird by reattachTakes */
   plates.forEach(p=>{ const w=p.querySelector(".when"); if(w) w.remove(); });
@@ -2150,6 +2175,7 @@ function orderLife(){
       h.textContent=g.fam?(g.en||g.fam):"Family not known"; if(g.fam&&g.en){ const sci=document.createElement("span"); sci.textContent="· "+g.fam; h.append(" ",sci); }
       box.append(...g.list.sort((a,b)=>(a._pos===b._pos?0:a._pos-b._pos)||byRank(a,b))); lg.append(h,box); });
   }else lg.append(...plates.sort(byRank));
+  if(seen.length){ if(lg.classList.contains("grouped")){ const h=document.createElement("h3"), box=document.createElement("div"); h.className="lgroup"; h.textContent="Seen at the feeder"; box.className="album"; box.append(...seen); lg.append(h,box); } else lg.append(...seen); }   /* seen, not heard: after the heard birds in every order */
   if(slot){ if(lg.classList.contains("grouped")){ const box=document.createElement("div"); box.className="album"; box.appendChild(slot); lg.appendChild(box); } else lg.appendChild(slot); }
   note.textContent=say; note.hidden=!say;
 }
@@ -2276,6 +2302,7 @@ async function load(){
   $("critNote").textContent=crit.length?`Not birds, so ${crit.length===1?"it stays":"they stay"} off the Haus list, out of every count and out of the family tree. Tap a photo for its own page, or its name to hear every recording.`
     :"None yet. The microphone can also name some of the mammals, frogs, toads and insects around Prescott, such as the Cliff Chipmunk, the Rock Squirrel and the Coyote. They are not birds, so they will be kept here, off the Haus list and out of every count.";
   const slot=document.createElement("div"); slot.className="slot"; slot.textContent="saved for whoever sings next"; lg.appendChild(slot);
+  lifeReady=true; LIFE_N=life.length; drawSeen(false);
   orderLife();
   reattachTakes();
   applyFind();
