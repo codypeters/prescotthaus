@@ -906,11 +906,12 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.70";
+const VERSION="2026-12-27.71";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
    it stays off every list, the feed, and the wallpaper. BirdWeather allows three detection fields a request, so this uses two. */
+const OFTEN=5;                              /* a bird marked wrong this many times, and more often than confirmed, waits in Not sure */
 const LADDER=[[0.05,0.90],[0.20,0.80]];   /* under 5% likely here needs 90% confidence; 5 to 20% needs 80%; likelier birds, the station's own 70% */
 const DOUBT=()=>LADDER.map(([p,c],i)=>`u${i}:timeOfDayDetectionCounts(${ever()},${i?`probabilityGte:${LADDER[i-1][0]},`:""}probabilityLt:${p},confidenceLt:${c}){count species{id commonName}}`).join(" ");
 let UNSURE={ids:new Set(),names:new Set()};
@@ -979,8 +980,14 @@ function setUnsure(st,life){
   /* A bird whose every song she has disagreed with comes off the lists too, even one the microphone was sure of. It returns if it sings again. */
   const no=vetoCount();
   life.forEach(t=>{ const id=t.species.id; if(no[id]>=t.count&&!ids.has(id)){ ids.add(id); n[id]=t.count; nm[id]=t.species.commonName; if(!(id in tier)) tier[id]=0; } });
+  /* A bird she keeps marking wrong has to be confirmed by ear before it counts: OFTEN songs or more marked wrong, more of them
+     than she has confirmed, and at least a quarter of all its songs (so a few stray marks never hide a common bird). Its songs still to judge wait in Not sure. It counts again once she has confirmed as many as she has
+     marked wrong. (2026-12-27: a Great Horned Owl that was mostly cars and voices.) The relay's birdCheck holds the same rule. */
+  const yes={}; if(verdOn()) Object.values(VERD).forEach(v=>{ if(v.v==="yes"){ const k=String(v.sp); yes[k]=(yes[k]||0)+1; } });
+  const often={};
+  life.forEach(t=>{ const id=t.species.id, k=no[id]||0; if(k>=OFTEN&&k>(yes[id]||0)&&k*4>=t.count){ often[id]=k; if(!ids.has(id)){ ids.add(id); n[id]=Math.max(0,t.count-k); nm[id]=t.species.commonName; if(!(id in tier)) tier[id]=0; } } });
   life.forEach(t=>{ if(isCrit(t.species.id)&&nm[t.species.id]) nm[t.species.id]=t.species.commonName; });
-  UNSURE={ids,names:new Set([...ids].map(id=>nm[id])),n,nm,tier};
+  UNSURE={ids,names:new Set([...ids].map(id=>nm[id])),n,nm,tier,often};
 }
 /* The birds that rule holds back get a list of their own on the Now tab: named, never counted, there to be listened to. */
 /* Her verdicts, one per song. Kept on the device for now; only a device opened with her link can give them. */
@@ -1276,10 +1283,11 @@ async function drawDoubt(force){
   }
   const by={}, mine=isOwner(), on=verdOn();
   DOUBTS.forEach(x=>{const b=by[x.species.id]||(by[x.species.id]={best:0,p:null,left:0}); b.best=Math.max(b.best,x.confidence); if(b.p==null&&x.probability!=null) b.p=x.probability; if(!(on&&VERD[x.id])) b.left++;});
-  const rows=ids.map(id=>({id,tw:(TWIN.sp||{})[id],name:UNSURE.nm[id],count:UNSURE.n[id],need:LADDER[UNSURE.tier[id]][1],...(by[id]||{best:0,p:null,left:UNSURE.n[id]})})).filter(r=>r.left>0).sort((a,b)=>b.best-a.best||a.name.localeCompare(b.name));
-  $("doubt").innerHTML=rows.map(r=>`<li><button type="button" class="dbt" data-takes="${takesKey("doubt",{id:r.id,commonName:r.name},{words:"so far",multi:true})}" data-count="${r.count}" aria-expanded="false"><span class="dwho"><span class="dname">${esc(r.name)}</span>${SCI[r.id]?`<span class="dlike dsci">${esc(SCI[r.id])}</span>`:""}${isCrit(r.id)?`<span class="dlike">${art(kindOf(r.id))==="an"?"An":"A"} ${kindOf(r.id)}, not a bird</span>`:""}${r.p!=null?`<span class="dlike">${likely(r.p)} · about ${pctLikely(r.p)} likely this week</span>`:""}${r.tw?`<span class="dlike dtwin">Or was it ${twinOr(r.tw)}?</span>`:""}</span><span class="dmeta">${r.left<r.count?`${r.left} of ${r.count} still to judge`:plural(r.count,songWord(r.id))} · ${r.best?Math.round(r.best*100)+"% sure at best · ":""}${r.tw&&r.best>=r.need?"held for its look-alike":"needs "+Math.round(r.need*100)+"%"}</span></button></li>`).join("");
+  const rows=ids.map(id=>({id,often:(UNSURE.often||{})[id]||0,tw:(TWIN.sp||{})[id],name:UNSURE.nm[id],count:UNSURE.n[id],need:LADDER[UNSURE.tier[id]][1],...(by[id]||{best:0,p:null,left:UNSURE.n[id]})})).filter(r=>r.left>0).sort((a,b)=>b.best-a.best||a.name.localeCompare(b.name));
+  $("doubt").innerHTML=rows.map(r=>`<li><button type="button" class="dbt" data-takes="${takesKey("doubt",{id:r.id,commonName:r.name},{words:"so far",multi:true})}" data-count="${r.count}" aria-expanded="false"><span class="dwho"><span class="dname">${esc(r.name)}</span>${SCI[r.id]?`<span class="dlike dsci">${esc(SCI[r.id])}</span>`:""}${isCrit(r.id)?`<span class="dlike">${art(kindOf(r.id))==="an"?"An":"A"} ${kindOf(r.id)}, not a bird</span>`:""}${r.p!=null?`<span class="dlike">${likely(r.p)} · about ${pctLikely(r.p)} likely this week</span>`:""}${r.tw?`<span class="dlike dtwin">Or was it ${twinOr(r.tw)}?</span>`:""}</span><span class="dmeta">${r.left<r.count?`${r.left} of ${r.count} still to judge`:plural(r.count,songWord(r.id))} · ${r.best?Math.round(r.best*100)+"% sure at best · ":""}${r.often?"marked wrong "+r.often+" times, so it waits for your ear":r.tw&&r.best>=r.need?"held for its look-alike":"needs "+Math.round(r.need*100)+"%"}</span></button></li>`).join("");
   const nCrit=rows.filter(r=>isCrit(r.id)).length, dw=!nCrit?["this bird","birds","a bird","the Haus list"]:nCrit===rows.length?["this animal","animals","an animal","the list of other critters"]:["this one","names","anything","the lists"];
   $("doubtNote").textContent=rows.length?`The microphone thought it heard ${rows.length===1?dw[0]:"these "+rows.length+" "+dw[1]}, but not clearly enough for ${dw[2]} that is unlikely around here, so ${rows.length===1?"it stays":"they stay"} off ${dw[3]} and out of every count. Tap a name to listen${nCrit===rows.length?"":" and compare it with a confirmed recording"}${mine?", then say whether you agree":""}.${rows.some(r=>r.tw&&!r.tw.far)?" Where a likelier close relative was heard within a minute, it is named underneath: the microphone may have named one "+(rows.some(r=>r.tw&&isCrit(r.id))?"animal":"bird")+" twice.":""}${rows.some(r=>r.tw&&r.tw.far)?" Where a far likelier close relative lives here, it is named underneath, and the unlikely one waits however sure the microphone sounded.":""}`:"Nothing is in doubt right now. Birds the microphone is unsure about will wait here.";
+  if(rows.some(r=>r.often)) $("doubtNote").textContent+=" A bird that has been marked wrong often also waits here, until it is confirmed by ear.";
   $("tabN").textContent=rows.length||"";
   drawResolved(); reattachTakes();
 }
