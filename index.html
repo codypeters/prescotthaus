@@ -219,7 +219,7 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 #feedShown{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
 .feedmore{margin:14px 0 0}
 @media (max-width:480px){#feedShown{grid-template-columns:repeat(2,1fr)}}
-#feedSec{scroll-margin-top:14px}
+#feedSec,#sumFeedSec{scroll-margin-top:14px}
 .shot{margin:0;min-width:0}
 .shot .pic{display:block;width:100%;aspect-ratio:1/1;padding:0;border:0;border-radius:0;background:var(--rule);color:var(--muted);font:400 12px/1.4 var(--mono);cursor:zoom-in;overflow:hidden}
 .shot .pic img{display:block;width:100%;height:100%;object-fit:cover}
@@ -653,7 +653,7 @@ footer a{color:inherit}
     <button class="share gear" id="gear" type="button" aria-label="Your requests and settings" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><i class="qdot" id="gearDot" hidden></i></button>
   </div>
 </header>
-<p class="tally-line"><span><b id="sToday">0</b> songs today</span><span><b id="sSpecies">0</b> species today</span><a href="#list"><b id="sLife">0</b> on the Haus list</a><a href="#now" id="sFeedW" hidden><b id="sFeed">0</b> <span id="sFeedT">feeder photos</span></a></p>
+<p class="tally-line"><span><b id="sToday">0</b> songs today</span><span><b id="sSpecies">0</b> species today</span><a href="#list"><b id="sLife">0</b> on the Haus list</a><a href="#summary" id="sFeedW" hidden><b id="sFeed">0</b> <span id="sFeedT">feeder photos</span></a></p>
 
 <nav class="tabs" aria-label="Views">
   <a href="#now">Now</a><a href="#list"><span class="tw">Haus list</span><span class="tn">List</span></a><a href="#day">Day</a><a href="#summary">Summary</a><a href="#patterns">Patterns</a><a href="#unsure">Not sure<b id="tabN"></b></a>
@@ -680,7 +680,7 @@ footer a{color:inherit}
 <p class="empty" id="waiting">The microphone is listening. The first bird of the day will show up here.</p>
 
 <section class="sec" id="feedSec" hidden>
-  <h3>At the feeder</h3>
+  <h3>At the feeder today</h3>
   <p class="note">Our own close-ups, from the camera by the feeder. Each bird here was named from its photo alone, so it stays apart from the Haus list: a photo adds nothing there, only the microphone does.</p>
   <p class="note onpage" id="feedShownNote" hidden>Every photo starts out seen only on your link. Make one public and everyone who opens the page sees it. You can make it private again whenever you like.</p>
   <div class="shots" id="feedShown"></div>
@@ -763,6 +763,7 @@ footer a{color:inherit}
     <button class="pill" id="dayNext" type="button" aria-label="Next day">Later</button>
   </div>
   <ul class="facts" id="dayFacts"></ul>
+  <div class="chart feedview" id="dayFeedSec" hidden><h4 id="dayFeedH">At the feeder</h4><div class="shots" id="dayFeed"></div><p class="feedmore" id="dayFeedMoreW" hidden><button class="pill" id="dayFeedMore" type="button"></button></p></div>
   <div class="chart"><h4>Songs by bird and hour</h4><div id="dayGrid"></div></div>
 </div>
 
@@ -771,6 +772,7 @@ footer a{color:inherit}
   <p class="lede">Who sings the most, and how busy each day has been. Tap a bird’s name to hear its songs.</p>
   <div class="controls" data-range></div>
   <ul class="facts" id="sumFacts"></ul>
+  <div class="chart feedview" id="sumFeedSec" hidden><h4 id="sumFeedH">At the feeder</h4><div class="shots" id="sumFeed"></div><p class="feedmore" id="sumFeedMoreW" hidden><button class="pill" id="sumFeedMore" type="button"></button></p></div>
   <div class="chart"><h4>Songs by bird</h4><ol class="rank" id="sumRank"></ol></div>
   <div class="chart" id="sumTreeBox" hidden><h4>How they are related</h4><p class="caption" id="sumTreeHint" hidden>Swipe sideways to see the whole tree.</p><div class="ptree-scroll" id="sumTreeScroll"><div class="ptree" id="sumTree"></div></div><p class="caption" id="sumTreeNote"></p></div>
   <div class="chart"><h4>Songs each day, last two weeks</h4><div id="sumDays"></div></div>
@@ -889,7 +891,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.63";
+const VERSION="2026-12-27.64";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1096,15 +1098,33 @@ const feedBtns=p=>feedOn(p)?`<button class="pill" type="button" data-private="${
 const shotCard=(p,own)=>`<figure class="shot" data-id="${p.id}"><button class="pic" type="button" data-big="${p.id}" aria-label="${esc(p.bird)}, larger">${feedOn(p)?`<img alt="${esc(p.bird)} at the feeder" loading="lazy" src="${feedSrc(p)}">`:""}</button><figcaption><b class="nm">${esc(p.bird)}</b><span class="n">${feedWhen(p.ts)}</span><span class="n">named from the photo, ${feedSure(p)}</span>${own?`${feedTag(p)}<div class="choose">${feedBtns(p)}</div>`:""}</figcaption></figure>`;
 function drawFeeder(force){
   const own=isOwner(), all=(own?FEED:FEED.filter(feedOn)).slice().sort((a,b)=>b.ts-a.ts), first=own?FEED_FIRST_OWN:FEED_FIRST;
-  const key=JSON.stringify([own,all.map(p=>p.id+(feedOn(p)?"y":"p"))]); if(key===feedKey&&!force) return; feedKey=key;
+  const key=JSON.stringify([own,phx(0),all.map(p=>p.id+(feedOn(p)?"y":"p"))]); if(key===feedKey&&!force) return; feedKey=key;
   if(heroSp&&lastId) heroPics(heroSp,lastId);                  /* a photo made public, made private or deleted changes whose picture leads */
-  $("feedSec").hidden=!all.length;
-  $("feedShown").innerHTML=(feedAll?all:all.slice(0,first)).map(p=>shotCard(p,own)).join(""); $("feedShown").hidden=!all.length;
-  $("feedMoreW").hidden=all.length<=first; $("feedMore").textContent=feedAll?"Show fewer":`Show all ${all.length} photos`; $("feedShownNote").hidden=!(own&&all.length);
+  /* Each tab shows the feeder photos of its own time: Now has today's, A day has that day's, The tally has those of the chosen range. */
+  const now=all.filter(p=>feedDay(p)===phx(0));
+  $("feedSec").hidden=!now.length;
+  $("feedShown").innerHTML=(feedAll?now:now.slice(0,first)).map(p=>shotCard(p,own)).join(""); $("feedShown").hidden=!now.length;
+  $("feedMoreW").hidden=now.length<=first; $("feedMore").textContent=feedAll?"Show fewer":`Show all ${now.length} photos`; $("feedShownNote").hidden=!(own&&now.length);
+  feedPrivate($("feedShown"),all); drawFeedViews();
   $("sFeedW").hidden=!(own&&all.length); $("sFeed").textContent=all.length; $("sFeedT").textContent=all.length===1?"feeder photo":"feeder photos";
-  if(!own) return;
-  for(const b of $("feedShown").querySelectorAll("[data-big]")){ const p=all.find(x=>x.id===b.dataset.big); if(!p||feedOn(p)) continue;
+}
+const feedDay=p=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Phoenix"}).format(new Date(p.ts*1000));
+/* a photo only her link shows is fetched with her key and put in its frame */
+function feedPrivate(box,all){ if(!isOwner()) return;
+  for(const b of box.querySelectorAll("[data-big]")){ const p=all.find(x=>x.id===b.dataset.big); if(!p||feedOn(p)) continue;
     feedPic(p.id).then(u=>{ if(b.isConnected){ const im=new Image(); im.alt=p.bird+" at the feeder"; im.src=u; b.replaceChildren(im); } }).catch(()=>{ if(b.isConnected) b.textContent="This photo would not load."; }); }
+}
+let sumFeedAll=false, dayFeedAll=false;
+function drawFeedViews(){
+  const own=isOwner(), all=(own?FEED:FEED.filter(feedOn)).slice().sort((a,b)=>b.ts-a.ts), first=own?FEED_FIRST_OWN:FEED_FIRST;
+  const D=phx(dayOff), day=all.filter(p=>feedDay(p)===D);
+  $("dayFeedSec").hidden=!day.length; $("dayFeedH").textContent=dayOff===0?"At the feeder today":"At the feeder on "+niceDay(D);
+  $("dayFeed").innerHTML=(dayFeedAll?day:day.slice(0,first)).map(p=>shotCard(p,own)).join(""); feedPrivate($("dayFeed"),all);
+  $("dayFeedMoreW").hidden=day.length<=first; $("dayFeedMore").textContent=dayFeedAll?"Show fewer":`Show all ${day.length} photos`;
+  const from=range==="all"?"":range==="today"?phx(0):phx(-(+range-1)), sum=all.filter(p=>feedDay(p)>=from);
+  $("sumFeedSec").hidden=!sum.length; $("sumFeedH").textContent="At the feeder"+(range==="all"?"":range==="today"?" today":`, last ${range} days`);
+  $("sumFeed").innerHTML=(sumFeedAll?sum:sum.slice(0,first)).map(p=>shotCard(p,own)).join(""); feedPrivate($("sumFeed"),all);
+  $("sumFeedMoreW").hidden=sum.length<=first; $("sumFeedMore").textContent=sumFeedAll?"Show fewer":`Show all ${sum.length} photos`;
 }
 /* what: "public" shows it to everyone, "private" takes it back to her link alone and keeps it, "delete" removes it for good */
 async function feedDecide(id,what,btn){
@@ -2100,7 +2120,7 @@ const arg=(...a)=>{a=a.filter(Boolean);return a.length?"("+a.join(",")+")":""};
 const rangeWords=()=>({today:"today",7:"in the last 7 days",30:"in the last 30 days",all:"since the microphone went up"}[range]);
 
 async function showDay(){
-  const D=phx(dayOff), mine=++seq; $("dayLabel").textContent=dayOff===0?"Today":niceDay(D); $("dayNext").disabled=dayOff>=0;
+  drawFeedViews(); const D=phx(dayOff), mine=++seq; $("dayLabel").textContent=dayOff===0?"Today":niceDay(D); $("dayNext").disabled=dayOff>=0;
   const st=await gql(`t:timeOfDayDetectionCounts(${span(D,D)}){count species{id commonName} bins{key count}} c:counts(${span(D,D)}){detections species}`);
   if(mine!==seq)return; await unsureReady; dropUnsure(st);
   const rows=byHour(st.t), sun=sunHours(D), early=[...rows].sort((a,b)=>a.first-b.first)[0];
@@ -2111,7 +2131,7 @@ async function showDay(){
   grow=false;
 }
 async function showSummary(){
-  const mine=++seq, p=period(), days=[...Array(14)].map((_,i)=>phx(i-13));
+  drawFeedViews(); const mine=++seq, p=period(), days=[...Array(14)].map((_,i)=>phx(i-13));
   await unsureReady;
   /* The 14 daily totals have no species in them, so fetch the unsure birds' and the other critters' own detections to take them back out. */
   const offIds=[...new Set([...UNSURE.ids,...Object.keys(CRIT)])];
@@ -2452,16 +2472,18 @@ document.querySelectorAll("dialog").forEach(d=>{
   let down=false; d.addEventListener("pointerdown",e=>{ down=out(e); });        /* a drag that began inside (selecting text) never closes it */
   d.addEventListener("click",e=>{ if(down&&out(e)) d.close(); down=false; });
 });
-$("feedSec").addEventListener("click",e=>{
+["feedSec","dayFeedSec","sumFeedSec"].forEach(id=>$(id).addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b) return; const d=b.dataset;
   if(b.id==="feedMore"){ feedAll=!feedAll; drawFeeder(true); return; }
+  if(b.id==="sumFeedMore"){ sumFeedAll=!sumFeedAll; drawFeedViews(); return; }
+  if(b.id==="dayFeedMore"){ dayFeedAll=!dayFeedAll; drawFeedViews(); return; }
   if(d.big) openPic(d.big);
   else if(d.public) feedDecide(d.public,"public",b);
   else if(d.private) feedDecide(d.private,"private",b);
   else if(d.del) b.parentNode.innerHTML=`<p class="ask">Deleting cannot be undone. The photo is gone for good.</p><button class="pill" type="button" data-delyes="${d.del}">Delete it</button><button class="pill" type="button" data-delno="1">Not yet</button>`;
   else if(d.delyes) feedDecide(d.delyes,"delete",b);
   else if(d.delno) drawFeeder(true);
-});
+}));
 $("picBox").addEventListener("click",async e=>{
   if(e.target.closest("a")){ $("picBox").close(); return; }
   const b=e.target.closest("button"); if(!b) return; const act=b.dataset.act;
@@ -2469,7 +2491,7 @@ $("picBox").addEventListener("click",async e=>{
   else if(act==="delyes"){ if(await feedDecide(picId,"delete",b)) $("picBox").close(); }
   else if(act==="public"||act==="private"){ if(await feedDecide(picId,act,b)) picButtons(false); }
 });
-$("sFeedW").addEventListener("click",()=>setTimeout(()=>{ if(!$("feedSec").hidden) $("feedSec").scrollIntoView({block:"start"}); },120));   /* after the tab change has put the page back at its top */
+$("sFeedW").addEventListener("click",()=>{ range="all"; sumFeedAll=true; paintRange(); if(current()==="summary") route(true); setTimeout(()=>{ if(!$("sumFeedSec").hidden) $("sumFeedSec").scrollIntoView({block:"start"}); },400); });   /* the count is of every photo, so it leads to all of them */   /* after the tab change has put the page back at its top */
 $("setList").addEventListener("click",e=>{ if(e.target.closest("button")) $("setBox").close(); },true);   /* the sheet steps aside for what it opens */
 paintSound();
 const SHOW={list:async()=>{},day:showDay,summary:showSummary,patterns:showPatterns,unsure:showUnsure,bird:showBird};
