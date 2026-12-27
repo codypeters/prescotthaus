@@ -2950,6 +2950,7 @@ function route(byHand){
   document.querySelectorAll(".view").forEach(e=>{e.hidden=e.id!=="v-"+v; e.classList.remove("enter");});
   if(byHand==="tab"){const e=$("v-"+v); void e.offsetWidth; e.classList.add("enter");}
   document.querySelectorAll(".tabs a").forEach(a=>a.getAttribute("href")==="#"+v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+  $("share").hidden=v==="bird";                        /* a bird's page has its own "Share this bird", which does the same thing: one Share on a screen */
   if(SHOW[v]) SHOW[v]().catch(()=>{});
 }
 document.querySelectorAll("[data-range]").forEach(box=>{
