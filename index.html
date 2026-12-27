@@ -105,7 +105,7 @@ button{font:inherit;color:inherit}
 .facts span{color:var(--muted)}
 .facts b{font-weight:600;text-align:right}
 .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:18px 0 0}
-.pill{font:600 12.5px/1 var(--mono);letter-spacing:.04em;color:var(--muted);background:none;border:1px solid var(--rule);border-radius:999px;padding:10px 14px;cursor:pointer;min-height:40px}
+.pill{font:600 12.5px/1 var(--mono);letter-spacing:.04em;color:var(--muted);background:none;border:1px solid var(--control);border-radius:999px;padding:10px 14px;cursor:pointer;min-height:40px}
 .pill[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .pill:disabled{opacity:.35;cursor:default}
 /* Three button shapes, one job each. .pill (above) is a filter or a small choice. .btn is an action: outlined by default,
@@ -482,7 +482,7 @@ button.nm[aria-expanded="true"],.rowbtn[aria-expanded="true"]{color:var(--jay)}
 /* life list album: the photo stays clear, the play control sits in the caption under it */
 .album{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 10px;margin-top:14px}
 .find{margin:14px 0 0}
-.find input{display:block;width:100%;max-width:420px;box-sizing:border-box;font:400 16px/1.3 var(--body);color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:11px 12px;-webkit-appearance:none;appearance:none}
+.find input{display:block;width:100%;max-width:420px;box-sizing:border-box;font:400 16px/1.3 var(--body);color:var(--ink);background:var(--paper);border:1px solid var(--control);border-radius:6px;padding:11px 12px;-webkit-appearance:none;appearance:none}
 .find input:focus-visible{outline:2px solid var(--jay);outline-offset:1px}
 .find .note a{color:inherit}
 .album .plate[hidden],.album .slot[hidden]{display:none}
@@ -581,7 +581,7 @@ footer a{color:inherit}
 .backrow{margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .mastr{display:flex;align-items:center;gap:8px;min-width:0}
 .mastr .status{min-width:0}
-.mastr .share{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;background:none;border:1px solid var(--rule);border-radius:999px;padding:8px 13px;font:400 13px/1.3 var(--mono);color:var(--muted);cursor:pointer}
+.mastr .share{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;background:none;border:1px solid var(--control);border-radius:999px;padding:8px 13px;font:400 13px/1.3 var(--mono);color:var(--muted);cursor:pointer}
 .mastr .share:hover{color:var(--ink)}
 .share svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .pill.share{display:inline-flex;align-items:center;gap:7px}
