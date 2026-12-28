@@ -780,6 +780,14 @@ footer a{color:inherit}
 .mastr .share:hover{color:var(--ink)}
 .share svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #pull{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-70px);z-index:70;background:var(--ink);color:var(--paper);font:600 14px/1.3 var(--body);padding:9px 16px;border-radius:999px;pointer-events:none;white-space:nowrap;opacity:0}
+/* "View as a visitor": the way back is a slim bar under the masthead. It stays at the top while the page scrolls, so it covers no row and never meets the "just heard" note at the foot. */
+#asBar{position:sticky;top:0;z-index:29;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin:14px -20px -4px;padding:0 20px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);background:var(--sheet);font:600 14px/1.3 var(--body);color:var(--ink)}
+#asBar[hidden]{display:none}
+#asBar+.tally-line{border-top:0}
+#asBar span{display:inline-flex;align-items:center;gap:8px}
+#asBar svg{width:18px;height:18px;fill:none;stroke:var(--jay);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#asBar .linkish{color:var(--ink);font-weight:600}
+.asvisrow{margin-top:18px}.asvisrow .setrow{border-bottom:1px solid var(--rule)}
 #toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,8px);z-index:30;background:var(--ink);color:var(--paper);font:600 14px/1.3 var(--body);padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #heard{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,24px);z-index:40;display:flex;align-items:center;gap:12px;
@@ -918,6 +926,7 @@ footer a{color:inherit}
     <button class="share gear" id="gear" type="button" aria-label="Your messages and settings" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><i class="qdot" id="gearDot" hidden></i></button>
   </div>
 </header>
+<div id="asBar" role="status" hidden><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Visitor view</span><button class="linkish" id="asVis" type="button">Back to yours</button></div>
 <p class="tally-line"><span><b id="sToday">0</b> songs today</span><span><b id="sSpecies">0</b> species today</span><a href="#list"><b id="sLife">0</b> on the Haus list</a><a href="#summary" id="sFeedW" hidden><b id="sFeed">0</b> <span id="sFeedT">feeder photos</span></a></p>
 
 <nav class="tabs" aria-label="Views">
@@ -1075,6 +1084,7 @@ footer a{color:inherit}
   <p class="setname" id="themeName">Colors</p>
   <div class="seg" id="themeSteps" role="group" aria-labelledby="themeName"></div>
   <p class="setnote" id="themeSay" role="status"></p>
+  <div class="setrows asvisrow"><button class="setrow" id="asVisBtn" type="button"><span class="rw"><b>View as a visitor</b><small>See the page as everyone else sees it. Nothing changes for them.</small></span><span class="end"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button></div>
   <h4>At the Haus</h4>
   <div class="setrows" id="setList">
     <button class="setrow" id="micBtn" type="button" hidden><span class="rw"><b>Microphone sensitivity</b><small>How much the microphone turns up what it sends</small></span><span class="end"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
@@ -1211,7 +1221,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.98";
+const VERSION="2026-12-27.99";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -3196,7 +3206,7 @@ async function cardStale(id,slot,msg){
 let reqSeen=0, newsSeen={}; try{ reqSeen=+localStorage.getItem("haus-req-seen")||0; newsSeen=JSON.parse(localStorage.getItem("haus-req-seen-ids")||"{}")||{}; }catch(e){}
 const newsNew=r=>(r.status==="live"||r.status==="declined")&&r.updated>reqSeen&&r.updated>Date.now()-14*864e5, newsOf=r=>newsNew(r)&&newsSeen[r.id]!==r.updated;
 function paintAsks(){
-  const q=REQS.filter(askOf).length+REQS.filter(apprOf).length, news=REQS.filter(newsOf).length, n=q+news, dot=!q&&news>0;      /* only news: a plain dot, no number */
+  const q=REQS.filter(r=>askOf(r)&&!theirs(r)).length+REQS.filter(apprOf).length, news=REQS.filter(newsOf).length, n=q+news, dot=!q&&news>0;      /* only news: a plain dot, no number */
   const say=(q?` ${q} waiting for you.`:"")+(news?` ${plural(news,"new update")}.`:"");
   $("gearDot").hidden=!n; $("gearDot").textContent=dot?"":n||""; $("gearDot").classList.toggle("dot",dot);
   $("gear").setAttribute("aria-label","Your messages and settings."+say);
@@ -3816,12 +3826,18 @@ document.addEventListener("keydown",e=>{
 });
 /* The introduction is hers alone. Her link carries a key (?for=...); the plain address shows the page as it is to everyone else.
    Her name is not written here: it is stored scrambled, and only her key unscrambles it. The key is remembered on her device. */
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("#asVisBtn,#asVis"); if(!b) return;
+  try{ if(b.id==="asVisBtn") sessionStorage.setItem("haus-as-visitor","1"); else sessionStorage.removeItem("haus-as-visitor"); }catch(x){ return; }
+  location.reload(); });
 const OWNER={h:"45f14210ac0b680a8a0da9a4d116de3e2409aa256a77dcf027772fe42499614b",c:"P3NxkPPi1w=="}; let owner=null;
 (async()=>{
   /* For trying it out: add &preview to her link and the introduction plays every time, with nothing remembered on that device.
      ?for=reset forgets a device that was marked as hers. */
   const q=new URLSearchParams(location.search); let k=q.get("for"), seen=true; INTRO.preview=q.has("preview");
   if(k==="reset"){ try{localStorage.removeItem("haus-owner"); localStorage.removeItem("haus-intro")}catch(e){} return; }
+  /* "View as a visitor" (Settings): for this tab only, the owner's device leaves the key alone, so the page loads exactly as it does for everyone else:
+     no owner controls and nothing private fetched. The bar under the masthead brings the owner's view back. */
+  try{ if(sessionStorage.getItem("haus-as-visitor")&&(k||localStorage.getItem("haus-owner"))){ $("asBar").hidden=false; return; } }catch(e){}
   if(INTRO.preview) seen=false;
   else try{k=k||localStorage.getItem("haus-owner"); seen=!!localStorage.getItem("haus-intro")}catch(e){}
   if(!k||!(window.crypto&&crypto.subtle)) return;
