@@ -168,8 +168,8 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 .scinote .fam b{font-style:normal}
 .scinote a{color:inherit}
 .scinote .scihead{font:600 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;margin:0 0 6px}
-.ptree{position:relative;color:var(--ink)}
-.ptree-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+.ptree{position:relative;color:var(--ink);width:fit-content;margin-left:auto}   /* the tree sits against the right-hand edge: its names end there, and spare room is left on the left */
+.ptree-scroll{-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
 .ptree svg{position:absolute;left:0;top:0;color:var(--ink);pointer-events:none}
 .ptree .prows{display:block}
 .ptree p{margin:0}
@@ -970,7 +970,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.92";
+const VERSION="2026-12-27.93";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1519,16 +1519,21 @@ async function drawTree(top,mine){
     +`<span class="pkey">${key.filter(k=>k[1]).map(k=>`<span><b>${esc(k[0])}</b> ${esc(k[1])}</span>`).join("")}</span>`;
   SP_TREE(); 
 }
+/* A draft opens where its change is: the relay puts the tab in the address's hash and the element in ?at=. Only in a draft, which the relay serves. */
+(function land(){ const at=new URLSearchParams(location.search).get("at")||""; if(!/\.workers\.dev$/.test(location.hostname)||!/^[A-Za-z][\w-]{0,40}$/.test(at)) return; let n=0;
+  const t=setInterval(()=>{ const el=document.getElementById(at); if(el&&el.offsetParent){ clearInterval(t); setTimeout(()=>el.scrollIntoView({block:"start",behavior:"smooth"}),400); } else if(++n>60) clearInterval(t); },250); })();
 function SP_TREE(){
   const box=$("sumTree"); if(!treeLast||!box.firstChild||!box.offsetParent) return; const {root,leaves}=treeLast, svg=box.querySelector("svg"), rows=box.querySelector(".prows");
-  /* the tree is as wide as its branch names need (about 76px for each level of branching), and scrolls sideways when that is wider than the page */
-  const sc=box.parentNode, W=sc.clientWidth, deep=(function dp(n){ return n.s?0:1+Math.max(...n.c.map(dp)); })(root);
-  const TW=Math.round(Math.max(150,Math.min(420,W*.5),Math.min(1000,deep*76+6))), need=TW+10+220, wide=need>W+1;
+  /* Each line is only as long as the name written on it needs (a short stub when it carries none), so the tree is as narrow as its
+     names allow. It scrolls sideways when even that is wider than the page. n.r is how far a branching point sits from the birds' names. */
+  const sc=box.parentNode, W=sc.clientWidth, lw=n=>Math.max(0,...(n.lab||[]).map(t=>t.length*(/idae$/.test(t)?5.9:7.1)+4)), seg=n=>Math.max(16,lw(n)+10);
+  (function r(n){ return n.r=n.s?0:Math.max(...n.c.map(c=>r(c)+seg(c))); })(root);
+  const TW=Math.round(root.r+Math.max(8,lw(root)+10)), need=TW+10+220, wide=need>W+1;
   box.style.minWidth=wide?need+"px":""; $("sumTreeHint").hidden=!wide; rows.style.marginLeft=(TW+10)+"px";
   if(wide&&SP_TREE.w!==need){ SP_TREE.w=need; requestAnimationFrame(()=>{ sc.scrollLeft=sc.scrollWidth; }); }   /* start at the birds' names; the older branches are to the left */
   const top0=box.getBoundingClientRect().top; leaves.forEach((l,i)=>{ const r=rows.querySelector(`.ps[data-i="${i}"]`).getBoundingClientRect(); l.y=r.top-top0+r.height/2; l.h=0; });
   (function h(n){ if(!n.s){ n.c.forEach(h); n.h=1+Math.max(...n.c.map(c=>c.h)); n.y=(n.c[0].y+n.c[n.c.length-1].y)/2; } })(root);
-  const X=n=>n.s?TW+4:Math.round((3+(TW-6)*(1-n.h/root.h))*10)/10; let d="", dd="", t="";
+  const X=n=>n.s?TW+4:Math.round((TW-n.r)*10)/10; let d="", dd="", t="";
   /* a branch's name sits on the line that leads to it, hard against the end where its birds begin */
   const name=(n,px)=>{ (n.lab||[]).forEach(txt=>{ const big=!/idae$/.test(txt), w=txt.length*(big?7.1:5.9)+4, end=n.s?TW:X(n)-4, x=Math.min(TW,Math.max(end,w+2));   /* orders ride above the line, families below it */
       t+=`<text x="${x}" y="${big?n.y-5:n.y+13}" text-anchor="end" class="${big?"o":""}">${esc(txt)}</text>`; }); };
