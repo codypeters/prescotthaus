@@ -553,6 +553,26 @@ dialog::backdrop{background:rgba(10,20,26,.48)}
 .askopts button span{display:block;padding:5px 2px}
 .askopts button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--paper)}
 .askopts button:disabled{opacity:.45;cursor:default}
+/* a look first: each choice is a row, its words, a way to see it, and its radio */
+.lookopts{margin:0 0 12px;border:1.5px solid var(--control);border-radius:8px;background:var(--sheet)}
+.lookrow{display:flex;align-items:center;gap:8px;min-height:56px;padding:0 4px 0 12px}
+.lookrow+.lookrow{border-top:1px solid var(--rule)}
+.lookrow .lk{flex:1 1 auto;min-width:0;align-self:stretch;display:flex;align-items:center;gap:9px;padding:8px 0;font:600 15px/1.3 var(--body);color:var(--ink);overflow-wrap:anywhere;cursor:pointer}
+.lookrow .lk b{flex:none;display:grid;place-items:center;width:24px;height:24px;border:1px solid var(--control);border-radius:6px;font:600 13px/1 var(--mono)}
+.lookrow .btn{flex:none;padding:0 13px}
+.lkpick{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer}
+.lkpick::before{content:"";box-sizing:border-box;width:24px;height:24px;border:1.5px solid var(--control);border-radius:50%}
+.lkpick[aria-pressed="true"]::before{border:7px solid var(--ink)}
+.lkpick:disabled,.lookrow .btn:disabled{opacity:.45;cursor:default}
+/* a look made of pictures: one frame the width of the card, Before and After above it, the options' letters beneath */
+.seg.lookflip{margin:0 0 8px}
+.seg.lookabc{margin:0 0 12px}
+.lookpic{display:block;width:100%;min-height:120px;margin:0 0 8px;padding:0;border:1px solid var(--control);border-radius:8px;background:var(--rule);overflow:hidden;line-height:0;cursor:zoom-in}
+.lookpic img{display:block;width:100%;max-height:72vh;object-fit:contain}
+.lookpic img[hidden]{display:none}
+#lookBig{max-width:820px}
+#lookBig h3{display:flex;align-items:center;min-height:28px;margin:0 0 10px;font:600 15px/1.3 var(--body);overflow-wrap:anywhere}
+#lookBig img{display:block;width:100%;border:1px solid var(--rule);border-radius:8px;background:var(--rule)}
 #reqBox .asklab{display:block;margin:0 0 6px;font:600 14px/1.3 var(--body);color:var(--ink)}
 #reqBox .ask1 textarea{margin:0 0 12px;background:var(--sheet)}
 /* what came of a tap is said on its own line, just above the buttons that caused it */
@@ -1135,6 +1155,7 @@ footer a{color:inherit}
     <div class="askbtns" id="picQBtns"></div>
   </div>
 </dialog>
+<dialog id="lookBig" aria-labelledby="lookBigT"><h3 id="lookBigT"></h3><img id="lookBigImg" alt=""></dialog>
 <dialog id="micBox" aria-labelledby="micTitle">
   <h3 id="micTitle">Microphone sensitivity</h3>
   <p>How much the microphone turns up what it sends. Higher makes the recordings louder. It does not make the microphone hear farther, and close, loud birds can distort.</p>
@@ -1226,7 +1247,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.104";
+const VERSION="2026-12-27.105";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1314,6 +1335,33 @@ function setUnsure(st,life){
 const VKEY="haus-verdicts"; let VERD={}; try{VERD=JSON.parse(localStorage.getItem(VKEY)||"{}")||{}}catch(e){}
 const saveVerd=()=>{try{localStorage.setItem(VKEY,JSON.stringify(VERD))}catch(e){}};
 let RELAY="https://haus-relay.prescotthaus.workers.dev";                      /* the relay's address, once it exists: it shares verdicts with every device and takes change requests */
+/* The owner look. A draft is a visitor's view, so a change to an owner's screen could not be shown in one. When the relay serves
+   this page as a private draft (under /preview/ on the relay's own address, never on the real page's address) and the draft was
+   opened with look=owner, the page starts as the owner sees it, with a made-up key ("look") and made-up data the relay serves at
+   /preview/look/. The address alone turns nothing on: on any other host or path, look=owner does nothing. A look keeps nothing:
+   it writes no remembered setting at all, sends no write to the relay, and never calls for Face ID or a permission. What it tried
+   to do is answered with one sentence. LOOK is "" (not a look), "approver" (shown as a full-access device) or "owner". */
+const LOOK_SAY="This is a look. Nothing here is saved or sent.";
+const LOOK=(()=>{ try{
+  if(!location.pathname.startsWith("/preview/")||/(^|\.)github\.io$/.test(location.hostname)||location.origin!==new URL(RELAY).origin) return "";
+  const q=new URLSearchParams(location.search), K="haus-look";
+  if(q.get("look")==="owner") sessionStorage.setItem(K,q.get("tier")==="owner"?"owner":"approver");      /* kept for this tab, so it survives a reload */
+  else if(!document.referrer.startsWith(location.origin+"/preview/")) sessionStorage.removeItem(K);      /* arrived from outside without it: a plain draft */
+  const v=sessionStorage.getItem(K); return v==="owner"||v==="approver"?v:"";
+}catch(e){ return ""; } })();
+let lookHit=0, lookT=0;
+/* said once for each thing a look would not do: in the status line that reports it (see tell), else as a toast */
+function lookSay(){ lookHit=Date.now(); clearTimeout(lookT); lookT=setTimeout(()=>{ if(lookHit){ lookHit=0; toast(LOOK_SAY); } },600); }
+if(LOOK){
+  RELAY=location.origin+"/preview/look";
+  const put=Storage.prototype.setItem, drop=Storage.prototype.removeItem;      /* nothing a look does may be remembered where a real page could read it */
+  Storage.prototype.setItem=function(k,v){ if(this===sessionStorage) put.call(this,k,v); };
+  Storage.prototype.removeItem=function(k){ if(this===sessionStorage) drop.call(this,k); };
+  const send=window.fetch.bind(window);                                        /* a write to the relay is not sent at all */
+  window.fetch=(u,o)=>{ const m=String((o&&o.method)||(u&&u.method)||"GET").toUpperCase(); let mine=true; try{ mine=new URL(String((u&&u.url)||u),location.href).origin===location.origin; }catch(e){}
+    if(m!=="GET"&&m!=="HEAD"&&mine){ lookSay(); return Promise.resolve(new Response('{"error":"a look"}',{status:403,headers:{"Content-Type":"application/json"}})); }
+    return send(u,o); };
+}
 let VSHARED=false, ownerKey=null; const verdOn=()=>isOwner()||VSHARED;
 function vetoCount(){ const no={}; if(verdOn()) Object.values(VERD).forEach(v=>{ if(v.v==="no"){ const k=String(v.sp); no[k]=(no[k]||0)+1; } }); return no; }
 function agreedSp(){ return new Set(verdOn()?Object.values(VERD).filter(v=>v.v==="yes").map(v=>String(v.sp)):[]); }
@@ -1379,7 +1427,7 @@ const relayHead=()=>({"Content-Type":"application/json","X-Haus-Key":ownerKey||"
    Opened from a card in Messages ("from" is that request), the page first notes which draft she went to see and where she was. */
 async function openDraft(id,from){
   if(!RELAY||!ownerKey||!/^[a-f0-9]{32}$/.test(id)) return false;
-  try{ const r=await fetch(`${RELAY}/preview/ticket`,{method:"POST",headers:relayHead(),body:JSON.stringify({id})}), j=await r.json().catch(()=>({}));
+  try{ const r=await fetch(`${RELAY}/preview/ticket`,{method:"POST",headers:relayHead(),body:JSON.stringify({id,...(from?{request:from}:{}),...(PASS.approver?{}:{tier:"owner"})})}), j=await r.json().catch(()=>({}));      /* request: which card it was opened from, so the relay finds its place and its other choices; tier: an owner look opens as this kind of device sees the page */
     if(r.ok&&j.url){ if(from) draftLeave(from,id); location.href=j.url; return true; } }catch(e){}
   if(!from) toast("Could not open the draft. Try again."); return false;      /* a card says so itself, beside its button */
 }
@@ -2062,7 +2110,8 @@ const Q=()=>`query($id:ID!){station(id:$id){latestDetectionAt earliestDetectionA
  life:topSpecies(limit:300,${ever()}){count species{id commonName scientificName imageUrl thumbnailUrl ebirdUrl wikipediaUrl}} ${DOUBT()}}}`;
 const $=id=>document.getElementById(id), player=$("player");
 /* A status line (.said) is written in one place: the words, and whether they report something that did not work, which is shown in full ink. */
-const tell=(el,t,bad)=>{ el.textContent=t||""; el.classList.toggle("bad",!!(bad&&t)); };
+const tell=(el,t,bad)=>{ if(lookHit&&bad&&t){ t=LOOK_SAY; bad=false; lookHit=0; }      /* in a look, the line that would report a failed write says what a look is instead */
+  el.textContent=t||""; el.classList.toggle("bad",!!(bad&&t)); };
 let ownerOn=false; const isOwner=()=>ownerOn;
 let lastId=null, stopAt=null, playingEl=null, playingId=null, latest={};
 const CUT={}; let WHOLE=null, wholeNext=false;
@@ -3101,8 +3150,12 @@ async function undoVerdict(id){
 /* ---------- asking for a change: her words go to the relay, where every request waits to be reviewed ---------- */
 /* The state beside a request says who acts next. It is worked out from the status, the draft put forward, the signatures on it and any
    question still open, so a request whose draft is waiting never reads "Being built". */
+/* A request typed on a full-access device (by "approver") needs no second signature. Once that device has signed the draft put forward, the
+   request is approved and on its way: every device says so, and it waits for nobody, even if a final look was asked for it. */
+const selfDone=r=>{ const p=r.proposal, g=r.sigs&&r.sigs.approver; return !!(r.by==="approver"&&p&&!p.declined&&g&&g.draft===p.draft); };
 const reqState=r=>{ const g=r.sigs||{}, p=r.proposal, a=askOf(r), on=x=>!!(p&&x&&x.draft===p.draft);
   if(r.status==="live") return r.kind&&!(r.thread||[]).length?"New on your page":"Live"; if(r.status==="declined") return "Couldn’t make this change";
+  if(selfDone(r)) return "Approved. It is being published.";
   if(apprOf(r)||(a&&a.q.draft&&(PASS.owner||PASS.approver)&&!theirs(r))) return "Waiting for your approval";
   if(a) return a.q.draft?"Waiting for final approval":"Waiting for your answer";
   if(on(g.owner)) return "Approved"; if(on(g.approver)) return "Waiting for final approval"; if(p&&!p.declined) return PASS.approver&&p.lane==="hers"?"The owner’s to approve":"Under review";      /* a draft waits for a first approval this device cannot give, or (in the owner's own lane) needs none */
@@ -3110,11 +3163,12 @@ const reqState=r=>{ const g=r.sigs||{}, p=r.proposal, a=askOf(r), on=x=>!!(p&&x&
 /* A request may come back with a question: a few words, sometimes two or three choices with a mock picture each.
    She answers once, by picking, writing, or both. The gear shows how many questions are waiting. */
 let REQS=[]; const MOCKPIC={};
-const askOf=r=>{ const th=r.thread||[], q=th[th.length-1]; return r.status==="asking"&&q&&q.from==="w"?{q,qi:th.length-1}:null; };
+const askOf=r=>{ const th=r.thread||[], q=th[th.length-1]; return r.status==="asking"&&q&&q.from==="w"&&!(q.draft&&selfDone(r))?{q,qi:th.length-1}:null; };      /* a final look at a draft that needs no second signature is not a question for anyone */
 /* ---------- passkeys: a device is enrolled once, on purpose, and then signs each approval with Face ID ----------
    A passkey proves which enrolled device approved exactly which draft. Two kinds of device: an approver signs a draft first; the
    owner's device signs her "Yes, make it live". The relay checks every signature; this page only asks the device for it. */
 const PASSKEY="haus-passkeys"; let PASS={}; try{ PASS=JSON.parse(localStorage.getItem(PASSKEY)||"{}")||{}; }catch(e){}
+if(LOOK) PASS=LOOK==="owner"?{owner:"lookdev2"}:{approver:"lookdev1"};      /* a look is shown as an enrolled device, from the relay's made-up list; nothing of this device's own is read or kept */
 const b64u=u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""), unb64u=t=>Uint8Array.from(atob(t.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
 const passCan=()=>!!(window.PublicKeyCredential&&navigator.credentials&&navigator.credentials.create);
 const relayPost=async(path,body)=>{ try{ const r=await fetch(RELAY+path,{method:"POST",headers:relayHead(),body:JSON.stringify(body)}), j=await r.json().catch(()=>({})); return {ok:r.ok,status:r.status,j}; }catch(e){ return {ok:false,status:0,j:{}}; } };
@@ -3122,6 +3176,7 @@ const relayPost=async(path,body)=>{ try{ const r=await fetch(RELAY+path,{method:
    straight from the tap, because a phone only makes a passkey in direct answer to a tap. */
 let passWait=null;
 async function passBegin(code){
+  if(LOOK){ lookSay(); return LOOK_SAY; }
   if(!passCan()) return "This device cannot make a passkey.";
   const a=await relayPost("/passkeys/begin",{code}); if(!a.ok) return a.status===403?"That code is not right. Check it and try again.":a.status===0?"Could not reach the Haus. Try again.":a.status===409?"No code is waiting, or it has run out. Ask for a new one.":"That did not go through. Try again in a moment.";
   passWait=a.j; return "";
@@ -3129,6 +3184,7 @@ async function passBegin(code){
 /* What went wrong with the device's own Face ID prompt, in plain words: never the browser's name for it. */
 const passWhy=(e,none)=>{ const n=e&&e.name; return (n==="NotAllowedError"||n==="AbortError"?"Face ID was canceled or did not finish.":n==="InvalidStateError"?"This device already has a passkey for this kind of approval.":"This device could not confirm it was you.")+" "+none; };
 async function passFinish(name){
+  if(LOOK){ lookSay(); return LOOK_SAY; }                                  /* a look never calls for Face ID */
   const j=passWait; if(!j) return "Start again with the code.";
   if(!j.made){
     let cred; try{ cred=await navigator.credentials.create({publicKey:{challenge:unb64u(j.challenge),rp:j.rp,user:{id:unb64u(j.user.id),name:j.user.name,displayName:name||j.name||j.user.name},
@@ -3147,6 +3203,7 @@ async function passFinish(name){
 /* one signature: this device, with Face ID, for the draft now put forward on this request. Returns {list}, the fresh request list, or
    {why}: which of several different things stopped it, because each one needs a different next step from her. */
 async function passSign(role,request,draft){
+  if(LOOK){ lookSay(); return {why:"refused"}; }
   if(!passCan()) return {why:"cannot"};
   const a=await relayPost("/approve/begin",{role,request,draft}), no=(x,late)=>({why:x.status===0?late:x.status===404?"gone":x.status!==409?"refused":/draft/.test(x.j.error||"")?"replaced":/not ready/.test(x.j.error||"")?"early":/enrolled/.test(x.j.error||"")?"device":/again/.test(x.j.error||"")?"slow":"refused"});
   if(!a.ok) return no(a,"offline");        /* the draft this device was shown: the relay refuses if a newer one has taken its place */
@@ -3164,7 +3221,32 @@ const SIGN_SAY={canceled:"Face ID was canceled or did not finish. Nothing was se
 const apprOf=r=>{ const p=r.proposal; return PASS.approver&&p&&!p.declined&&p.lane!=="hers"&&!(r.sigs&&r.sigs.approver&&r.sigs.approver.draft===p.draft)?p:null; };
 /* the final look at a draft, seen from a device with full access: the relay would take its yes, but the turn is the owner's. The card says so,
    sits under In progress, and keeps its answer folded behind "Answer for the owner", so nothing is published by a stray tap. */
-const theirs=r=>{ const a=askOf(r); return !!(PASS.approver&&a&&a.q.draft&&a.q.opts&&a.q.opts.length===2); };
+const theirs=r=>{ const a=askOf(r); return !!(a&&(lookOf(r)?!lookMine(r):PASS.approver&&a.q.draft&&a.q.opts&&a.q.opts.length===2)); };
+/* A look first: a question whose choices are draft pages, asked before the real draft is built. It is answered by whoever typed the
+   request: a full-access device for its own (by "approver"), the owner's devices for every other. On the other kind of device it sits
+   under In progress; a full-access device may still answer for the owner. The relay holds to the same rule. */
+const lookOf=r=>{ const a=askOf(r); return a&&!a.q.draft&&(a.q.before||(a.q.opts||[]).some(o=>o&&(o.draft||o.img)))?a:null; };
+const lookMine=r=>(r.by==="approver")===!!PASS.approver;
+const LEAVE="Leave it as it is";
+/* One card for both kinds of look. Each choice is a row: its letter and words, "See it" when it is a draft page (the draft's bar shows the same
+   letter), and its radio. "Leave it as it is" is always the last row, added here and sent as words, so the relay's three choices stay three
+   real options. When the choices are pictures, they are shown above the rows in one frame the width of the card: Before and After when there
+   is a picture of today's page, the options' letters beneath, and a tap on the picture opens it larger. A look on an item of kind "call" is
+   a question put to the owner, not a change anyone asked for, and is headed so. */
+const lookCard=r=>{ const {q,qi}=askOf(r), id=esc("w"+r.id+qi), far=!lookMine(r), can=!far||!!PASS.approver, opts=q.opts||[], call=r.kind==="call", n=opts.filter(o=>o&&(o.draft||o.img)).length, pics=opts.filter(o=>o&&o.img).length; let k=0;
+  const abc=opts.map(o=>o&&(o.draft||o.img)&&n>1?"ABC".charAt(k++):""), src=w=>`${esc(r.id)}/mock/${qi}-${w}.jpg`;
+  const pick=(i,name,say,leave)=>`<button class="lkpick" type="button" data-pick="${i}"${leave?" data-leave":""} data-name="${esc(name)}" data-say="${esc(say)}" aria-pressed="false" aria-label="Choose ${esc(say)}"></button>`;
+  const rows=opts.map((o,i)=>{ const c=abc[i], lab=String((o&&o.label)||"");
+    return `<div class="lookrow"><span class="lk">${c?`<b>${c}</b>`:""}<span>${esc(lab)}</span></span>${o.draft?`<button class="btn" type="button" data-see="${esc(o.draft)}">See it<span class="vh"> ${esc(lab)}</span></button>`:""}${pick(i,c||lab,(c?c+": ":"")+lab)}</div>`; }).join("")+
+    `<div class="lookrow"><span class="lk"><span>${LEAVE}</span></span>${pick(opts.length,LEAVE,LEAVE,true)}</div>`;
+  const gal=!pics&&!q.before?"":(q.before&&pics?`<div class="seg lookflip" role="group" aria-label="Before or after"><button type="button" data-flip="before" aria-pressed="false">Before</button><button type="button" data-flip="after" aria-pressed="true">After</button></div>`:"")+
+    `<button class="lookpic" type="button" data-big aria-label="Show this picture larger">${q.before?`<img alt="Before" data-pic="${src("before")}" data-show="before" hidden>`:""}${opts.map((o,i)=>o&&o.img?`<img alt="${esc((abc[i]?abc[i]+": ":"")+String(o.label||""))}" data-pic="${src(i)}" data-show="${i}" hidden>`:"").join("")}</button>`+
+    (pics>1?`<div class="seg lookabc" role="group" aria-label="Which option is shown">${opts.map((o,i)=>o&&o.img?`<button type="button" data-show="${i}" aria-pressed="false">${abc[i]}</button>`:"").join("")}</div>`:"");
+  const hint=gal?(q.before&&pics?"Flip between Before and After to compare. ":"")+"Tap the picture to see it larger.":"Each one opens a private copy of the page with the change in it. Flip to Today there to compare, then come back here to choose.";
+  return [`q|${r.id}|${qi}`,`<section class="ask1 que look" data-id="${esc(r.id)}"${far?" data-far":""}><h5>${far?(call?"A question is with "+(r.by==="approver"?"another device":"the owner"):"A look is with the one who asked"):call?"A question for you":"A look before it is built"}</h5>`+
+    (r.text?(far||call?`<p class="askt">${esc(r.text)}</p>`:`<p class="askwas">You asked: “${esc(r.text)}”</p>`):"")+`<p class="askq">${esc(q.text)}</p>`+
+    (can?(far?`<button class="linkish" type="button" data-ans>Answer for the owner</button>`:"")+`<div class="lookbody"><p class="apnote">${hint}</p>${gal}`+
+      `<div class="lookopts" role="group" aria-label="Choices">${rows}</div><label class="asklab" for="${id}"></label><textarea id="${id}" rows="2" maxlength="500"></textarea></div><p class="cardsay said" role="status"></p><button class="btn go wide askgo" type="button">Send answer</button>`:"")+`</section>`]; };
 const cardEls=()=>[...$("reqAsks").children,...$("reqTheirs").children];
 const IC_TICK='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', IC_CHEV='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 const dayOf=t=>new Date(t).toLocaleDateString([], {month:"short",day:"numeric"});
@@ -3193,7 +3275,7 @@ const apprCard=r=>{ const p=apprOf(r), n=(p.flags||[]).length, id=esc("w"+r.id+"
 /* A question. One that carries a draft and two choices is the final yes or no: the relay takes the first choice, sent without words, as the
    yes that publishes, so the page shows the pair as Yes and Not quite and names the last button by what it does. The short pair stands only
    for the labels it is short for (they begin "Yes" and "Not quite"); any other two choices are shown in the relay's own words. */
-const askCard=r=>{ const {q,qi}=askOf(r), fin=!!(q.draft&&q.opts&&q.opts.length===2), id=esc("w"+r.id+qi), lab=fin?q.opts.map(o=>String((o&&o.label)||"")):[], pair=fin&&/^yes/i.test(lab[0])&&/^not quite/i.test(lab[1]);
+const askCard=r=>{ if(lookOf(r)) return lookCard(r); const {q,qi}=askOf(r), fin=!!(q.draft&&q.opts&&q.opts.length===2), id=esc("w"+r.id+qi), lab=fin?q.opts.map(o=>String((o&&o.label)||"")):[], pair=fin&&/^yes/i.test(lab[0])&&/^not quite/i.test(lab[1]);
   const far=theirs(r), g=far&&r.sigs&&r.sigs.approver, by=g&&g.name&&g.at&&g.draft===q.draft?`<p class="apnote">This draft was already approved by ${esc(g.name)}, ${dayOf(g.at)}.</p>`:"";
   return [`q|${r.id}|${qi}`,`<section class="ask1 ${fin?"fin":"que"}" data-id="${esc(r.id)}"${far?" data-far":""}><h5>${far?"Waiting for the owner’s final look":fin?"Ready for your approval":q.draft?"Your change is ready":r.kind?"A question for you":"A question about your request"}</h5>`+
   (fin?(r.text?`<p class="askt">${esc(r.text)}</p>`:"")+by+draftBtn(r,q.draft,"answer")+(far?`<button class="linkish" type="button" data-ans>Answer for the owner</button>`:"")+`<p class="askq">${esc(q.text)}</p><div class="askopts" role="group" aria-label="Your answer"><button type="button" data-pick="0" aria-pressed="false">${pair?"Yes":esc(lab[0])}</button><button type="button" data-pick="1" aria-pressed="false">${pair?"Not quite":esc(lab[1])}</button></div>`+
@@ -3212,7 +3294,7 @@ function cardPaint(c){
     first.hidden=!!d.back; c.querySelector(".apwhy").hidden=back.hidden=!d.back;
     if(dr) dr.classList.toggle("go",!seen&&!d.back); sure.classList.toggle("go",seen||!dr);      /* the fill is on See the draft until she has seen it, then on Approve */
     if(!BUSY.has(c._k)) back.querySelector('[data-ap="send"]').disabled=!text;
-    c.querySelector(".apcons").textContent=d.back?"Sending it back stops this draft. Your words go with it.":"Approval sends this to the owner for a final look.";
+    c.querySelector(".apcons").textContent=d.back?"Sending it back stops this draft. Your words go with it.":(REQS.find(r=>r.id===c.dataset.appr)||{}).by==="approver"?"Approval publishes this. It needs no second approval.":"Approval sends this to the owner for a final look.";
     return;
   }
   const picks=[...c.querySelectorAll("[data-pick]")], on=picks.find(b=>+b.dataset.pick===d.pick), go=c.querySelector(".askgo"), fin=c.classList.contains("fin");
@@ -3223,7 +3305,17 @@ function cardPaint(c){
     go.textContent=d.pick===1?"Send back for changes":PASS.owner||PASS.approver?"Make it live with Face ID":"Make it live";      /* the page learns for certain only when the relay asks for a signature; an enrolled device will be asked */
     if(!BUSY.has(c._k)) go.disabled=d.pick===1&&!text;
   }else{
-    const name=on?on.textContent.trim():"";
+    if(!go) return;                                                            /* a look that another device answers: nothing to paint */
+    if("far" in c.dataset){ const open=!!(c._open||on||text||BUSY.has(c._k)); c.querySelector(".lookbody").hidden=go.hidden=!open; c.querySelector("[data-ans]").hidden=open; }      /* folded until asked for, like the owner's final look */
+    const frame=c.querySelector(".lookpic");
+    if(frame){      /* which picture the frame shows: Before, or the option last chosen or looked at, else the first. A picture is fetched when it is first shown. */
+      const imgs=[...frame.querySelectorAll("img")], has=i=>imgs.some(x=>x.dataset.show===String(i)), first=imgs.find(x=>x.dataset.show!=="before");
+      const show=d.show!=null&&has(d.show)?d.show:first?+first.dataset.show:null, flip=show==null||(d.flip==="before"&&has("before"))?"before":"after", want=flip==="before"?"before":String(show);
+      imgs.forEach(x=>{ x.hidden=x.dataset.show!==want; if(!x.hidden&&!x.dataset.mock&&!c.querySelector(".lookbody").hidden){ x.dataset.mock=x.dataset.pic; mockPic(x); } });
+      c.querySelectorAll("[data-flip]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.flip===flip)));
+      c.querySelectorAll(".lookabc button").forEach(x=>x.setAttribute("aria-pressed",String(flip==="after"&&+x.dataset.show===show)));
+    }
+    const name=on?on.dataset.name||on.textContent.trim():"";
     c.querySelector(".asklab").textContent=on?"Add a few words, if you like":picks.length?"Or say it in your own words":"Your answer";
     go.textContent=name&&name.length<=18?`Send “${name}”`:"Send answer"; if(!BUSY.has(c._k)) go.disabled=!on&&!text;
   }
@@ -3310,8 +3402,8 @@ const goOf=r=>{ const m=/^([a-z]+)(?::(\w{1,24}))?$/.exec(typeof r.go==="string"
 const goBtn=r=>{ const m=goOf(r); return m?`<button class="btn gobtn" type="button" data-go="${m[0]}">${GO[m[1]][0]}${IC_CHEV}</button>`:""; };
 const reqOver=r=>r.status==="live"||r.status==="declined";
 const newsRow=r=>[r.id,`<section class="news"><h5>${reqState(r)}<span>${dayOf(r.updated)}</span></h5><p>${esc(r.note||(r.status==="live"?"It is on the page now.":"This one could not be done."))}</p>${r.text?`<p class="askwas">You asked: “${esc(r.text)}”</p>`:""}${sigLine(r)?`<p class="rq-g">${esc(sigLine(r))}</p>`:""}${goBtn(r)}</section>`];
-const reqRow=r=>{ const all=r.thread||[], lead=r.kind&&!r.note&&all[0]?all[0].text:"", th=lead?all.slice(1):all, n=th.length, sig=sigLine(r);
-  return [r.id,`<li><p>${esc(r.kind?r.note||lead:r.text)}</p><small class="rq-s">${reqState(r)}</small><small>${r.kind?dayOf(r.at):`Asked ${dayOf(r.at)}, ${clock(r.at)}`}</small>`+
+const reqRow=r=>{ const call=r.kind==="call", all=r.thread||[], lead=r.kind&&!call&&!r.note&&all[0]?all[0].text:"", th=lead?all.slice(1):all, n=th.length, sig=sigLine(r);      /* a question put to the owner (kind "call") is listed by its title */
+  return [r.id,`<li><p>${esc(r.kind&&!call?r.note||lead:r.text)}</p><small class="rq-s">${reqState(r)}</small><small>${r.kind?dayOf(r.at):`Asked ${dayOf(r.at)}, ${clock(r.at)}`}</small>`+
     (!r.kind&&r.note?`<small class="rq-n">${esc(r.note)}</small>`:"")+(sig?`<small class="rq-g">${esc(sig)}</small>`:"")+goBtn(r)+
     (n||r.img?`<details><summary>${n?"Conversation":"Your screenshot"}<small>${n?plural(n,"message")+(r.img?" and a screenshot":""):""}</small>${IC_CHEV}</summary>${r.img?`<img class="rq-shot" alt="The picture you sent" data-mock="${esc(r.id)}/shot.jpg">`:""}${th.map(threadLine).join("")}</details>`:"")+`</li>`]; };
 /* Redraw a group without throwing away what has not changed: a card she is writing in, an opened conversation. Each piece has a key
@@ -3347,11 +3439,14 @@ function drawRequests(list){
 }
 const cardType=e=>{ const c=e.target.closest(".ask1"); if(!c||e.target.tagName!=="TEXTAREA") return; draftOf(c._k).text=e.target.value; saveDrafts(); cardPaint(c); };
 const cardTap=async e=>{
-  const c=e.target.closest(".ask1"), b=e.target.closest("button"); if(!c||!b||b.disabled||BUSY.has(c._k)) return;
+  const c=e.target.closest(".ask1"), lk=e.target.closest(".lk"), b=e.target.closest("button")||(lk&&lk.parentNode.querySelector("[data-pick]")); if(!c||!b||b.disabled||BUSY.has(c._k)) return;      /* a look's words choose it too */
   if("ans" in b.dataset){ c._open=true; cardPaint(c); c.querySelector("[data-pick]").focus(); return; }
   const d=draftOf(c._k), say=c.querySelector(".cardsay"), id=c.dataset.appr||c.dataset.id, slot=c.dataset.appr?"appr":"ask", draft=(c.querySelector("[data-draft]")||{dataset:{draft:c.dataset.d}}).dataset.draft;      /* a card with no draft to open still names the draft it approves */
   if(b.dataset.draft){ b.disabled=true; tell(say,""); if(!(await openDraft(draft,id))){ tell(say,"Could not open the draft. Try again.",true); b.disabled=false; } return; }
-  if(b.dataset.pick){ const i=+b.dataset.pick; if(d.pick===i) delete d.pick; else d.pick=i; saveDrafts(); tell(say,""); cardPaint(c); if(c.classList.contains("fin")&&d.pick===1) c.querySelector("textarea").focus(); return; }
+  if(b.dataset.see){ b.disabled=true; tell(say,""); if(!(await openDraft(b.dataset.see,id))){ tell(say,"Could not open it. Try again.",true); b.disabled=false; } return; }      /* one choice of a look, opened as a draft is */
+  if(b.dataset.flip||b.closest(".lookabc")){ if(b.dataset.flip) d.flip=b.dataset.flip; else{ d.show=+b.dataset.show; d.flip="after"; } saveDrafts(); cardPaint(c); return; }      /* looking is not choosing */
+  if("big" in b.dataset){ const im=b.querySelector("img:not([hidden])"); if(im&&im.src){ $("lookBigImg").src=im.src; $("lookBigImg").alt=im.alt; $("lookBigT").textContent=im.alt; $("lookBig").showModal(); $("lookBig").scrollTop=0; } return; }
+  if(b.dataset.pick){ const i=+b.dataset.pick; if(d.pick===i) delete d.pick; else{ d.pick=i; if(c.classList.contains("look")){ d.show=i; d.flip="after"; } } saveDrafts();      /* a look shows the picture of what was just chosen */ tell(say,""); cardPaint(c); if(c.classList.contains("fin")&&d.pick===1) c.querySelector("textarea").focus(); return; }
   const ap=b.dataset.ap;
   if(ap==="no"||ap==="cancel"){ const at=b.getBoundingClientRect(); d.back=ap==="no"; saveDrafts(); tell(say,""); cardPaint(c);      /* Send back first asks why */
     if(!d.back){ c.querySelector('[data-ap="no"]').focus(); return; }
@@ -3359,9 +3454,9 @@ const cardTap=async e=>{
        what opened above the buttons), and the Send back that does it ignores a tap for 0.7 s, and one at that spot (slipTap) */
     c._q={at:Date.now(),from:at}; $("reqBox").scrollTop+=c.querySelector('[data-ap="cancel"]').getBoundingClientRect().top-at.top; c.querySelector("textarea").focus({preventScroll:true}); return; }
   if(ap==="yes"){                                                                /* the first approval: this device signs the draft she was shown */
-    cardBusy(c,true); tell(say,"Waiting for Face ID."); const s=await passSign("approver",id,draft);
-    if(s.list) return cardDone(c,slot,"Approved",["Waiting for the owner’s final look."],s.list);
-    if(await signFailed(c,s.why,"approver",draft)) return cardDone(c,slot,"Approved",["Waiting for the owner’s final look."],REQS);
+    cardBusy(c,true); tell(say,"Waiting for Face ID."); const s=await passSign("approver",id,draft), next=[(REQS.find(r=>r.id===id)||{}).by==="approver"?"It is being published.":"Waiting for the owner’s final look."];      /* this device's own request needs no second approval */
+    if(s.list) return cardDone(c,slot,"Approved",next,s.list);
+    if(await signFailed(c,s.why,"approver",draft)) return cardDone(c,slot,"Approved",next,REQS);
     return;
   }
   if(ap==="send"){
@@ -3371,9 +3466,10 @@ const cardTap=async e=>{
     tell(say,x.status===0?"Could not reach the Haus. Try again.":"That did not go through. Nothing was sent back. Try again in a moment.",true); return;
   }
   if(!b.classList.contains("askgo")) return;
-  const fin=c.classList.contains("fin"), pick=d.pick, text=fin&&pick===0?"":(d.text||"").trim(), on=c.querySelector('[data-pick][aria-pressed="true"]'), label=on?on.textContent.trim():"";      /* a yes goes without the words she wrote under Not quite: the two would contradict each other */
+  const fin=c.classList.contains("fin"), pick=d.pick, text=fin&&pick===0?"":(d.text||"").trim(), on=c.querySelector('[data-pick][aria-pressed="true"]'), label=on?on.dataset.say||on.textContent.trim():"", look=c.classList.contains("look"), leave=!!(look&&on&&"leave" in on.dataset);      /* a yes goes without the words she wrote under Not quite: the two would contradict each other */
   if(pick==null&&!text) return;
-  const post=()=>relayPost(`/requests/${id}/reply`,pick==null?{text}:{text,pick}), r0=REQS.find(r=>r.id===id)||{};
+  /* a look's answer says which device gives it, and whether it is given for the owner; "Leave it as it is" goes as words, with hers after it */
+  const post=()=>relayPost(`/requests/${id}/reply`,look?{text:leave?LEAVE+(text?". "+text:""):text,...(pick!=null&&!leave?{pick}:{}),pass:passMine(),...("far" in c.dataset?{for:true}:{})}:pick==null?{text}:{text,pick}), r0=REQS.find(r=>r.id===id)||{};
   cardBusy(c,true); tell(say,"Sending."); let r=await post(), signed=false;
   if(r.status===428){                                                            /* a yes that publishes needs this device's signature first */
     if(!PASS.owner&&!PASS.approver){ cardBusy(c,false); tell(say,"This device is not set up for approvals yet, so it cannot approve. Ask for a one-time code. Nothing was sent.",true); return; }
@@ -3383,8 +3479,9 @@ const cardTap=async e=>{
   }
   if(r.ok&&Array.isArray(r.j.requests)) return fin&&pick===0?cardDone(c,slot,"Approved",["We’ll let you know when it’s live."],r.j.requests)
     :fin?cardDone(c,slot,"Sent back for changes",[`You wrote: “${text}”`],r.j.requests)
-    :cardDone(c,slot,"Answer sent",[label&&`You chose “${label}.”`,text&&`You wrote: “${text}”`,r0.text&&"We’ll let you know when the change is ready."],r.j.requests);
+    :cardDone(c,slot,"Answer sent",[label&&`You chose “${label}.”`,text&&`You wrote: “${text}”`,r0.text&&r0.kind!=="call"&&"We’ll let you know when the change is ready."],r.j.requests);
   cardBusy(c,false); if(r.status===409||r.status===404) return cardStale(id,slot,"This question is no longer waiting for an answer.");
+  if(look&&r.status===403){ tell(say,"This look is for another device to answer. Nothing was sent.",true); return; }
   tell(say,signed?"Your approval is signed, but the last step "+(r.status===0?"did not reach the Haus":"was not taken")+". Tap again to finish.":r.status===0?"Could not reach the Haus. Try again.":FEED_FAIL,true);
 };
 ["reqAsks","reqTheirs"].forEach(i=>{ $(i).addEventListener("input",cardType); $(i).addEventListener("click",cardTap); });
@@ -3539,6 +3636,7 @@ function passPaint(){
 let passRowsSeen=[];
 /* this device forgets an enrollment the relay no longer knows: it was removed, here or elsewhere */
 function passKnown(ids){
+  if(LOOK) return;
   let changed=false; for(const k of Object.keys(PASS)) if(PASS[k]&&!ids[PASS[k]]){ delete PASS[k]; changed=true; }
   if(changed){ try{ localStorage.setItem(PASSKEY,JSON.stringify(PASS)); }catch(e){} passPaint(); pushSync(); }       /* and the relay hears that this phone holds no passkey now */
 }
@@ -3554,6 +3652,7 @@ async function passListPaint(){
 }
 /* "" once the device is off the list, else the sentence for its row */
 async function passRemove(id){
+  if(LOOK){ lookSay(); return LOOK_SAY; }
   const a=await relayPost("/passkeys/remove/begin",{id}); if(!a.ok) return a.status===404?"":a.status===0?"Could not reach the Haus. Nothing was removed.":"The Haus refused this. Nothing was removed.";       /* 404: it is already gone, which is what she asked for */
   let cred; try{ cred=await navigator.credentials.get({publicKey:{challenge:unb64u(a.j.challenge),rpId:a.j.rpId,userVerification:"required",timeout:120000,allowCredentials:(a.j.allow||[]).map(x=>({type:"public-key",id:unb64u(x)}))}}); }catch(e){ return passWhy(e,"Nothing was removed."); }
   if(!cred) return passWhy(null,"Nothing was removed.");
@@ -3572,6 +3671,7 @@ async function pushPaint(){
   $("pushAskSay").textContent=s==="home"?"To get a notification when there is an answer for you, add this page to your Home Screen and open it from there.":"Get a notification when there is a question for you, or news.";
 }
 async function pushSet(want){
+  if(LOOK){ lookSay(); return false; }                                     /* nor for permission to notify */
   const b=$("pushBtn"); b.disabled=$("pushAskGo").disabled=true; tell($("pushSay"),""); let ok=true;
   try{
     if(!want){ const sub=await soon(pushSub(),5000); if(sub){ await fetch(`${RELAY}/push/unsubscribe`,{method:"POST",headers:relayHead(),body:JSON.stringify({endpoint:sub.endpoint})}).catch(()=>{}); await sub.unsubscribe(); } }
@@ -3596,7 +3696,7 @@ $("pushAskNo").onclick=()=>{ try{localStorage.setItem("haus-push-later","1")}cat
 const passMine=()=>PASS.approver||PASS.owner||"", pushSay=sub=>({...sub.toJSON(),pass:passMine()});
 /* Once a day, and whenever this phone's passkey changes, remind the relay of this device. */
 async function pushSync(){
-  if(!PUSH_OK||!RELAY||!ownerKey||Notification.permission!=="granted") return;
+  if(LOOK||!PUSH_OK||!RELAY||!ownerKey||Notification.permission!=="granted") return;
   try{ const reg=await navigator.serviceWorker.getRegistration(); if(reg) reg.update().catch(()=>{}); }catch(e){}      /* each visit picks up the newest sw.js */
   try{ const [t,w]=String(localStorage.getItem("haus-push-sync")||"").split("|"); if(Date.now()-(+t||0)<864e5&&w===passMine()) return; const sub=await pushSub(); if(!sub) return;
     const r=await fetch(`${RELAY}/push/subscribe`,{method:"POST",headers:relayHead(),body:JSON.stringify(pushSay(sub))}); if(r.ok) localStorage.setItem("haus-push-sync",Date.now()+"|"+passMine()); }catch(e){}
@@ -3878,7 +3978,9 @@ const OWNER={h:"45f14210ac0b680a8a0da9a4d116de3e2409aa256a77dcf027772fe42499614b
   if(k==="reset"){ try{localStorage.removeItem("haus-owner"); localStorage.removeItem("haus-intro")}catch(e){} return; }
   /* "View as a visitor" (Settings): for this tab only, the owner's device leaves the key alone, so the page loads exactly as it does for everyone else:
      no owner controls and nothing private fetched. The bar under the masthead brings the owner's view back. */
-  try{ if(sessionStorage.getItem("haus-as-visitor")&&(k||localStorage.getItem("haus-owner"))){ $("asBar").hidden=false; return; } }catch(e){}
+  try{ if(sessionStorage.getItem("haus-as-visitor")&&(LOOK||k||localStorage.getItem("haus-owner"))){ $("asBar").hidden=false; return; } }catch(e){}      /* in an owner look too, so the visitor view can itself be looked at */
+  if(LOOK){      /* the owner look: the owner's screens with a made-up key, and none of what follows (no real key is read, checked or kept, and no introduction plays) */
+    $("verTag").textContent="v "+VERSION.slice(5); $("verTag").hidden=false; ownerOn=true; ownerKey="look"; passPaint(); $("gear").hidden=false; if(location.hash==="#requests") toRequests(); $("reqBtn").hidden=false; $("micBtn").hidden=false; drawDoubt(true); return; }
   if(INTRO.preview) seen=false;
   else try{k=k||localStorage.getItem("haus-owner"); seen=!!localStorage.getItem("haus-intro")}catch(e){}
   if(!k||!(window.crypto&&crypto.subtle)) return;
