@@ -1905,7 +1905,9 @@ async function nextTake(){
   const tk=takes, d=tk&&tk.spec._det; if(!d||tk.going) return; const i=tk.nodes.findIndex(n=>n.id===d.id);
   let n=tk.nodes.slice(i+1).find(toJudge)||tk.nodes.find(x=>x.id!==d.id&&toJudge(x)); tk.nonext=null;
   if(!n&&tk.cursor){ tk.going=1; paintVerdict();
-    while(!n&&tk.cursor){ const from=tk.nodes.length; await fetchTakes(tk,true); if(takes!==tk) return; if(tk.nodes.length===from){ if(tk.cursor) tk.nonext=d.id; break; }      /* nothing came: the fetch failed if the list still says there is more */ n=tk.nodes.slice(from).find(toJudge); }
+    while(!n&&tk.cursor){ const from=tk.nodes.length; await fetchTakes(tk,true); if(takes!==tk) return;
+      if(tk.nodes.length===from){ if(tk.cursor) tk.nonext=d.id; break; }      /* nothing came: the fetch failed if the list still says there is more */
+      n=tk.nodes.slice(from).find(toJudge); }
     tk.going=0; paintVerdict(); }
   if(!n) return;
   if(playingEl&&tk.el.contains(playingEl)&&!player.paused) player.pause();
