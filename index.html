@@ -1226,7 +1226,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.102";
+const VERSION="2026-12-27.103";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -2683,7 +2683,15 @@ function orderLife(){
   if(dated&&WHEN){
     const first=lifeSort==="new", dayMs=d=>Date.parse(d+"T00:00:00-07:00"), words=first?"first heard ":"last heard ";
     const azDay=ms=>new Date(ms-7*36e5).toISOString().slice(0,10);
-    const at=p=>{ const id=p.dataset.sp, w=WHEN.sp[id], d=latest[id];
+    /* a public feeder photo counts like a song: a bird both heard and seen is first on the earlier of its first song and first photo,
+       and last on the later of its last song and newest photo. A song's time is known to the second only among the newest songs,
+       otherwise to the day, so a photo wins only on another day. */
+    const pics={}; for(const x of FEED){ if(!feedOn(x)) continue; const h=feedHaus(x); if(h) (pics[h.id]??=[]).push(x.ts*1000); }
+    const at=p=>{ const a=heardAt(p), mine=pics[p.dataset.sp]; if(!mine) return a;
+      const ms=first?Math.min(...mine):Math.max(...mine), day=azDay(ms);
+      const wins=!a.day?true:first?day<a.day:(a.ts?ms>Date.parse(a.ts):day>a.day);
+      return wins?{ms,day,ts:new Date(ms).toISOString(),seen:true}:a; };
+    const heardAt=p=>{ const id=p.dataset.sp, w=WHEN.sp[id], d=latest[id];
       if(!id){ const ms=+(first?p.dataset.first:p.dataset.last)||0; return ms?{ms,day:azDay(ms),ts:new Date(ms).toISOString(),seen:true}:{ms:-1,day:""}; }      /* seen at the feeder: the day of its first or newest public photo */
       if(first){ const day=LIFE_DAY.fresh.has(id)?today:w?w[0]:LIFE_DAY.heard.has(id)?today:""; return {ms:day?dayMs(day):-1,day}; }
       if(d) return {ms:Date.parse(d.timestamp),day:d.timestamp.slice(0,10),ts:d.timestamp};      /* among the newest songs on the Now tab: known to the second */
@@ -3164,7 +3172,7 @@ const draftBtn=(r,draft,todo)=>(SEEN[r.id]&&SEEN[r.id]!==draft?`<p class="apnote
 /* The first review, on a device with full access. Her request is the title. What the checks said is open whenever there is anything
    to read (a flag, or the second pass's words), so she never approves without it having been on the sheet; it is folded only when there is nothing. */
 const apprCard=r=>{ const p=apprOf(r), n=(p.flags||[]).length, id=esc("w"+r.id+"a");
-  return ["a|"+r.id+"|"+p.draft,`<section class="ask1 appr" data-appr="${esc(r.id)}"><h5>Draft to review</h5>${r.text?`<p class="askt">${esc(r.text)}</p>`:""}<p class="asks">${esc(p.summary||"A change is ready.")}</p>`+(p.nolook?`<p class="apnote">No draft to open: it would look the same as today. ${esc(p.nolook)}</p>`:draftBtn(r,p.draft,"decide"))+
+  return ["a|"+r.id+"|"+p.draft,`<section class="ask1 appr" data-appr="${esc(r.id)}" data-d="${esc(p.draft)}"><h5>Draft to review</h5>${r.text?`<p class="askt">${esc(r.text)}</p>`:""}<p class="asks">${esc(p.summary||"A change is ready.")}</p>`+(p.nolook?`<p class="apnote">No draft to open: it would look the same as today. ${esc(p.nolook)}</p>`:draftBtn(r,p.draft,"decide"))+
   `<details${p.warn||n||p.second?" open":""}><summary>${p.warn?plural(n||1,"thing")+" to check":"Review details"}<small>${p.warn?"":n?plural(n,"flag"):"no flags"}</small>${IC_CHEV}</summary>`+
   (n?`<ul class="apflags">${p.flags.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>`:`<p class="apnote">The script check raised no flags.</p>`)+(p.second?`<p class="apnote">${esc(p.second)}</p>`:"")+`</details>`+
   `<div class="apwhy" hidden><label class="asklab" for="${id}">Why send it back?</label><textarea id="${id}" rows="3" maxlength="400"></textarea></div><p class="cardsay said" role="status"></p>`+
@@ -3329,7 +3337,7 @@ const cardType=e=>{ const c=e.target.closest(".ask1"); if(!c||e.target.tagName!=
 const cardTap=async e=>{
   const c=e.target.closest(".ask1"), b=e.target.closest("button"); if(!c||!b||b.disabled||BUSY.has(c._k)) return;
   if("ans" in b.dataset){ c._open=true; cardPaint(c); c.querySelector("[data-pick]").focus(); return; }
-  const d=draftOf(c._k), say=c.querySelector(".cardsay"), id=c.dataset.appr||c.dataset.id, slot=c.dataset.appr?"appr":"ask", draft=(c.querySelector("[data-draft]")||{dataset:{}}).dataset.draft;
+  const d=draftOf(c._k), say=c.querySelector(".cardsay"), id=c.dataset.appr||c.dataset.id, slot=c.dataset.appr?"appr":"ask", draft=(c.querySelector("[data-draft]")||{dataset:{draft:c.dataset.d}}).dataset.draft;      /* a card with no draft to open still names the draft it approves */
   if(b.dataset.draft){ b.disabled=true; tell(say,""); if(!(await openDraft(draft,id))){ tell(say,"Could not open the draft. Try again.",true); b.disabled=false; } return; }
   if(b.dataset.pick){ const i=+b.dataset.pick; if(d.pick===i) delete d.pick; else d.pick=i; saveDrafts(); tell(say,""); cardPaint(c); if(c.classList.contains("fin")&&d.pick===1) c.querySelector("textarea").focus(); return; }
   const ap=b.dataset.ap;
