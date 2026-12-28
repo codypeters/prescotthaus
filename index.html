@@ -486,6 +486,7 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 #setBox p.setver{margin:16px 0 2px;font:400 11px/1.4 var(--mono);letter-spacing:.04em}
 .mastr .gear{padding:8px 11px;position:relative}
 .qdot{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;border-radius:10px;background:var(--jay);color:var(--on-jay);font:600 11px/19px var(--mono);text-align:center;padding:0 5px;box-shadow:0 0 0 2px var(--paper)}
+.qdot.dot{min-width:0;width:10px;height:10px;padding:0;top:-1px;right:-1px}      /* only news waiting: a dot, since a number should mean something needs her */
 /* Messages reads from the top: asking for a change, what waits for her, news, what is under way, what is finished. */
 #reqNewRow{margin:0}#reqNew{justify-content:flex-start;min-height:48px}#reqForm{margin:0 0 6px}
 #reqBox h4.grp{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:26px 0 10px}
@@ -554,6 +555,7 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .tabs2 button::after{content:"";position:absolute;inset:-4px 0}      /* each tab answers a touch 46 px high */
 .tabs2 button[aria-pressed="true"]{background:var(--ink);color:var(--paper);cursor:default}
 .tabn{min-width:19px;height:19px;border-radius:10px;background:var(--jay);color:var(--on-jay);font:600 11px/19px var(--mono);font-style:normal;text-align:center;padding:0 5px;box-sizing:border-box}
+.tabn.dot{min-width:0;width:8px;height:8px;padding:0}
 .sheetref{display:grid;place-items:center;flex:none;width:44px;height:44px;margin-left:auto;padding:0;border:1px solid var(--rule);border-radius:50%;background:none;color:var(--ink);cursor:pointer}
 .sheetref svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sheetref.busy svg{animation:sheetspin .8s linear infinite}@keyframes sheetspin{to{transform:rotate(360deg)}}
@@ -3053,10 +3055,11 @@ async function cardStale(id,slot,msg){
 let reqSeen=0; try{ reqSeen=+localStorage.getItem("haus-req-seen")||0; }catch(e){}
 const newsOf=r=>(r.status==="live"||r.status==="declined")&&r.updated>reqSeen&&r.updated>Date.now()-14*864e5;
 function paintAsks(){
-  const q=REQS.filter(askOf).length+REQS.filter(apprOf).length, live=REQS.filter(r=>newsOf(r)&&r.status==="live"&&!r.kind).length, fresh=REQS.filter(r=>newsOf(r)&&r.kind).length, news=REQS.filter(newsOf).length, n=q+news;
-  $("gearDot").hidden=!n; $("gearDot").textContent=n||"";
-  $("gear").setAttribute("aria-label",q?`Your messages, ${q} question${q>1?"s":""} for you`:news?"Your messages, news for you":"Your messages and settings");
-  document.querySelectorAll(".tabn").forEach(i=>{ i.hidden=!n; i.textContent=n||""; });
+  const q=REQS.filter(askOf).length+REQS.filter(apprOf).length, news=REQS.filter(newsOf).length, n=q+news, dot=!q&&news>0;      /* only news: a plain dot, no number */
+  const say=(q?` ${q} waiting for you.`:"")+(news?` ${plural(news,"new update")}.`:"");
+  $("gearDot").hidden=!n; $("gearDot").textContent=dot?"":n||""; $("gearDot").classList.toggle("dot",dot);
+  $("gear").setAttribute("aria-label","Your messages and settings."+say);
+  document.querySelectorAll(".tabn").forEach(i=>{ i.hidden=!n; i.textContent=dot?"":n||""; i.classList.toggle("dot",dot); n?i.parentNode.setAttribute("aria-label","Messages."+say):i.parentNode.removeAttribute("aria-label"); });
   /* the Home Screen icon carries the same number, where the phone allows it */
   try{ if(ownerOn&&!document.hidden&&"setAppBadge" in navigator) (n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{}); }catch(e){}      /* only while she is looking: a page in the background must not wipe what a notification just set */
 }
