@@ -1226,7 +1226,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.101";
+const VERSION="2026-12-27.102";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -3405,6 +3405,7 @@ async function reqFresh(){
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&$("reqBox").open) reqFresh(); });
 async function openRequests(again){
   if($("reqBox").open){ reqFresh(); return; }
+  scrollTo(0,0);      /* the sheet opens under the masthead, so the page behind goes to its top: the name and the version are always in view */
   if(!again) freshSheet("req");
   clearInterval(reqTick); reqTick=setInterval(()=>{ if($("reqBox").open&&!document.hidden) reqFresh(); },20000);
   tell($("reqSay"),""); tell($("reqFootSay"),""); reqAll=newsAll=false; reqFormShow(!reqShut&&!!($("reqText").value.trim()||reqShot)); if(REQS.length) drawRequests(REQS); pushPaint(); $("reqBox").showModal(); $("reqBox").scrollTop=0;
@@ -3453,7 +3454,7 @@ $("reqNo").onclick=()=>{ if($("reqText").value===$("reqText").dataset.lead) reqF
 $("reqSend").onclick=async()=>{
   const text=$("reqText").value.trim(), say=$("reqSay"); if(text.length<4){ tell(say,"Write a few words first.",true); $("reqText").focus(); return; }
   reqSending=true; sendPaint(); tell(say,"Sending.");
-  const r=await relayPost("/requests",reqShot?{text,jpeg:reqShot}:{text});
+  const r=await relayPost("/requests",reqShot?{text,jpeg:reqShot,pass:passMine()}:{text,pass:passMine()});
   if(r.ok&&Array.isArray(r.j.requests)){                                /* a receipt where the form was; the request itself is now under In progress */
     const done=$("reqDone"); done.dataset.was=text; done.innerHTML=`<b>${IC_TICK}Request sent</b><p>${esc(text)}</p><p>Received at ${clock(Date.now())}</p><button class="btn" type="button">Send a correction</button>`;
     reqFormEmpty(); reqFormShow(false); done.hidden=false; reqLast=JSON.stringify(r.j.requests); drawRequests(r.j.requests); $("reqBox").scrollTop=0; done.focus({preventScroll:true});
@@ -3485,7 +3486,7 @@ paintThemeSteps(); setInterval(paintTheme,60000); document.addEventListener("vis
    a change, and what she asked before. Settings, which she rarely needs, is the other tab. The two tabs are two
    dialogs of the same size with the same header, so switching looks like one sheet changing its contents. */
 let reqViaGear=false;
-const openSettings=()=>{ pushPaint(); $("setBox").showModal(); $("setBox").scrollTop=0; freshSheet("set"); };
+const openSettings=()=>{ scrollTo(0,0); pushPaint(); $("setBox").showModal(); $("setBox").scrollTop=0; freshSheet("set"); };
 $("gear").onclick=()=>{ if(RELAY&&ownerKey){ reqViaGear=true; openRequests(); } else openSettings(); };
 /* Notifications on this device, for the owner only. The relay sends a short fixed line when there is a question, a
    draft to look at, a finished or declined request, or news. On an iPhone they work only from the Home Screen icon. */
