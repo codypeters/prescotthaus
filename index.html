@@ -1561,6 +1561,9 @@ function picFresh(said){
    the one that does it. Two guards against a double tap saying yes: the yes never sits where the opening tap landed (the safe answer
    goes under the thumb when it can), and for 0.7 s after the question appears, and at that spot for good, a tap on the yes does nothing. */
 let picQ=null;
+/* The second guard, shared by every question on the page (the photo sheet's, removing a device, sending a draft back). q is when the
+   question appeared and the rectangle of the tap that opened it; true means this tap on the yes must do nothing. A key press has no place, so only the wait applies to it. */
+const slipTap=(q,e)=>{ const f=q&&q.from; return !!q&&(Date.now()-q.at<700||!!(f&&e.detail&&e.clientX>=f.left&&e.clientX<=f.right&&e.clientY>=f.top&&e.clientY<=f.bottom)); };
 function picQuestion(o){
   const p=FEED.find(x=>x.id===picId); if(!p) return;
   if(clip) clip.pause();
@@ -1590,7 +1593,7 @@ async function picAnswer(yes,e){
   const q=picQ; if(!q||q.busy) return;
   const back=()=>{ picQ=null; picMode(clip?clip.mode():"still"); $("picBox").scrollTop=q.top; };        /* the sheet as she left it */
   if(!yes){ back(); if(q.back) q.back(); return; }
-  const f=q.from; if(Date.now()-q.at<700||(f&&e.detail&&e.clientX>=f.left&&e.clientX<=f.right&&e.clientY>=f.top&&e.clientY<=f.bottom)) return;
+  if(slipTap(q,e)) return;
   if(!q.run){ back(); q.done(); return; }
   const btns=[...$("picQBtns").querySelectorAll("button")], go=btns.find(b=>b.dataset.q==="yes");
   q.busy=true; btns.forEach(b=>b.disabled=true); go.textContent=q.busy_; tell($("picQNote"),"");
@@ -3277,7 +3280,11 @@ $("reqAsks").addEventListener("click",async e=>{
   if(b.dataset.draft){ b.disabled=true; tell(say,""); if(!(await openDraft(draft,id))){ tell(say,"Could not open the draft. Try again.",true); b.disabled=false; } return; }
   if(b.dataset.pick){ const i=+b.dataset.pick; if(d.pick===i) delete d.pick; else d.pick=i; saveDrafts(); tell(say,""); cardPaint(c); if(c.classList.contains("fin")&&d.pick===1) c.querySelector("textarea").focus(); return; }
   const ap=b.dataset.ap;
-  if(ap==="no"||ap==="cancel"){ d.back=ap==="no"; saveDrafts(); tell(say,""); cardPaint(c); c.querySelector(d.back?"textarea":'[data-ap="no"]').focus(); return; }      /* Send back first asks why */
+  if(ap==="no"||ap==="cancel"){ const at=b.getBoundingClientRect(); d.back=ap==="no"; saveDrafts(); tell(say,""); cardPaint(c);      /* Send back first asks why */
+    if(!d.back){ c.querySelector('[data-ap="no"]').focus(); return; }
+    /* the same guards as the photo sheet's questions: Cancel comes up where the tap on Send back landed (the sheet moves by the height of
+       what opened above the buttons), and the Send back that does it ignores a tap for 0.7 s, and one at that spot (slipTap) */
+    c._q={at:Date.now(),from:at}; $("reqBox").scrollTop+=c.querySelector('[data-ap="cancel"]').getBoundingClientRect().top-at.top; c.querySelector("textarea").focus({preventScroll:true}); return; }
   if(ap==="yes"){                                                                /* the first approval: this device signs the draft she was shown */
     cardBusy(c,true); tell(say,"Waiting for Face ID."); const s=await passSign("approver",id,draft);
     if(s.list) return cardDone(c,slot,"Approved",["Waiting for the owner’s final look."],s.list);
@@ -3285,7 +3292,7 @@ $("reqAsks").addEventListener("click",async e=>{
     return;
   }
   if(ap==="send"){
-    const why=(d.text||"").trim(); if(!why) return; cardBusy(c,true); tell(say,"Sending."); const x=await relayPost("/approve/decline",{request:id,text:why});
+    const why=(d.text||"").trim(); if(!why||slipTap(c._q,e)) return; cardBusy(c,true); tell(say,"Sending."); const x=await relayPost("/approve/decline",{request:id,text:why});
     if(x.ok&&Array.isArray(x.j.requests)) return cardDone(c,slot,"Sent back",[`You wrote: “${why}”`,"This draft is stopped."],x.j.requests);
     cardBusy(c,false); if(x.status===404) return cardStale(id,slot,"This draft is no longer waiting, so nothing was sent back.");
     tell(say,x.status===0?"Could not reach the Haus. Try again.":"The Haus did not take that. Nothing was sent back. Try again in a moment.",true); return;
@@ -3452,7 +3459,8 @@ function passPaint(){
 }
 /* The enrolled devices, listed in Settings. Any of them can be removed, but only by a full-access device, with Face ID:
    the relay refuses a removal that is not signed. The question opens inside the device's own row: "Keep" takes the place of
-   "Remove", so a second tap in the same spot is the safe one, and "Remove with Face ID" is on a line of its own. What happened
+   "Remove", so a second tap in the same spot is the safe one, and "Remove with Face ID" is on a line of its own, with the photo sheet's
+   guards (slipTap): it ignores a tap for 0.7 s after the question opens, and one that lands where "Remove" was. What happened
    is said in the row too. A removed device stays as a receipt in its place until the list is next loaded. */
 let passRowsSeen=[];
 /* this device forgets an enrollment the relay no longer knows: it was removed, here or elsewhere */
@@ -3567,10 +3575,10 @@ $("passList").addEventListener("click",async e=>{
   const shut=x=>{ x.classList.remove("asking"); const r=x.querySelector("[data-rm]"); r.firstChild.textContent="Remove"; r.setAttribute("aria-expanded","false"); x.querySelector(".rmgo").hidden=true; x.querySelector(".rmq").textContent=""; tell(x.querySelector(".rmsay"),""); };
   if(b.dataset.rm){
     const open=li.classList.contains("asking"); ul.querySelectorAll("li.asking").forEach(shut); if(open) return;            /* "Keep", where "Remove" was; one question at a time */
-    li.classList.add("asking"); b.firstChild.textContent="Keep"; b.setAttribute("aria-expanded","true"); li.querySelector(".rmgo").hidden=false;
+    li._q={at:Date.now(),from:b.getBoundingClientRect()}; li.classList.add("asking"); b.firstChild.textContent="Keep"; b.setAttribute("aria-expanded","true"); li.querySelector(".rmgo").hidden=false;
     ask.textContent="Remove “"+(d.name||"this device")+"”? "+(Object.values(PASS).includes(id)?"That is this device. It will no longer be able to approve, or to remove devices.":"It will no longer be able to approve."); return;
   }
-  if(!b.dataset.rmgo) return;
+  if(!b.dataset.rmgo||slipTap(li._q,e)) return;
   ul.dataset.busy="1"; li.querySelectorAll("button").forEach(x=>{ x.disabled=true; }); tell(say,"Waiting for Face ID.");
   const bad=await passRemove(id); delete ul.dataset.busy;
   if(bad){ li.querySelectorAll("button").forEach(x=>{ x.disabled=false; }); tell(say,bad,true); return; }            /* the row stays open: she can try again, or keep it */
