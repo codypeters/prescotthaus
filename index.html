@@ -1626,11 +1626,14 @@ function picRestore(from){
     say:"This will replace your chosen photo with the first one. "+(feedOn(p)?"Everyone who opens the page will see the first photo again.":"Only your link shows this visit."),
     run:()=>feedPhoto(p.id,null),done:()=>picFresh("The first photo is back.")});
 }
-/* The sheet's own way to close. A crop she has placed and not saved is asked about once before it is thrown away, whichever way she closes. */
+/* The sheet's own way to close. A crop she has placed and not saved is asked about once before it is thrown away, whichever way she closes.
+   While "Replace the public photo?" is up the crop is still unsaved, so closing there goes back to the crop, as "Keep editing" does. */
 let picShut=null;
 function picHold(){
+  if(picMode()==="ask"&&picQ&&picQ.crop&&!picQ.busy){ picAnswer(false); return true; }
   if(picMode()!=="crop"||!clip||!clip.dirty()) return false;
-  picQuestion({q:"Discard this crop?",pics:[{el:clip.cut(),cap:"Not saved"}],safe:"Keep editing",go:"Discard",cls:"",say:"The photo you were choosing has not been saved.",done:()=>picShut(),back:()=>clip&&clip.show()});
+  let el=null; try{ el=clip.cut(); }catch(err){}      /* a picture that cannot be cut out still gets its question */
+  picQuestion({q:"Discard this crop?",pics:el?[{el,cap:"Not saved"}]:[],safe:"Keep editing",go:"Discard",cls:"",say:"The photo you were choosing has not been saved.",done:()=>picShut(),back:()=>clip&&clip.show()});
   return true;
 }
 /* The visit's video clip, when there is one. It goes wherever its photo goes: a shown photo's clip plays for everyone; a private
@@ -1753,7 +1756,7 @@ async function clipPlay(){
       if(!sel||busy) return; await settle(); if(clip!==me||!sel) return;
       let shot; try{ shot=cut(); }catch(err){ tell(said,CUT_FAIL,true); return; }
       /* A private photo saves at once. A public one changes what every visitor sees, so the one she has is shown beside the new one first. */
-      if(feedOn(cur())){ picQuestion({q:"Replace the public photo?",pics:[{el:picStill(cur()),cap:"Current"},{el:shot.c,cap:"New"}],from:save.getBoundingClientRect(),safe:"Keep editing",go:"Update photo",busy_:"Updating…",fail:CUT_FAIL,
+      if(feedOn(cur())){ picQuestion({q:"Replace the public photo?",crop:true,pics:[{el:picStill(cur()),cap:"Current"},{el:shot.c,cap:"New"}],from:save.getBoundingClientRect(),safe:"Keep editing",go:"Update photo",busy_:"Updating…",fail:CUT_FAIL,
         say:"This will replace the public photo. The video stays the same.",run:()=>feedPhoto(id,shot.jpeg),done:()=>picFresh("Photo updated. Everyone who opens the page sees the new one."),back:show}); return; }
       busy=true; show(); save.textContent="Saving…"; tell(said,"");
       const ok=await feedPhoto(id,shot.jpeg);
