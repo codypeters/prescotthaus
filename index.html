@@ -544,6 +544,7 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 #reqBox .news p{margin:0;font:400 15px/1.45 var(--body);color:var(--ink);overflow-wrap:anywhere}
 #reqBox .news p.askwas{margin:6px 0 0;font-size:14px;line-height:1.4;color:var(--muted)}
 #reqBox .news p.rq-g{margin:6px 0 0;font:400 12px/1.4 var(--mono);color:var(--muted)}
+.gobtn{margin-top:12px}.gobtn .ic{transform:rotate(-90deg)}
 .vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #reqBox,#setBox{height:100vh;height:100dvh}
 /* One header for both sheets, 60 px high whatever the Messages tab carries: the tabs, the round arrow, the X, and a rule under them. */
@@ -3103,11 +3104,18 @@ const threadLine=x=>x.from==="w"?`<small class="rq-t">Asked back: ${esc(x.text)}
 /* who approved: the names of the enrolled devices that signed this request's draft, with the day. Only requests approved by passkey have one. */
 const sigLine=r=>{ const g=r.sigs||{}, who=[g.approver,g.owner].filter(x=>x&&x.name); if(!who.length) return "";
   return "Approved by "+who.map(x=>x.name).join(" and ")+", "+new Date(Math.max(...who.map(x=>x.at||0))).toLocaleDateString([], {month:"short",day:"numeric"}); };
+/* Where an update may lead: a short fixed list of places this page knows how to open. The relay may name one in a request's "go";
+   any other value draws nothing, and nothing written in a note is ever made into a link. */
+const GO={mic:["Microphone sensitivity",()=>openMic()],settings:["Settings",()=>openSettings()],list:["The Haus list",()=>{ location.hash="#list"; }],unsure:["Not sure",()=>{ location.hash="#unsure"; }],
+  bird:["See this bird",id=>{ location.hash="#bird-"+id; }],
+  tree:["See the family tree",()=>{ location.hash="#summary"; let n=0; const t=setInterval(()=>{ const b=$("sumTreeBox"); if(!b.hidden&&b.offsetParent){ clearInterval(t); scrollTo(0,scrollY+b.getBoundingClientRect().top-16); } else if(++n>40) clearInterval(t); },250); }]};
+const goOf=r=>{ const m=/^([a-z]+)(?::(\w{1,24}))?$/.exec(typeof r.go==="string"?r.go:""); return m&&GO.hasOwnProperty(m[1])&&(m[1]==="bird"?!!m[2]&&!!SP[m[2]]:!m[2])?m:null; };
+const goBtn=r=>{ const m=goOf(r); return m?`<button class="btn gobtn" type="button" data-go="${m[0]}">${GO[m[1]][0]}${IC_CHEV}</button>`:""; };
 const reqOver=r=>r.status==="live"||r.status==="declined";
-const newsRow=r=>[r.id,`<section class="news"><h5>${reqState(r)}<span>${dayOf(r.updated)}</span></h5><p>${esc(r.note||(r.status==="live"?"It is on the page now.":"This one could not be done."))}</p>${r.text?`<p class="askwas">You asked: “${esc(r.text)}”</p>`:""}${sigLine(r)?`<p class="rq-g">${esc(sigLine(r))}</p>`:""}</section>`];
+const newsRow=r=>[r.id,`<section class="news"><h5>${reqState(r)}<span>${dayOf(r.updated)}</span></h5><p>${esc(r.note||(r.status==="live"?"It is on the page now.":"This one could not be done."))}</p>${r.text?`<p class="askwas">You asked: “${esc(r.text)}”</p>`:""}${sigLine(r)?`<p class="rq-g">${esc(sigLine(r))}</p>`:""}${goBtn(r)}</section>`];
 const reqRow=r=>{ const all=r.thread||[], lead=r.kind&&!r.note&&all[0]?all[0].text:"", th=lead?all.slice(1):all, n=th.length, sig=sigLine(r);
   return [r.id,`<li><p>${esc(r.kind?r.note||lead:r.text)}</p><small class="rq-s">${reqState(r)}</small><small>${r.kind?dayOf(r.at):`Asked ${dayOf(r.at)}, ${clock(r.at)}`}</small>`+
-    (!r.kind&&r.note?`<small class="rq-n">${esc(r.note)}</small>`:"")+(sig?`<small class="rq-g">${esc(sig)}</small>`:"")+
+    (!r.kind&&r.note?`<small class="rq-n">${esc(r.note)}</small>`:"")+(sig?`<small class="rq-g">${esc(sig)}</small>`:"")+goBtn(r)+
     (n||r.img?`<details><summary>${n?"Conversation":"Your screenshot"}<small>${n?plural(n,"message")+(r.img?" and a screenshot":""):""}</small>${IC_CHEV}</summary>${r.img?`<img class="rq-shot" alt="The picture you sent" data-mock="${esc(r.id)}/shot.jpg">`:""}${th.map(threadLine).join("")}</details>`:"")+`</li>`]; };
 /* Redraw a group without throwing away what has not changed: a card she is writing in, an opened conversation. Each piece has a key
    and its markup; a piece whose markup is what it was keeps its element, and so does a card with a request on its way. */
@@ -3188,7 +3196,11 @@ async function signFailed(c,why,role,draft){
   cardBusy(c,false); if(why==="replaced"||why==="gone") cardStale(id,c.dataset.appr?"appr":"ask",msg);
   return false;
 }
-/* a screenshot is fetched when the row that holds it is opened */
+/* everything else a tap can do in the sheet: follow an update to where it leads, unfold or fold a list, load a screenshot when its row opens */
+$("reqBox").addEventListener("click",e=>{
+  const g=e.target.closest("[data-go]"), m=g&&/^([a-z]+)(?::(\w+))?$/.exec(g.dataset.go); if(!m||!GO.hasOwnProperty(m[1])) return;
+  reqSwitching=m[1]==="settings"; $("reqBox").close(); GO[m[1]][1](m[2]);      /* the sheet steps aside for what it opens */
+});
 $("reqBox").addEventListener("toggle",e=>{ if(e.target.open) e.target.querySelectorAll("img[data-mock]:not([src])").forEach(mockPic); },true);
 /* Folding a list keeps the button she tapped under her finger, so the sheet does not jump. */
 const foldAt=(b,turn)=>{ const y=b.getBoundingClientRect().top; turn(); drawRequests(REQS); $("reqBox").scrollTop+=b.getBoundingClientRect().top-y; };
