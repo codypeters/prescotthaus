@@ -70,7 +70,7 @@ button{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--jay);outline-offset:3px}
 
 /* masthead */
-.mast{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:18px 0 0}
+.mast{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:26px 0 0}
 .mast h1{font:800 clamp(32px,9vw,58px)/.92 var(--display);letter-spacing:-.035em;margin:0}
 .mast h1 em,h2.title em{font-style:normal;color:var(--jay)}   /* "Haus" is the name: green in the masthead and the large headings, plain in running text */
 .status{font:400 14px/1.3 var(--body);color:var(--muted);display:flex;align-items:center;gap:8px;background:none;border:0;border-radius:6px;padding:0;cursor:pointer;min-height:44px;text-align:left}   /* a live observation that can be refreshed, not a capsule: the dot and the glyph say so, and the whole line is the button */
@@ -571,7 +571,7 @@ dialog::backdrop{background:rgba(10,20,26,.48)}
 #reqBox .news p.rq-g{margin:6px 0 0;font:400 14px/1.4 var(--body);color:var(--muted)}
 .gobtn{margin-top:12px}.gobtn .ic{transform:rotate(-90deg)}
 .vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#reqBox,#setBox{height:100vh;height:100dvh;margin-top:calc(56px + env(safe-area-inset-top));max-height:calc(100vh - 68px);max-height:calc(100dvh - 68px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}      /* starts under the masthead's top line, so the name and the version stay in sight behind it */
+#reqBox,#setBox{height:100vh;height:100dvh;margin-top:calc(64px + env(safe-area-inset-top));max-height:calc(100vh - 76px);max-height:calc(100dvh - 76px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}      /* starts under the masthead's top line, so the name and the version stay in sight behind it */
 #setBox:has(#reqBtn[hidden]){height:fit-content}      /* a visitor's Settings is a few rows: the sheet is as tall as they are, not the whole screen */
 /* One header for both sheets, 60 px high whatever the Messages tab carries: the tabs, the round arrow, the X, and a rule under them. */
 .sheethead{position:sticky;top:-16px;z-index:2;display:flex;align-items:center;gap:8px;height:60px;margin:-16px -16px 16px;padding:0 16px;border-bottom:1px solid var(--rule);background:var(--sheet)}
@@ -1210,7 +1210,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.95";
+const VERSION="2026-12-27.96";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
