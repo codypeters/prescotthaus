@@ -799,8 +799,8 @@ footer a{color:inherit}
 
 <section class="sec" id="feedSec" hidden>
   <h3>At the feeder today</h3>
-  <p class="note">Our own close-ups, from the camera by the feeder. Each bird here was named from its photo alone, so it stays apart from the Haus list: a photo adds nothing there, only the microphone does.</p>
-  <p class="note onpage" id="feedShownNote" hidden>Every photo starts out seen only on your link. Make one public and everyone who opens the page sees it. You can make it private again whenever you like.</p>
+  <p class="note">The feeder camera names birds from their photos. A bird seen here counts on the Haus list beside the ones the microphone hears.</p>
+  <p class="note onpage" id="feedShownNote" hidden>Every photo starts out seen only on your link. Make one public and everyone who opens the page sees it, and its bird counts as seen. You can make it private again whenever you like.</p>
   <div class="shots" id="feedShown"></div>
   <p class="feedmore" id="feedMoreW" hidden><button class="pill" id="feedMore" type="button"></button></p>
 </section>
@@ -881,7 +881,7 @@ footer a{color:inherit}
     <button class="btn" id="dayNext" type="button" aria-label="Next day">Later</button>
   </div>
   <ul class="facts" id="dayFacts"></ul>
-  <div class="chart feedview" id="dayFeedSec" hidden><h4 id="dayFeedH">At the feeder</h4><div class="shots" id="dayFeed"></div><p class="feedmore" id="dayFeedMoreW" hidden><button class="pill" id="dayFeedMore" type="button"></button></p></div>
+  <div class="chart feedview" id="dayFeedSec" hidden><h4 id="dayFeedH">At the feeder</h4><p class="caption">Named from their photos by the feeder camera.</p><div class="shots" id="dayFeed"></div><p class="feedmore" id="dayFeedMoreW" hidden><button class="pill" id="dayFeedMore" type="button"></button></p></div>
   <div class="chart"><h4>Songs by bird and hour</h4><div id="dayGrid"></div></div>
 </div>
 
@@ -890,7 +890,7 @@ footer a{color:inherit}
   <p class="lede">Who sings the most, and how busy each day has been. Tap a bird’s name to hear its songs.</p>
   <div class="controls" data-range role="group" aria-label="Date range"></div>
   <ul class="facts" id="sumFacts"></ul>
-  <div class="chart feedview" id="sumFeedSec" hidden><h4 id="sumFeedH">At the feeder</h4><div class="shots" id="sumFeed"></div><p class="feedmore" id="sumFeedMoreW" hidden><button class="pill" id="sumFeedMore" type="button"></button></p></div>
+  <div class="chart feedview" id="sumFeedSec" hidden><h4 id="sumFeedH">At the feeder</h4><p class="caption">Named from their photos by the feeder camera.</p><div class="shots" id="sumFeed"></div><p class="feedmore" id="sumFeedMoreW" hidden><button class="pill" id="sumFeedMore" type="button"></button></p></div>
   <div class="chart"><h4>Songs by bird</h4><ol class="rank" id="sumRank"></ol></div>
   <div class="chart" id="sumTreeBox" hidden><h4>How they are related</h4><p class="caption" id="sumTreeHint" hidden>Swipe sideways to see the whole tree.</p><div class="ptree-scroll" id="sumTreeScroll"><div class="ptree" id="sumTree"></div></div><p class="caption" id="sumTreeNote"></p></div>
   <div class="chart"><h4>Songs each day, last two weeks</h4><div id="sumDays"></div></div>
@@ -1228,8 +1228,8 @@ async function relaySync(){
 /* At the feeder: close-ups from the camera by the feeder, each named from the picture alone. Every photo starts out
    private: the relay lists it, and hands over its picture, only to the owner's key. A photo becomes public only when
    she chooses that for that one photo, and she can make it private again or delete it. Without her key this page
-   learns nothing of the private ones, not even how many there are. A bird in a photo never joins the Haus list, the
-   counts or the tree: only the microphone does that. */
+   learns nothing of the private ones, not even how many there are. A photo adds nothing to the song counts or the tree; a
+   bird in a photo she has made public does count on the Haus list, as seen (see drawSeen). */
 let FEED=[], feedKey=null, picId=null, feedAll=false; const FEED_FIRST=4, FEED_FIRST_OWN=8; const FEEDPIC={}, feedId=id=>/^[A-Za-z0-9_-]{6,48}$/.test(id||"");
 const feedClean=l=>l.filter(p=>p&&feedId(p.id)&&typeof p.bird==="string"&&p.bird&&p.ts>0), feedOn=p=>(p.st||"y")==="y";
 const feedWhen=ts=>{ const d=new Date(ts*1000); return d.toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})+", "+clock(d); };
