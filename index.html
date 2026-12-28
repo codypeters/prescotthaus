@@ -746,6 +746,9 @@ footer a{color:inherit}
 .take .jhead{margin:2px 2px 8px}
 .take .jhead p{margin:0;font:600 13.5px/1.3 var(--body)}
 .take .jhead small{display:block;margin-top:3px;font:400 12px/1.4 var(--mono);color:var(--muted)}
+.take .jhead .jprog{font:400 12.5px/1.4 var(--mono);color:var(--muted)}
+.take .jhead .jprog + p{margin-top:6px}
+.take{scroll-margin-top:12px}
 .take .verdict{margin:10px 0 0;padding:4px 2px 2px;border:0;background:none}
 .take[data-v="no"]{opacity:1}
 .take[data-v="no"] > .spec{opacity:.6}
@@ -1785,7 +1788,7 @@ function openPic(id,from){
   else if(p.clip) clipPlay();                                                    /* one tap: a photo with a clip opens already playing */
 }
 const art=n=>/^[aeiou]/i.test(n)?"an":"a", pctLikely=p=>p<.01?"under 1%":Math.round(p*100)+"%";
-let doubtKey=null, DOUBTS=[], DROWS=[];
+let doubtKey=null, DOUBTS=[], DROWS=[]; const DMAX=100;
 /* A bird whose last waiting recording she has just answered keeps its row, so the receipt and Undo stay where she tapped,
    until she moves on: closes it, opens another bird, or leaves Not sure. HELD names that bird. */
 let HELD=null, VSETTLE=null, VTOLD=false; const VNOTE={}, UNDOING={}, VWAS={};
@@ -1801,19 +1804,22 @@ async function drawDoubt(force){
   if(key!==doubtKey){
     let nodes=[];
     if(ids.length){
-      try{ nodes=(await gql(`detections(first:100,speciesIds:[${ids.map(i=>`"${i}"`).join(",")}]){nodes{id confidence probability species{id}}}`)).detections.nodes; }
+      try{ nodes=(await gql(`detections(first:${DMAX},speciesIds:[${ids.map(i=>`"${i}"`).join(",")}]){nodes{id confidence probability species{id}}}`)).detections.nodes; }
       catch(e){ return; }                                                   /* try again at the next refresh */
     }
     DOUBTS=nodes; doubtKey=key;
   }
-  const by={}, mine=isOwner(), on=verdOn();
-  DOUBTS.forEach(x=>{const b=by[x.species.id]||(by[x.species.id]={best:0,p:null,left:0}); b.best=Math.max(b.best,x.confidence); if(b.p==null&&x.probability!=null) b.p=x.probability; if(!(on&&VERD[x.id])) b.left++;});
-  const all=ids.map(id=>({id,often:(UNSURE.often||{})[id]||0,tw:(TWIN.sp||{})[id],name:UNSURE.nm[id],count:UNSURE.n[id],need:LADDER[UNSURE.tier[id]][1],...(by[id]||{best:0,p:null,left:UNSURE.n[id]})}));
-  if(HELD){ const r=all.find(r=>String(r.id)===HELD.id); if(r){ HELD.row=r; if(!(r.left>0)) r.held=1; } else if(HELD.row) all.push({...HELD.row,left:0,held:2}); }      /* 1: every recording judged. 2: no longer in doubt at all */
-  const rows=DROWS=all.filter(r=>r.left>0||r.held).sort((a,b)=>b.best-a.best||a.name.localeCompare(b.name)), wait=rows.filter(r=>!r.held);
+  const by={}, mine=isOwner(), on=verdOn(), cut=DOUBTS.length>=DMAX;
+  DOUBTS.forEach(x=>{const b=by[x.species.id]||(by[x.species.id]={best:0,p:null,left:0,seen:0}); b.seen++; b.best=Math.max(b.best,x.confidence); if(b.p==null&&x.probability!=null) b.p=x.probability; if(!(on&&VERD[x.id])) b.left++;});
+  /* The station hands over DMAX recordings at most, newest first, for all these birds together. Past that, a bird's older recordings may be
+     missing here: its row then stays even with none left in sight, and never gives an exact number still to judge (r.whole says which). */
+  const all=ids.map(id=>({id,often:(UNSURE.often||{})[id]||0,tw:(TWIN.sp||{})[id],name:UNSURE.nm[id],count:UNSURE.n[id],need:LADDER[UNSURE.tier[id]][1],...(by[id]||{best:0,p:null,left:UNSURE.n[id],seen:0})}));
+  all.forEach(r=>{ r.whole=!cut||r.seen>=r.count+r.often; }); const waits=r=>r.left>0||!r.whole;
+  if(HELD){ const r=all.find(r=>String(r.id)===HELD.id); if(r){ HELD.row=r; if(!waits(r)) r.held=1; } else if(HELD.row) all.push({...HELD.row,left:0,held:2}); }      /* 1: every recording judged. 2: no longer in doubt at all */
+  const rows=DROWS=all.filter(r=>waits(r)||r.held).sort((a,b)=>b.best-a.best||a.name.localeCompare(b.name)), wait=rows.filter(r=>!r.held);
   const keep=takes&&takes.el.contains(document.activeElement)?document.activeElement:null;      /* the open list is lifted out and put back below: the focus goes back with it */
   /* Each row leads with its own reason, so the opening above stays short. The scientific name stays right under the common name. */
-  $("doubt").innerHTML=rows.map(r=>{ const crit=isCrit(r.id), n=r.left<r.count?`${r.left} of ${r.count} still to judge`:plural(r.count,songWord(r.id));
+  $("doubt").innerHTML=rows.map(r=>{ const crit=isCrit(r.id), all=plural(r.count,songWord(r.id)), n=!r.whole?all+(r.left&&r.left<r.seen?` · at least ${r.left} still to judge`:""):r.left<r.count?`${r.left} of ${r.count} still to judge`:all;
     const why=`${r.best?Math.round(r.best*100)+"% sure"+(r.count>1?" at best":"")+" · ":""}${r.often?"Marked wrong "+r.often+" times · "+(mine?"Waits for your ear":"Waits to be confirmed by ear"):r.tw&&r.best>=r.need?"Held for its look-alike":"Needs "+Math.round(r.need*100)+"%"}`;
     const head=`<li><button type="button" class="dbt" data-takes="${takesKey("doubt",{id:r.id,commonName:r.name},{words:"so far",multi:true})}" data-count="${r.count}" aria-expanded="false"><span class="dwho"><span class="dname">${esc(r.name)}</span>${SCI[r.id]?`<span class="dlike dsci">${esc(SCI[r.id])}</span>`:""}${crit?`<span class="dlike">${art(kindOf(r.id))==="an"?"An":"A"} ${kindOf(r.id)}, not a bird</span>`:""}`;
     if(r.held) return head+`<span class="dlike">${r.held===2?(crit?"No longer in doubt.":"Now on the Haus list."):"Nothing left to judge here."} This row goes when you move on.</span></span></button></li>`;
@@ -1855,9 +1861,10 @@ function paintVerdict(){
   const bar=takes&&takes.vbar; if(!bar) return; const d=takes.spec._det; bar.hidden=!d; if(!d) return;
   const v=VERD[d.id], tw=(TWIN.pair||{})[d.id], when=withModels(`${shortDay(d.timestamp)} · ${clockS(d.timestamp)} · ${Math.round(d.confidence*100)}% sure`,d,takes.id), who=art(takes.name)+" "+esc(takes.name);
   const picking=takes.aopen===d.id; if(picking&&bar._pick===d.id&&bar.querySelector(".alsoq")) return;                /* leave a name being typed alone */
-  const asked=UNSURE.ids.has(String(takes.id))||(VSETTLE===UNSURE&&VWAS[d.id]===true), quiet=!v&&!asked&&!picking&&takes.vopen!==d.id;      /* a bird in doubt waits for her; a listed bird only offers her the chance */
+  const asked=asking(d.id), quiet=!v&&!asked&&!picking&&takes.vopen!==d.id;      /* a bird in doubt waits for her; a listed bird only offers her the chance */
   const more=`<button type="button" class="vlink" data-v="also">Another voice in this recording?</button>`, crit=isCrit(takes.id);
   const busy=UNDOING[d.id]?" disabled":"", why=VTOLD?"":`<p class="vwhy">Your answer helps decide what appears on ${crit?"the list of other critters":"the Haus list"}. ${RELAY?"Everyone who opens the page can see your verdict.":"For now it is kept on this device only."}</p>`;
+  const next=v&&asked&&!(v.v==="yes"&&VSETTLE===UNSURE)&&(takes.cursor||takes.nodes.some(n=>n.id!==d.id&&toJudge(n)));      /* after an answer, the way on to the next recording still to judge */
   const ob=(k,l,c)=>`<button type="button" class="btn ${c}" data-v="${k}"${busy}>${l}</button>`, nos=l=>(crit?l.slice(0,1):l).map((x,i,a)=>ob(x[0],x[1],a.length>1?"alt":"all alt")).join("");   /* a critter was never claimed to be a bird, so "Not a bird" is not offered for one */
   bar.classList.toggle("quiet",quiet); bar._pick=picking?d.id:null;
   const top=picking?`<p class="vq">What else is in this recording?<small>${when}</small></p><p class="vsay">A label only. The lists stay as they are.</p>`
@@ -1867,11 +1874,11 @@ function paintVerdict(){
     :tw?`${why}<p class="vq" tabindex="-1">Which bird do you hear?</p>`                       /* neutral: which bird is likelier was said above, and is not said again as she listens */
     :`${why}<p class="vq" tabindex="-1">Is this ${who}?<small>${when}</small></p>`;
   /* The receipt says how the save went: an answer is kept on this device at once, and goes to the relay when it can. */
-  const state=v?(VNOTE[d.id]==="noundo"?"Couldn’t undo that yet. Try again.":PUSHING[d.id]?"Saving your answer.":v.ok?"Answer saved.":RELAY&&ownerKey?"Saved on this device. Waiting to sync.":"Saved on this device.")
+  const state=v?(takes.nonext===d.id?"Couldn’t fetch more recordings just now. Try again.":VNOTE[d.id]==="noundo"?"Couldn’t undo that yet. Try again.":PUSHING[d.id]?"Saving your answer.":v.ok?"Answer saved.":RELAY&&ownerKey?"Saved on this device. Waiting to sync.":"Saved on this device.")
     :UNDOING[d.id]?"Undoing your answer.":VNOTE[d.id]==="undone"?"Answer undone.":"";
   if(bar._det!==d.id){ if(VNOTE[bar._det]==="undone") delete VNOTE[bar._det]; bar._det=d.id; }
   const bot=picking?`<input class="alsoq" type="search" placeholder="Type a bird’s name" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Name of the other bird"><span class="alsores"></span><div class="vacts"><button type="button" class="btn" data-v="aclose">Done</button></div>`
-    :v?`<div class="vacts"><button type="button" class="btn" data-v="undo">Undo</button></div>${more}`
+    :v?`<div class="vacts"><button type="button" class="btn" data-v="undo">Undo</button>${next?`<button type="button" class="btn" data-v="next"${takes.going?" disabled":""}>Next recording</button>`:""}</div>${more}`
     :quiet?`<button type="button" class="vlink" data-v="open">Doesn’t sound like ${who}?</button>${more}`
     :!asked?`<div class="vopts">${nos([["no",crit?"Not this one":"Not this bird"],["nb","Not a bird"]])}${ob("close","Never mind","all")}</div>`
     :`<div class="vopts">${tw?ob("yes",esc(takes.name),"all")+ob("as",esc(tw.name),"all"):ob("yes",crit?"Yes, that’s it":"Yes, that’s the bird","all")}${nos([["no",tw?(crit?"Neither one":"Neither bird"):crit?"Something else":"Another bird"],["nb","Not a bird"]])}${ob("maybe","I can’t tell","all")}</div>${more}`;
@@ -1881,16 +1888,33 @@ function paintVerdict(){
   paintJudgeHead();
   if(picking){ alsoSearch(bar); const inp=bar.querySelector(".alsoq"); try{ inp.focus({preventScroll:true}); }catch(e){} }
 }
-/* Above the recording she is asked about, when a look-alike's recording sits under it: which of the two this one is, and how sure the microphone was. */
+/* A bird in doubt waits for her answer. While the lists are being worked out again after an answer, it is what it was when she gave it. */
+const asking=id=>UNSURE.ids.has(String(takes.id))||(VSETTLE===UNSURE&&VWAS[id]===true), toJudge=n=>!!(n.soundscape&&n.soundscape.url)&&!VERD[n.id];
+/* Above the recording she is asked about: where it stands among this bird's recordings and how many are left (said outright only once
+   every recording is loaded), and, when a look-alike's recording sits under it, which of the two this one is and how sure the microphone was. */
 function paintJudgeHead(){
   if(!takes||!takes.vbar) return; const d=takes.spec._det, h=takes.jhead||(takes.jhead=Object.assign(document.createElement("div"),{className:"jhead"}));
-  const tw=d&&UNSURE.ids.has(String(takes.id))&&(TWIN.pair||{})[d.id];
-  const html=tw?`<p>Recording to identify<small>${withModels(`${shortDay(d.timestamp)} · ${clockS(d.timestamp)} · ${Math.round(d.confidence*100)}% sure`,d,takes.id)}</small></p>`:"";
+  const asked=d&&asking(d.id), tw=asked&&(TWIN.pair||{})[d.id], i=d?takes.nodes.findIndex(n=>n.id===d.id):-1, part=takes.tod&&TOD.find(x=>x[0]===takes.tod), some=part?Math.max(takes.todN||0,takes.nodes.length):takes.total, left=takes.nodes.filter(toJudge).length;
+  const html=(asked&&some>1&&i>=0?`<p class="jprog">Recording ${i+1} of ${some}${part?" "+part[2]:""}${takes.cursor?(left?` · at least ${left} left to judge`:""):left?` · ${left} left to judge`:" · all judged"}</p>`:"")
+    +(tw?`<p>Recording to identify<small>${withModels(`${shortDay(d.timestamp)} · ${clockS(d.timestamp)} · ${Math.round(d.confidence*100)}% sure`,d,takes.id)}</small></p>`:"");
   if(h._h!==html) h.innerHTML=h._h=html; h.hidden=!html;
+}
+/* On to the next recording still to judge, fetching more of the list if it must. It comes to hand and into view, and stays silent until she plays it. */
+async function nextTake(){
+  const tk=takes, d=tk&&tk.spec._det; if(!d||tk.going) return; const i=tk.nodes.findIndex(n=>n.id===d.id);
+  let n=tk.nodes.slice(i+1).find(toJudge)||tk.nodes.find(x=>x.id!==d.id&&toJudge(x)); tk.nonext=null;
+  if(!n&&tk.cursor){ tk.going=1; paintVerdict();
+    while(!n&&tk.cursor){ const from=tk.nodes.length; await fetchTakes(tk,true); if(takes!==tk) return; if(tk.nodes.length===from){ if(tk.cursor) tk.nonext=d.id; break; }      /* nothing came: the fetch failed if the list still says there is more */ n=tk.nodes.slice(from).find(toJudge); }
+    tk.going=0; paintVerdict(); }
+  if(!n) return;
+  if(playingEl&&tk.el.contains(playingEl)&&!player.paused) player.pause();
+  showSpec(tk.spec,n,specCap(n,tk.multi));
+  setTimeout(()=>{ const card=takes===tk&&tk.el.querySelector(`.take[data-id="${n.id}"]`); if(!card) return;
+    if(card._spec){ try{ card._spec.focus({preventScroll:true}); }catch(e){} } card.scrollIntoView({block:"start",behavior:calm.matches?"auto":"smooth"}); });
 }
 /* The question and the look-alike belong to one song: they sit inside that song's own card in the list. */
 function placeJudge(){
-  if(!takes) return; const d=takes.spec._det, tb=takes.el.querySelector(".twinbox"), vb=takes.el.querySelector(".verdict"), card=d&&takes.el.querySelector(`.take[data-id="${d.id}"]`);
+  if(!takes) return; paintJudgeHead(); const d=takes.spec._det, tb=takes.el.querySelector(".twinbox"), vb=takes.el.querySelector(".verdict"), card=d&&takes.el.querySelector(`.take[data-id="${d.id}"]`);
   takes.el.querySelectorAll(".take.sel").forEach(x=>{ if(x!==card) x.classList.remove("sel"); });
   if(!card||!tb||!vb) return;
   if(tb.parentNode!==card||vb.parentNode!==card) card.append(tb,vb);          /* one framed card: the song, its look-alike, the question */
@@ -2451,6 +2475,7 @@ function toggleTakes(tr){
         if(!l.some(o=>String(o.id)===t.dataset.sp)) l.push({id:t.dataset.sp,name:t.dataset.name}); setAlso(d.id,l); toast("Also heard: "+t.dataset.name);
         const inp=bar.querySelector(".alsoq"); if(inp){ inp.value=""; alsoSearch(bar); } return; }
       const look=()=>{ const q=bar.querySelector(".vq"); if(q){ try{ q.focus({preventScroll:true}); }catch(e){} } };      /* the button she tapped is gone: the focus goes to what took its place */
+      if(k==="next"){ nextTake(); return; }
       if(k==="undo"){ if(Date.now()-(VERD[d.id]||{}).at<700) return; undoVerdict(d.id); look(); return; }      /* the second tap of a double tap must not land on Undo */
       const tw=k==="as"?(TWIN.pair||{})[d.id]:null; if(k==="as"&&!tw) return;          /* "it was the twin": a disagreement that names the likelier bird */
       VERD[d.id]={v:tw||k==="nb"?"no":k,...(tw?{as:tw.id,asName:tw.name}:{}),...(k==="nb"?{nb:true}:{}),sp:takes.id,name:takes.name,ts:d.timestamp,c:d.confidence,s:d.soundscape,at:Date.now()};
