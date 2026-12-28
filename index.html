@@ -73,7 +73,7 @@ button{font:inherit;color:inherit}
 .mast{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:18px 0 0}
 .mast h1{font:800 clamp(32px,9vw,58px)/.92 var(--display);letter-spacing:-.035em;margin:0}
 .mast h1 em,h2.title em{font-style:normal;color:var(--jay)}   /* "Haus" is the name: green in the masthead and the large headings, plain in running text */
-.status{font:400 13px/1.3 var(--mono);color:var(--muted);display:flex;align-items:center;gap:8px;background:none;border:0;border-radius:6px;padding:0;cursor:pointer;min-height:44px;text-align:left}   /* a live observation that can be refreshed, not a capsule: the dot and the glyph say so, and the whole line is the button */
+.status{font:400 14px/1.3 var(--body);color:var(--muted);display:flex;align-items:center;gap:8px;background:none;border:0;border-radius:6px;padding:0;cursor:pointer;min-height:44px;text-align:left}   /* a live observation that can be refreshed, not a capsule: the dot and the glyph say so, and the whole line is the button */
 .status svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .status.busy svg{animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -122,6 +122,7 @@ button{font:inherit;color:inherit}
 .btn.go{min-height:48px;border-color:var(--jay);background:var(--jay);color:var(--on-jay)}
 .btn.danger{border-color:var(--danger);color:var(--danger)}
 .btn.wide{display:flex;width:100%}
+/* "Show more of this list" is the same full-width button wherever a list is folded: feeder photos, a song list, the news and the earlier requests in Messages. */
 .btn:disabled{opacity:.45;cursor:default}
 /* A round icon button: 44 px, with the edge of something you press. The X that closes a sheet, the round arrow that reloads it, and the
    photo sheet's play, sound and size buttons are all this one. */
@@ -228,7 +229,8 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 @keyframes eq{0%,100%{height:25%}50%{height:100%}}
 .playing .disc svg{display:none}.playing .disc .bars{display:flex}
 .hear-label b{display:block;font:600 17px/1.2 var(--body)}
-.hear-label small{font:400 13px/1.3 var(--mono);color:var(--muted)}
+.hear-label small{font:400 14px/1.3 var(--body);color:var(--muted)}
+#bPlaySub{font:400 13px/1.3 var(--mono)}      /* when it sang and how sure: recorded data, so the data font */
 #hPlay .hear-label small,.when.says{font:400 14.5px/1.4 var(--body)}   /* mono is for what was recorded (a time, a count, how sure); a sentence from the page is in the body font */
 .about{color:var(--muted);max-width:62ch;margin:18px 0 0;font-size:15.5px}
 .more{margin:12px 0 0;font:600 15px/1.3 var(--body)}
@@ -269,6 +271,7 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 .shot figcaption{border-bottom:1px solid var(--rule);padding:9px 0 10px}
 .shot .nm{display:block;font:800 15.5px/1.1 var(--display);letter-spacing:-.015em}
 .shot .n{display:block;font:400 12px/1.35 var(--mono);color:var(--muted);margin-top:4px}
+.shot .n.says,.plate .n.says{font:400 13px/1.35 var(--body)}      /* words about the photo, not its time or count */
 /* One quiet action on a card. What it did is said under it, in plain text. Deleting, and the question before making a photo public, live in the photo's sheet. */
 .shot .choose{display:flex;margin-top:11px}
 .shot .choose .btn{max-width:100%}
@@ -332,7 +335,7 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 #picBox[data-mode="crop"] :is(#picSay,#picClipSay,.picown,#picAsk,.picacts,.picdel){display:none}
 #picBox[data-mode="crop"] .vidwrap{margin:0}
 #picBox .vidmoment{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin:8px 0 0;font:400 13.5px/1 var(--mono);font-variant-numeric:tabular-nums}
-#picBox .vidsize{display:flex;align-items:center;gap:8px;margin:8px 0 0;font:400 13px/1 var(--mono)}
+#picBox .vidsize{display:flex;align-items:center;gap:8px;margin:8px 0 0;font:400 14px/1 var(--body)}
 #picBox .vidsize input{flex:1;min-width:0}
 #picBox .vidhow{display:flex;align-items:center;gap:12px;margin:10px 0 0}
 #picBox .vidprev{flex:none;display:block;width:80px;height:80px;background:var(--rule);box-shadow:0 0 0 1px var(--rule)}
@@ -346,7 +349,7 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 #picBox .vidframe[hidden]{display:none}
 #picBox .vidpic.picking video{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair}
 /* under the picture: the photo she chose and the way back, who sees it, and deleting on a row of its own */
-#picBox .picown{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;font:400 12.5px/1.4 var(--mono)}
+#picBox .picown{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;font:400 14px/1.4 var(--body)}
 #picBox .picacts{display:flex;gap:10px;flex-wrap:wrap;margin:2px 0 0}
 #picBox .picacts [data-act="close"]{margin-left:auto}
 #picBox .picdel{margin:20px 0 0;padding:14px 0 0;border-top:1px solid var(--rule)}
@@ -410,7 +413,7 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .doubt li{border-bottom:1px solid var(--rule)}
 .doubt .dbt{display:flex;justify-content:space-between;align-items:baseline;gap:6px 16px;flex-wrap:wrap;width:100%;background:none;border:0;padding:14px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .doubt .dname{font:700 18px/1.2 var(--display);letter-spacing:-.01em}
-.doubt .dmeta{font:400 12.5px/1.4 var(--mono);color:var(--ink)}
+.doubt .dmeta{font:400 14px/1.4 var(--body);color:var(--ink)}
 /* the row is one button; its last line says what a tap does, and how many recordings wait behind it (the open list says both itself) */
 .doubt .dgo{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;margin-top:6px;font:600 15px/1.3 var(--body);color:var(--jay)}
 .doubt .dgo svg{width:11px;height:11px;fill:currentColor;flex:none}
@@ -425,13 +428,13 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .resrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center}      /* the song, its verdict, and (on the owner's link) Undo: one line at any width */
 .resrow .dbt{width:auto}
 .resrow .resv,.resrow .btn{margin-left:12px}
-.resrow.mine .resv{max-width:17ch}      /* beside Undo, a long verdict wraps */
+.resrow.mine .resv{max-width:9.5em}      /* beside Undo, a long verdict wraps */
 .resrow .dlike span{white-space:nowrap}
 .resrow .takes{grid-column:1/-1;min-width:0}
 .resrow .resnote{grid-column:1/-1;margin:-6px 0 12px}
 .resrow .dbt.playing .dname{color:var(--jay)}
 /* a verdict is a status, so it is words: a check and "Agreed", the rest plain. Undo beside it is the action, and looks like one. */
-.resv{display:inline-flex;align-items:center;gap:6px;text-align:right;font:400 12px/1.3 var(--mono);letter-spacing:.02em;color:var(--muted)}
+.resv{display:inline-flex;align-items:center;gap:6px;text-align:right;font:400 14px/1.3 var(--body);color:var(--muted)}
 .resv.yes{font-weight:600;color:var(--jay)}
 .resv svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .verdict{margin:0 0 14px;padding:12px 14px;border:1px solid var(--rule);border-radius:6px;background:var(--sheet)}
@@ -455,12 +458,13 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .also span{white-space:nowrap}
 .also span + span::before{content:"· ";color:var(--muted)}
 .also a{color:inherit}
-.alsox{background:none;border:0;padding:4px 6px;margin-left:1px;font:400 15px/1 var(--mono);color:var(--muted);cursor:pointer}
-.verdict .alsoq{display:block;width:100%;min-height:44px;margin:10px 0 8px;padding:0 12px;border:1px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);font:400 16px/1 var(--body)}
+.alsox{position:relative;background:none;border:0;padding:4px 6px;margin-left:1px;font:400 15px/1 var(--mono);color:var(--muted);cursor:pointer}
+.alsox::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}      /* the small x answers a touch 44 px across */
+.verdict .alsoq{display:block;width:100%;min-height:44px;margin:10px 0 8px;padding:0 12px;border:1px solid var(--control);border-radius:6px;background:var(--paper);color:var(--ink);font:400 16px/1 var(--body)}
 .verdict .alsores{display:flex;gap:6px;flex-wrap:wrap}
 .verdict .alsores small{font:400 13px/1.4 var(--body);color:var(--muted);align-self:center}
 .verdict.quiet .vbot{display:flex;flex-wrap:wrap;gap:0 14px}
-.vlink{display:inline-flex;align-items:center;background:none;border:0;padding:0 2px;min-height:44px;font:400 14px/1.3 var(--body);color:var(--muted);text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.verdict .linkish{padding:0 2px}
 
 .take[data-v="no"]{opacity:.6}
 /* The owner's sheets on a phone: 12 px of page at each side, a 16 px corner, a ruled edge, and never taller than the screen less 24 px. */
@@ -471,8 +475,8 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 #reqBox h4,#micBox h4,#setBox h4{font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:20px 0 0}
 #reqBox p,#micBox p,#setBox p{margin:0 0 12px;font-size:15px;color:var(--muted)}
 .micsteps{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:14px 0}
-.micsteps button{font:600 15px/1.2 var(--body);padding:13px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--paper);color:var(--ink);cursor:pointer;text-align:left}
-.micsteps button small{display:block;font:400 11.5px/1.35 var(--mono);color:var(--muted);margin-top:4px}
+.micsteps button{font:600 15px/1.2 var(--body);padding:13px 10px;border:1px solid var(--control);border-radius:8px;background:var(--paper);color:var(--ink);cursor:pointer;text-align:left}
+.micsteps button small{display:block;font:400 13px/1.35 var(--body);color:var(--muted);margin-top:4px}
 .micsteps button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .micsteps button[aria-pressed="true"] small{color:inherit;opacity:.75}
 .micsteps button:disabled{opacity:.55;cursor:default}
@@ -511,8 +515,7 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 #reqBox h4.grp{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:26px 0 10px}
 #reqBox h4.grp span{letter-spacing:.04em;text-transform:none;color:var(--ink)}
 #reqFoot h4:has(+.pushask[hidden]){display:none}
-#reqBox .showmore{display:flex;align-items:center;min-height:44px;font:400 12.5px/1.4 var(--mono);color:var(--muted)}
-#reqMore{display:block;margin:10px 0 0;font:400 12.5px/1.4 var(--mono);color:var(--muted)}
+#reqBox .showmore{margin-top:12px}
 .micsteps button.asks{border-color:var(--jay)}.micsteps button.asks small{color:var(--jay);opacity:1}
 /* What waits for her is a card on paper with a left rule: 3 px for a draft to approve, 2 px for an ordinary question. */
 .ask1{border-left:3px solid var(--jay);border-radius:0 8px 8px 0;padding:14px 14px 14px 15px;margin:0 0 16px;background:var(--paper);scroll-margin-top:76px}
@@ -525,16 +528,16 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 #reqBox .ask1 p.askq{color:var(--ink);font:600 17px/1.35 var(--body);margin:0 0 12px;overflow-wrap:anywhere}
 #reqBox .askdraft{margin:0 0 14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .askdraft small{flex:1 1 100%;color:var(--muted);font:400 13px/1.4 var(--body)}
-.askdraft .viewed{display:inline-flex;align-items:center;gap:6px;font:400 12px/1 var(--mono);letter-spacing:.04em;color:var(--jay)}
+.askdraft .viewed{display:inline-flex;align-items:center;gap:6px;font:400 14px/1 var(--body);color:var(--jay)}
 .ic{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 /* the checks on a draft, and a request's earlier exchanges, fold away behind one 44 px row */
 #reqBox details{margin:0 0 14px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
 #reqBox summary{display:flex;align-items:center;gap:10px;min-height:44px;list-style:none;font:600 14px/1.2 var(--body);color:var(--ink);cursor:pointer}
 #reqBox summary::-webkit-details-marker{display:none}
-#reqBox summary small{display:inline;font:400 12px/1.2 var(--mono);color:var(--muted)}
+#reqBox summary small{display:inline;font:400 14px/1.2 var(--body);color:var(--muted)}
 #reqBox summary .ic{margin-left:auto}
 #reqBox details[open] summary .ic{transform:rotate(180deg)}
-.apflags{margin:0 0 10px;padding-left:18px;font:400 13px/1.45 var(--mono);color:var(--ink)}
+.apflags{margin:0 0 10px;padding-left:18px;font:400 14px/1.45 var(--body);color:var(--ink)}
 .apnote{margin:0 0 10px;font:400 13px/1.45 var(--body);color:var(--muted)}
 .askopts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0 0 12px}
 .askopts button{display:flex;flex-direction:column;justify-content:center;min-height:48px;padding:6px;border:1.5px solid var(--control);border-radius:8px;background:var(--sheet);color:var(--ink);font:600 14px/1.25 var(--body);cursor:pointer;text-align:center;overflow-wrap:anywhere}
@@ -563,13 +566,13 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .news h5 span{font-weight:400;letter-spacing:.04em;text-transform:none;color:var(--muted);white-space:nowrap}
 #reqBox .news p{margin:0;font:400 15px/1.45 var(--body);color:var(--ink);overflow-wrap:anywhere}
 #reqBox .news p.askwas{margin:6px 0 0;font-size:14px;line-height:1.4;color:var(--muted)}
-#reqBox .news p.rq-g{margin:6px 0 0;font:400 12px/1.4 var(--mono);color:var(--muted)}
+#reqBox .news p.rq-g{margin:6px 0 0;font:400 14px/1.4 var(--body);color:var(--muted)}
 .gobtn{margin-top:12px}.gobtn .ic{transform:rotate(-90deg)}
 .vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #reqBox,#setBox{height:100vh;height:100dvh}
 /* One header for both sheets, 60 px high whatever the Messages tab carries: the tabs, the round arrow, the X, and a rule under them. */
 .sheethead{position:sticky;top:-16px;z-index:2;display:flex;align-items:center;gap:8px;height:60px;margin:-16px -16px 16px;padding:0 16px;border-bottom:1px solid var(--rule);background:var(--sheet)}
-.tabs2{display:inline-flex;flex:none;gap:2px;padding:3px;border:1px solid var(--rule);border-radius:999px;background:var(--paper)}
+.tabs2{display:inline-flex;flex:none;gap:2px;padding:3px;border:1px solid var(--control);border-radius:999px;background:var(--paper)}
 .tabs2 button{position:relative;display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 15px;border:0;border-radius:999px;background:none;color:var(--muted);font:600 14.5px/1 var(--body);white-space:nowrap;cursor:pointer}
 .tabs2 button::after{content:"";position:absolute;inset:-4px 0}      /* each tab answers a touch 46 px high */
 .tabs2 button[aria-pressed="true"]{background:var(--ink);color:var(--paper);cursor:default}
@@ -595,12 +598,12 @@ dialog{overscroll-behavior:contain}
 .passlist small{display:block;margin-top:2px;font:400 14px/1.4 var(--body);color:var(--muted)}
 .passlist[hidden]{display:none}
 #setBox p.passagain{margin:0;border-top:1px solid var(--rule)}
-.passagain .linkish{min-height:44px;margin-right:4px;color:var(--ink)}
+.passagain .linkish{margin-right:4px}
 .sheetver{display:block;margin:8px 0 0 4px;font:400 11px/1 var(--mono);letter-spacing:.04em;color:var(--muted);opacity:.8}
 #setBox .sheethead+h4{margin-top:8px;padding-top:0;border-top:0}
 .pushask{margin:0 0 14px;padding:12px 14px;border:1px dashed var(--rule);border-radius:10px;background:var(--paper)}
 #reqBox .pushask p{margin:0 0 10px;font-size:14.5px;color:var(--ink)}
-.pushask span{display:flex;align-items:center;gap:16px}.pushask .linkish{font:400 12.5px/1.4 var(--mono);color:var(--muted);min-height:44px}
+.pushask span{display:flex;align-items:center;gap:16px}
 #reqPic{display:flex;align-items:flex-end;gap:12px;margin:12px 0 0}
 #reqPicBig{flex:none;padding:0;border:1px solid var(--control);border-radius:8px;background:var(--rule);overflow:hidden;line-height:0;cursor:zoom-in}
 #reqPicImg{display:block;width:96px;max-height:150px;object-fit:cover;object-position:top}
@@ -611,10 +614,11 @@ dialog{overscroll-behavior:contain}
 #reqForm .reqrow{flex-wrap:wrap;margin:14px 0 10px}#reqForm .reqrow span{gap:8px;margin-left:auto}
 #reqBox p.reqfine{margin:0;font:400 13px/1.4 var(--body);color:var(--muted)}
 @media (max-width:430px){.mastr:has(.gear:not([hidden])) .share:not(.gear) span{display:none}.mastr:has(.gear:not([hidden])) .share:not(.gear){padding:8px 11px}}
-#micBox .micfacts{font:400 12px/1.5 var(--mono)}
+#micBox .micfacts{font:400 14px/1.45 var(--body)}
 #reqBox textarea{display:block;width:100%;box-sizing:border-box;font:400 16px/1.45 var(--body);color:var(--ink);background:var(--paper);border:1px solid var(--control);border-radius:6px;padding:11px 12px;resize:vertical}
 .reqrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 8px}
-.reqrow small{font:400 12px/1 var(--mono);color:var(--muted)}
+.reqrow small{font:400 14px/1.3 var(--body);color:var(--muted)}
+#reqCount{font:400 12px/1 var(--mono)}      /* a count */
 .reqrow span{display:flex;gap:6px}
 /* a request in a list: her words, who acts next, when she asked, the latest note; earlier exchanges fold into Conversation */
 .reqlist{list-style:none;margin:0;padding:0}
@@ -622,9 +626,8 @@ dialog{overscroll-behavior:contain}
 .reqlist li:last-child{border-bottom:1px solid var(--rule)}
 #reqBox .reqlist p{margin:0 0 6px;font:400 15px/1.4 var(--body);color:var(--ink);overflow-wrap:anywhere}
 .reqlist small{display:block;font:400 12px/1.5 var(--mono);color:var(--muted)}
-.reqlist small.rq-s{font-weight:600;color:var(--ink)}
-.reqlist small.rq-n,.reqlist small.rq-t{margin:6px 0 0;font:400 14px/1.4 var(--body);overflow-wrap:anywhere}
-.reqlist small.rq-g{margin:6px 0 0}
+.reqlist small.rq-s{font:600 14px/1.4 var(--body);color:var(--ink)}      /* where a request stands, in words; the date under it stays in the data font */
+.reqlist small.rq-n,.reqlist small.rq-t,.reqlist small.rq-g{margin:6px 0 0;font:400 14px/1.4 var(--body);overflow-wrap:anywhere}
 #reqBox .reqlist details{margin:6px 0 -14px;border:0}
 .reqlist details small.rq-t:last-child{margin-bottom:14px}
 .reqlist img.rq-shot{display:block;width:96px;max-height:150px;object-fit:cover;object-position:top;margin:0 0 4px;border:1px solid var(--rule);border-radius:8px;background:var(--rule)}
@@ -691,7 +694,7 @@ button.nm[aria-expanded="true"],.rowbtn[aria-expanded="true"]{color:var(--jay)}
 .plate.playing .nm{color:var(--jay)}
 .plate.seen .cover{width:100%;border:0;padding:0;cursor:pointer}
 .plate .mini.seenm{cursor:default}
-.plate .seenlink{display:flex;align-items:center;gap:6px;width:100%;min-height:44px;margin:0;padding:8px 0;border:0;background:none;color:var(--muted);font:400 12px/1.3 var(--mono);text-align:left;cursor:pointer}
+.plate .seenlink{display:flex;align-items:center;gap:6px;width:100%;min-height:44px;margin:0;padding:8px 0;border:0;background:none;color:var(--muted);font:400 13px/1.3 var(--body);text-align:left;cursor:pointer}
 .plate .seenlink svg{width:15px;height:15px;flex:none;fill:none;stroke:var(--jay);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .plate .mini.seenm .eye{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--rule);border-radius:50%;color:var(--jay)}
 .plate .mini.seenm .eye svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -718,7 +721,7 @@ footer a{color:inherit}
 .spec .hz b{position:absolute;left:5px;transform:translateY(-50%);font:400 9.5px/1 var(--mono);color:var(--muted)}
 .spec .cap{position:absolute;right:0;top:0;font:400 10.5px/1 var(--mono);color:var(--muted);background:var(--paper);padding:5px 7px}
 .takes .spec{margin:0 0 12px}
-.takes .second{margin:-4px 2px 14px;font:400 12.5px/1.5 var(--mono);color:var(--muted)}
+.takes .second{margin:-4px 2px 14px;font:400 14px/1.5 var(--body);color:var(--muted)}
 .takes .second b{font-weight:600;color:var(--ink)}
 .takes .second[hidden]{display:none}
 .twinbox{margin:0 0 14px;padding:12px 14px;border:1px solid var(--rule);border-radius:6px}
@@ -748,13 +751,14 @@ footer a{color:inherit}
 .take .jhead{margin:2px 2px 8px}
 .take .jhead p{margin:0;font:600 13.5px/1.3 var(--body)}
 .take .jhead small{display:block;margin-top:3px;font:400 12px/1.4 var(--mono);color:var(--muted)}
-.take .jhead .jprog{font:400 12.5px/1.4 var(--mono);color:var(--muted)}
+.take .jhead .jprog{font:400 14px/1.4 var(--body);color:var(--muted)}
 .take .jhead .jprog + p{margin-top:6px}
 .take{scroll-margin-top:12px}
 .take .verdict{margin:10px 0 0;padding:4px 2px 2px;border:0;background:none}
 .take[data-v="no"]{opacity:1}
 .take[data-v="no"] > .spec{opacity:.6}
 .take.mute{display:flex;min-height:44px;border:1px solid var(--rule);border-radius:6px;padding:0 12px;color:var(--muted)}
+.take.mute small{font:400 13px/1 var(--body)}
 .take[data-v] > .spec .cap::after{content:"\2713";margin-left:auto;font-size:14px}      /* her mark goes on the judged recording only, not on the look-alike's recording under it */
 .take[data-v="no"] > .spec .cap::after{content:"\2717"}
 .take[data-v="maybe"] > .spec .cap::after{content:"?"}
@@ -772,7 +776,7 @@ footer a{color:inherit}
 .backrow{margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .mastr{display:flex;align-items:center;gap:8px;min-width:0}
 .mastr .status{min-width:0}
-.mastr .share{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;background:none;border:1px solid var(--control);border-radius:999px;padding:8px 13px;font:400 13px/1.3 var(--mono);color:var(--muted);cursor:pointer}
+.mastr .share{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;background:none;border:1px solid var(--control);border-radius:999px;padding:8px 13px;font:600 14px/1.3 var(--body);color:var(--muted);cursor:pointer}
 .mastr .share:hover{color:var(--ink)}
 .share svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #pull{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-70px);z-index:70;background:var(--ink);color:var(--paper);font:600 14px/1.3 var(--body);padding:9px 16px;border-radius:999px;pointer-events:none;white-space:nowrap;opacity:0}
@@ -849,7 +853,7 @@ footer a{color:inherit}
 #intro .scene.live .ifaces img{animation:irise .6s cubic-bezier(.2,.75,.2,1) backwards;animation-delay:calc(1s + var(--i,0)*70ms)}
 #intro .go{align-self:flex-start;margin:30px 0 0;border:0;border-radius:999px;background:var(--jay);color:var(--on-jay);font:800 20px/1 var(--display);letter-spacing:-.01em;padding:20px 30px;cursor:pointer}
 #intro .go:active{transform:scale(.97)}
-#intro .skip{z-index:4;position:absolute;right:18px;top:calc(env(safe-area-inset-top) + 14px);background:none;border:0;padding:12px;font:600 12.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);cursor:pointer}
+#intro .skip{z-index:4;position:absolute;right:18px;top:calc(env(safe-area-inset-top) + 10px);min-width:44px;min-height:44px;background:none;border:0;padding:12px;font:600 12.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);cursor:pointer}
 #intro .inav{z-index:4;position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 24px);max-width:780px;margin:0 auto;padding:0 28px;display:flex;align-items:center;justify-content:space-between;min-height:48px}
 #intro .dots{display:flex;gap:7px}
 #intro .dots i{width:7px;height:7px;border-radius:7px;background:var(--rule);transition:width .3s,background .3s}
@@ -860,7 +864,8 @@ footer a{color:inherit}
 #intro .cue.gone{opacity:0;pointer-events:none}
 #intro .cue svg{width:40px;height:40px;padding:10px;border-radius:50%;border:1px solid var(--rule);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;animation:inudge 2.2s ease-in-out infinite}
 @keyframes inudge{50%{transform:translateY(5px)}}
-.linkish{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* A quiet choice written as a link ("Not now", "Set up again", "Another voice in this recording?"): the body font, underlined, 44 px high, the same everywhere. */
+.linkish{display:inline-flex;align-items:center;min-height:44px;background:none;border:0;padding:0;font:400 14px/1.3 var(--body);color:var(--muted);text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 /* motion: each one marks something happening (a song playing, a song arriving, a chart being drawn) */
 @property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
 .disc{position:relative}
@@ -944,7 +949,7 @@ footer a{color:inherit}
   <p class="note">The feeder camera names birds from their photos. A bird seen here counts on the Haus list beside the ones the microphone hears.</p>
   <p class="note onpage" id="feedShownNote" hidden>Every photo starts out seen only on your link. Make one public and everyone who opens the page sees it, and its bird counts as seen. You can make it private again whenever you like.</p>
   <div class="shots" id="feedShown"></div>
-  <p class="feedmore" id="feedMoreW" hidden><button class="btn" id="feedMore" type="button"></button></p>
+  <p class="feedmore" id="feedMoreW" hidden><button class="btn wide" id="feedMore" type="button" aria-expanded="false"></button></p>
 </section>
 
 <section class="sec">
@@ -1023,7 +1028,7 @@ footer a{color:inherit}
     <button class="btn" id="dayNext" type="button" aria-label="Next day">Later</button>
   </div>
   <ul class="facts" id="dayFacts"></ul>
-  <div class="chart feedview" id="dayFeedSec" hidden><h4 id="dayFeedH">At the feeder</h4><p class="caption">Named from their photos by the feeder camera.</p><div class="shots" id="dayFeed"></div><p class="feedmore" id="dayFeedMoreW" hidden><button class="btn" id="dayFeedMore" type="button"></button></p></div>
+  <div class="chart feedview" id="dayFeedSec" hidden><h4 id="dayFeedH">At the feeder</h4><p class="caption">Named from their photos by the feeder camera.</p><div class="shots" id="dayFeed"></div><p class="feedmore" id="dayFeedMoreW" hidden><button class="btn wide" id="dayFeedMore" type="button" aria-expanded="false"></button></p></div>
   <div class="chart"><h4>Songs by bird and hour</h4><div id="dayGrid"></div></div>
 </div>
 
@@ -1032,7 +1037,7 @@ footer a{color:inherit}
   <p class="lede">Who sings the most, and how busy each day has been. Tap a bird’s name to hear its songs.</p>
   <div class="seg" data-range role="group" aria-label="Date range"></div>
   <ul class="facts" id="sumFacts"></ul>
-  <div class="chart feedview" id="sumFeedSec" hidden><h4 id="sumFeedH">At the feeder</h4><p class="caption">Named from their photos by the feeder camera.</p><div class="shots" id="sumFeed"></div><p class="feedmore" id="sumFeedMoreW" hidden><button class="btn" id="sumFeedMore" type="button"></button></p></div>
+  <div class="chart feedview" id="sumFeedSec" hidden><h4 id="sumFeedH">At the feeder</h4><p class="caption">Named from their photos by the feeder camera.</p><div class="shots" id="sumFeed"></div><p class="feedmore" id="sumFeedMoreW" hidden><button class="btn wide" id="sumFeedMore" type="button" aria-expanded="false"></button></p></div>
   <div class="chart"><h4>Songs by bird</h4><ol class="rank" id="sumRank"></ol></div>
   <div class="chart" id="sumTreeBox" hidden><h4>How they are related</h4><p class="caption" id="sumTreeHint" hidden>Swipe sideways to see the whole tree.</p><div class="ptree-scroll" id="sumTreeScroll"><div class="ptree" id="sumTree"></div></div><p class="caption" id="sumTreeNote"></p></div>
   <div class="chart"><h4>Songs each day, last two weeks</h4><div id="sumDays"></div></div>
@@ -1141,9 +1146,9 @@ footer a{color:inherit}
   <p class="reqfine">Every request is read and reviewed before anything changes.</p>
   </div>
   <div id="reqWait" hidden><h4 class="grp">Waiting for you<span id="reqWaitN"></span></h4><div id="reqAsks"></div></div>
-  <div id="reqNewsBox" hidden><h4 class="grp">News<span id="reqNewsN"></span></h4><div id="reqNews"></div><button class="linkish showmore" id="reqNewsMore" type="button" aria-expanded="false" hidden></button></div>
+  <div id="reqNewsBox" hidden><h4 class="grp">News<span id="reqNewsN"></span></h4><div id="reqNews"></div><button class="btn wide showmore" id="reqNewsMore" type="button" aria-expanded="false" hidden></button></div>
   <div id="reqDoingBox" hidden><h4 class="grp">In progress</h4><ol class="reqlist" id="reqDoing"></ol></div>
-  <div id="reqEarlier" hidden><h4 class="grp">Earlier requests</h4><ol class="reqlist" id="reqList"></ol><button class="linkish showmore" id="reqMore" type="button" aria-expanded="false" hidden></button></div>
+  <div id="reqEarlier" hidden><h4 class="grp">Earlier requests</h4><ol class="reqlist" id="reqList"></ol><button class="btn wide showmore" id="reqMore" type="button" aria-expanded="false" hidden></button></div>
   <div id="reqFoot">
   <h4 class="grp">Approvals</h4>
   <div class="pushask" id="passAsk" hidden><p>Enroll this device to approve with Face ID. You need a one-time code.</p><span><button class="btn" id="passAskGo" type="button">Enroll</button><button class="linkish" id="passAskNo" type="button">Not now</button></span></div>
@@ -1441,7 +1446,7 @@ const feedUrl=p=>feedOn(p)?Promise.resolve(feedSrc(p)):isOwner()?feedPic(p.id):P
 /* A card is the photo, the bird and one line: when, and how sure the camera was (that the name comes from the photo is said once, above
    the cards). Where the heading already gives the day, the line has only the time. With her link the label on the picture says who sees
    it, a photo she chose herself says so, and there is one quiet action; a card never asks to be published. */
-const shotCard=(p,own,day)=>`<figure class="shot${own?(feedOn(p)?" is-pub":" is-priv"):""}" data-id="${p.id}"><button class="pic${p.clip?" hasclip":""}" type="button" data-big="${p.id}" aria-label="${esc(p.bird)}${own?(feedOn(p)?", public":", only you see it"):""}, larger${p.clip?", with a video clip":""}">${feedOn(p)?`<img alt="${esc(p.bird)} at the feeder" loading="lazy" src="${feedSrc(p)}">`:""}</button><figcaption><b class="nm">${esc(p.bird)}</b><span class="n">${day?clock(p.ts*1000):feedWhen(p.ts)} · ${feedSure(p)}</span>${own?`${p.own?'<span class="n">Your chosen photo</span>':""}<div class="choose"><button class="btn" type="button" data-${feedOn(p)?"private":"public"}="${p.id}">${feedOn(p)?"Make private":"Make public"}</button></div><span class="said" role="status"></span>`:""}</figcaption></figure>`;
+const shotCard=(p,own,day)=>`<figure class="shot${own?(feedOn(p)?" is-pub":" is-priv"):""}" data-id="${p.id}"><button class="pic${p.clip?" hasclip":""}" type="button" data-big="${p.id}" aria-label="${esc(p.bird)}${own?(feedOn(p)?", public":", only you see it"):""}, larger${p.clip?", with a video clip":""}">${feedOn(p)?`<img alt="${esc(p.bird)} at the feeder" loading="lazy" src="${feedSrc(p)}">`:""}</button><figcaption><b class="nm">${esc(p.bird)}</b><span class="n">${day?clock(p.ts*1000):feedWhen(p.ts)} · ${feedSure(p)}</span>${own?`${p.own?'<span class="n says">Your chosen photo</span>':""}<div class="choose"><button class="btn" type="button" data-${feedOn(p)?"private":"public"}="${p.id}">${feedOn(p)?"Make private":"Make public"}</button></div><span class="said" role="status"></span>`:""}</figcaption></figure>`;
 /* what a card's own action did, said on that card and kept there through redraws until the next thing she does */
 let feedSaid=null;
 const feedSay=()=>document.querySelectorAll(".shot .said").forEach(s=>{ const t=feedSaid&&s.closest(".shot").dataset.id===feedSaid.id?feedSaid.t:""; if(s.textContent!==t) tell(s,t,feedSaid&&feedSaid.bad); });
@@ -1458,7 +1463,7 @@ function drawSeen(order){
   const list=seenOnly();
   for(const p of list){
     const b=document.createElement("div"); b.className="plate seen"; b.dataset.find=(p.bird+" "+p.sci+" feeder").toLowerCase(); b.dataset.sci=p.sci;
-    b.innerHTML=`<button class="cover" type="button" data-pic="${esc(p.id)}" aria-label="Open the photo of the ${esc(p.bird)}"></button><div class="mini seenm"><span class="eye" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg></span><span><span class="nm">${esc(p.bird)}</span><span class="sc">${esc(p.sci)}</span><span class="n">Seen at the feeder</span></span></div>`;
+    b.innerHTML=`<button class="cover" type="button" data-pic="${esc(p.id)}" aria-label="Open the photo of the ${esc(p.bird)}"></button><div class="mini seenm"><span class="eye" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg></span><span><span class="nm">${esc(p.bird)}</span><span class="sc">${esc(p.sci)}</span><span class="n says">Seen at the feeder</span></span></div>`;
     const mine=FEED.filter(x=>feedOn(x)&&String(x.sci||"").toLowerCase()===p.sci.toLowerCase()).map(x=>x.ts*1000);
     b.dataset.first=Math.min(...mine); b.dataset.last=Math.max(...mine); b.dataset.rank=1e6+lg.children.length;
     b.firstChild.style.backgroundImage=`url("${feedSrc(p)}")`; lg.appendChild(b);
@@ -1483,7 +1488,7 @@ function drawFeeder(force){
   const now=all.filter(p=>feedDay(p)===phx(0));
   $("feedSec").hidden=!now.length;
   $("feedShown").innerHTML=(feedAll?now:now.slice(0,first)).map(p=>shotCard(p,own,true)).join(""); $("feedShown").hidden=!now.length;
-  $("feedMoreW").hidden=now.length<=first; $("feedMore").textContent=feedAll?"Show fewer":`Show all ${now.length} photos`; $("feedShownNote").hidden=!(own&&now.length);
+  $("feedMoreW").hidden=now.length<=first; $("feedMore").textContent=feedAll?"Show fewer":`Show all ${now.length} photos`; $("feedMore").setAttribute("aria-expanded",String(feedAll)); $("feedShownNote").hidden=!(own&&now.length);
   feedPrivate($("feedShown"),all); drawFeedViews();
   $("sFeedW").hidden=!(own&&all.length); $("sFeed").textContent=all.length; $("sFeedT").textContent=all.length===1?"feeder photo":"feeder photos";
 }
@@ -1499,11 +1504,11 @@ function drawFeedViews(){
   const D=phx(dayOff), day=all.filter(p=>feedDay(p)===D);
   $("dayFeedSec").hidden=!day.length; $("dayFeedH").textContent=dayOff===0?"At the feeder today":"At the feeder on "+niceDay(D);
   $("dayFeed").innerHTML=(dayFeedAll?day:day.slice(0,first)).map(p=>shotCard(p,own,dayOff===0)).join(""); feedPrivate($("dayFeed"),all);
-  $("dayFeedMoreW").hidden=day.length<=first; $("dayFeedMore").textContent=dayFeedAll?"Show fewer":`Show all ${day.length} photos`;
+  $("dayFeedMoreW").hidden=day.length<=first; $("dayFeedMore").textContent=dayFeedAll?"Show fewer":`Show all ${day.length} photos`; $("dayFeedMore").setAttribute("aria-expanded",String(dayFeedAll));
   const from=range==="all"?"":range==="today"?phx(0):phx(-(+range-1)), sum=all.filter(p=>feedDay(p)>=from);
   $("sumFeedSec").hidden=!sum.length; $("sumFeedH").textContent="At the feeder"+(range==="all"?"":range==="today"?" today":`, last ${range} days`);
   $("sumFeed").innerHTML=(sumFeedAll?sum:sum.slice(0,first)).map(p=>shotCard(p,own,range==="today")).join(""); feedPrivate($("sumFeed"),all);
-  $("sumFeedMoreW").hidden=sum.length<=first; $("sumFeedMore").textContent=sumFeedAll?"Show fewer":`Show all ${sum.length} photos`; feedSay();
+  $("sumFeedMoreW").hidden=sum.length<=first; $("sumFeedMore").textContent=sumFeedAll?"Show fewer":`Show all ${sum.length} photos`; $("sumFeedMore").setAttribute("aria-expanded",String(sumFeedAll)); feedSay();
 }
 /* what: "public" shows it to everyone, "private" takes it back to her link alone and keeps it, "delete" removes it for good (on the
    relay the photo, the first photo kept behind one she chose, and the clip all go). True when the relay said yes; the caller says so on the page. */
@@ -1868,7 +1873,7 @@ function paintVerdict(){
   const v=VERD[d.id], tw=(TWIN.pair||{})[d.id], when=withModels(`${shortDay(d.timestamp)} · ${clockS(d.timestamp)} · ${Math.round(d.confidence*100)}% sure`,d,takes.id), who=art(takes.name)+" "+esc(takes.name);
   const picking=takes.aopen===d.id; if(picking&&bar._pick===d.id&&bar.querySelector(".alsoq")) return;                /* leave a name being typed alone */
   const asked=asking(d.id), quiet=!v&&!asked&&!picking&&takes.vopen!==d.id;      /* a bird in doubt waits for her; a listed bird only offers her the chance */
-  const more=`<button type="button" class="vlink" data-v="also">Another voice in this recording?</button>`, crit=isCrit(takes.id);
+  const more=`<button type="button" class="linkish" data-v="also">Another voice in this recording?</button>`, crit=isCrit(takes.id);
   const busy=UNDOING[d.id]?" disabled":"", why=VTOLD?"":`<p class="vwhy">Your answer helps decide what appears on ${crit?"the list of other critters":"the Haus list"}. ${RELAY?"Everyone who opens the page can see your verdict.":"For now it is kept on this device only."}</p>`;
   const next=v&&asked&&!(v.v==="yes"&&VSETTLE===UNSURE)&&(takes.cursor||takes.nodes.some(n=>n.id!==d.id&&toJudge(n)));      /* after an answer, the way on to the next recording still to judge */
   const ob=(k,l,c)=>`<button type="button" class="btn ${c}" data-v="${k}"${busy}>${l}</button>`, nos=l=>(crit?l.slice(0,1):l).map((x,i,a)=>ob(x[0],x[1],a.length>1?"alt":"all alt")).join("");   /* a critter was never claimed to be a bird, so "Not a bird" is not offered for one */
@@ -1885,7 +1890,7 @@ function paintVerdict(){
   if(bar._det!==d.id){ if(VNOTE[bar._det]==="undone") delete VNOTE[bar._det]; bar._det=d.id; }
   const bot=picking?`<input class="alsoq" type="search" placeholder="Type a bird’s name" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Name of the other bird"><span class="alsores"></span><div class="vacts"><button type="button" class="btn" data-v="aclose">Done</button></div>`
     :v?`<div class="vacts"><button type="button" class="btn" data-v="undo">Undo</button>${next?`<button type="button" class="btn" data-v="next"${takes.going?" disabled":""}>Next recording</button>`:""}</div>${more}`
-    :quiet?`<button type="button" class="vlink" data-v="open">Doesn’t sound like ${who}?</button>${more}`
+    :quiet?`<button type="button" class="linkish" data-v="open">Doesn’t sound like ${who}?</button>${more}`
     :!asked?`<div class="vopts">${nos([["no",crit?"Not this one":"Not this bird"],["nb","Not a bird"]])}${ob("close","Never mind","all")}</div>`
     :`<div class="vopts">${tw?ob("yes",esc(takes.name),"all")+ob("as",esc(tw.name),"all"):ob("yes",crit?"Yes, that’s it":"Yes, that’s the bird","all")}${nos([["no",tw?(crit?"Neither one":"Neither bird"):crit?"Something else":"Another bird"],["nb","Not a bird"]])}${ob("maybe","I can’t tell","all")}</div>${more}`;
   if(!bar.firstChild) bar.innerHTML='<div class="vtop"></div><p class="vstate said" role="status"></p><div class="vbot"></div>';
@@ -2578,7 +2583,7 @@ function drawTakes(tk){
   const open=(tk.first&&tk.nodes.find(n=>n.id===tk.first))||(tk.vbar&&tk.nodes.find(n=>!VERD[n.id]))||tk.nodes[0];                /* with her link, start on the first song still to judge */
   if(!tk.spec._det&&open) showSpec(tk.spec,open,specCap(open,tk.multi)); else placeJudge();
   if(tk.cursor&&(left>0||part)){
-    const m=pill(left>0?`Show ${Math.min(TAKES,left)} more (${left} left)`:"Show more","btn takes-more");
+    const m=pill(left>0?`Show ${Math.min(TAKES,left)} more (${left} left)`:"Show more","btn wide takes-more");
     m.onclick=()=>{m.disabled=true; fetchTakes(tk,true)}; body.appendChild(m);
   }
 }
