@@ -280,10 +280,9 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 .sec .note.onpage{margin-top:18px}
 /* The photo's sheet. It hangs from the top of the screen and grows downward, so the picture under its header stays in one place
    while the controls below it change. Its layout follows one attribute, data-mode: still, play, pause, crop, ask, gone. */
-#picBox{width:calc(100vw - 24px);max-width:600px;max-height:92vh;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));margin:calc(12px + env(safe-area-inset-top)) auto auto;border:1px solid var(--ink);border-radius:10px;padding:16px;background:var(--sheet);color:var(--ink)}
+/* the photo sheet is the same card as every sheet (see "dialog" below); it hangs from the top so the video keeps its place as the sheet grows, and has more room on a wide screen */
+#picBox{max-width:600px;margin:calc(12px + env(safe-area-inset-top)) auto auto}
 @media (min-width:700px){#picBox{margin-top:6vh;max-height:88vh}}
-#picBox::backdrop,#passBox::backdrop{background:rgba(10,20,26,.55)}
-#passBox{width:min(94vw,440px);border:1px solid var(--ink);border-radius:10px;padding:16px;background:var(--sheet);color:var(--ink)}
 #passBox h3{font:800 22px/1 var(--display);letter-spacing:-.02em;margin:0 0 10px}
 #passBox p{margin:0 0 12px;font-size:15px;color:var(--muted)}
 #passBox .passrow{display:block;margin:0 0 12px;font:400 14px/1.4 var(--body);color:var(--muted)}
@@ -468,9 +467,10 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 
 .take[data-v="no"]{opacity:.6}
 /* The owner's sheets on a phone: 12 px of page at each side, a 16 px corner, a ruled edge, and never taller than the screen less 24 px. */
-#reqBox,#micBox,#setBox{width:calc(100vw - 24px);max-width:520px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border:1px solid var(--rule);border-radius:16px;padding:16px;background:var(--sheet);color:var(--ink)}
-#reqBox::backdrop,#micBox::backdrop,#setBox::backdrop{background:rgba(10,20,26,.48)}
-.dlgx{position:sticky;top:8px;float:right;z-index:3;margin:-8px 0 4px 10px;background:var(--sheet)}      /* the X of a sheet with no header row: 8 px down and 16 px in, where the header row of the two tabbed sheets puts theirs */
+/* Every sheet is the same card: 12 px in from the screen's edges, a quiet edge, a 16 px corner and 16 px of padding, over the same dimmed page, with its X 8 px down and 16 px in. */
+dialog{width:calc(100vw - 24px);max-width:520px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border:1px solid var(--rule);border-radius:16px;padding:16px;background:var(--sheet);color:var(--ink);overscroll-behavior:contain}
+dialog::backdrop{background:rgba(10,20,26,.48)}
+.dlgx{position:sticky;top:-8px;float:right;z-index:3;margin:-8px 0 4px 10px;background:var(--sheet)}      /* the X of a sheet with no header row: 8 px down and 16 px in, where the header row of the two tabbed sheets puts theirs */
 #reqBox h3,#micBox h3,#setBox h3{font:800 24px/1 var(--display);letter-spacing:-.02em;margin:0 0 8px}
 #reqBox h4,#micBox h4,#setBox h4{font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:20px 0 0}
 #reqBox p,#micBox p,#setBox p{margin:0 0 12px;font-size:15px;color:var(--muted)}
@@ -570,6 +570,7 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .gobtn{margin-top:12px}.gobtn .ic{transform:rotate(-90deg)}
 .vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #reqBox,#setBox{height:100vh;height:100dvh}
+#setBox:has(#reqBtn[hidden]){height:fit-content}      /* a visitor's Settings is a few rows: the sheet is as tall as they are, not the whole screen */
 /* One header for both sheets, 60 px high whatever the Messages tab carries: the tabs, the round arrow, the X, and a rule under them. */
 .sheethead{position:sticky;top:-16px;z-index:2;display:flex;align-items:center;gap:8px;height:60px;margin:-16px -16px 16px;padding:0 16px;border-bottom:1px solid var(--rule);background:var(--sheet)}
 .tabs2{display:inline-flex;flex:none;gap:2px;padding:3px;border:1px solid var(--control);border-radius:999px;background:var(--paper)}
@@ -584,7 +585,6 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 @media (max-width:379px){.sheethead{gap:6px}.tabs2 button{padding:0 10px;font-size:14px}}
 /* while a sheet is open, the page behind it stays put: a swipe moves the sheet or nothing */
 html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
-dialog{overscroll-behavior:contain}
 .passlist{list-style:none;margin:10px 0 0;padding:0}
 .passlist li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px;padding:12px 0;border-top:1px solid var(--rule)}
 .passlist li>.rw{flex:1 1 0;min-width:0}
