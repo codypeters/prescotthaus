@@ -436,12 +436,14 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 
 .take[data-v="no"]{opacity:.6}
 .verdict span{flex-wrap:wrap}
-#reqBox,#micBox,#setBox{width:min(92vw,520px);max-height:86vh;border:1px solid var(--ink);border-radius:10px;padding:22px;background:var(--sheet);color:var(--ink)}
-#reqBox::backdrop,#micBox::backdrop,#setBox::backdrop{background:rgba(10,20,26,.55)}
+/* The owner's sheets on a phone: 12 px of page at each side, a 16 px corner, a ruled edge, and never taller than the screen less 24 px. */
+#reqBox,#micBox,#setBox{width:calc(100vw - 24px);max-width:520px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border:1px solid var(--rule);border-radius:16px;padding:16px;background:var(--sheet);color:var(--ink)}
+#reqBox::backdrop,#micBox::backdrop,#setBox::backdrop{background:rgba(10,20,26,.48)}
 .dlgx{position:sticky;top:0;float:right;z-index:3;display:grid;place-items:center;width:40px;height:40px;margin:-10px -10px 4px 10px;padding:0;border:1px solid var(--rule);border-radius:50%;background:var(--sheet);color:var(--ink);cursor:pointer}
 .dlgx svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .dlgx:hover{border-color:var(--ink)}
 #picBox .dlgx{width:44px;height:44px;margin:-4px -4px 6px 10px}
+#micBox .dlgx{margin:-4px -4px 4px 10px}
 #reqBox h3,#micBox h3,#setBox h3{font:800 24px/1 var(--display);letter-spacing:-.02em;margin:0 0 8px}
 #reqBox h4,#micBox h4,#setBox h4{font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:20px 0 0}
 #reqBox p,#micBox p,#setBox p{margin:0 0 12px;font-size:15px;color:var(--muted)}
@@ -504,16 +506,19 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .askopts button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--paper)}
 #reqList small.rq-t,#reqList small.rq-n{display:block;margin:0 0 4px}#reqList small.rq-n{margin:4px 0 0}#reqList small.rq-m{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px}#reqList .nb{white-space:nowrap}
 .vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#reqBox,#setBox{height:86vh}
-.sheethead{position:sticky;top:-22px;z-index:2;margin:-22px -22px 12px;padding:14px 22px 10px;background:var(--sheet)}
-.tabs2{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--rule);border-radius:999px;background:var(--paper)}
-.tabs2 button{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 15px;border:0;border-radius:999px;background:none;color:var(--muted);font:600 14.5px/1 var(--body);cursor:pointer}
+#reqBox,#setBox{height:100vh;height:100dvh}
+/* One header for both sheets, 60 px high whatever the Messages tab carries: the tabs, the round arrow, the X, and a rule under them. */
+.sheethead{position:sticky;top:-16px;z-index:2;display:flex;align-items:center;gap:8px;height:60px;margin:-16px -16px 16px;padding:0 16px;border-bottom:1px solid var(--rule);background:var(--sheet)}
+.tabs2{display:inline-flex;flex:none;gap:2px;padding:3px;border:1px solid var(--rule);border-radius:999px;background:var(--paper)}
+.tabs2 button{position:relative;display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 15px;border:0;border-radius:999px;background:none;color:var(--muted);font:600 14.5px/1 var(--body);white-space:nowrap;cursor:pointer}
+.tabs2 button::after{content:"";position:absolute;inset:-4px 0}      /* each tab answers a touch 46 px high */
 .tabs2 button[aria-pressed="true"]{background:var(--ink);color:var(--paper);cursor:default}
 .tabn{min-width:19px;height:19px;border-radius:10px;background:var(--jay);color:var(--on-jay);font:600 11px/19px var(--mono);font-style:normal;text-align:center;padding:0 5px;box-sizing:border-box}
-.sheetref{display:inline-grid;place-items:center;vertical-align:middle;width:44px;height:44px;margin-left:8px;padding:0;border:1px solid var(--rule);border-radius:50%;background:var(--paper);color:var(--ink);cursor:pointer}
+.sheetref{display:grid;place-items:center;flex:none;width:44px;height:44px;margin-left:auto;padding:0;border:1px solid var(--rule);border-radius:50%;background:none;color:var(--ink);cursor:pointer}
 .sheetref svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sheetref.busy svg{animation:sheetspin .8s linear infinite}@keyframes sheetspin{to{transform:rotate(360deg)}}
-.tabs2{vertical-align:middle}
+.sheethead .dlgx{position:static;float:none;flex:none;width:44px;height:44px;margin:0;background:none}.sheethead .dlgx svg{width:20px;height:20px}
+@media (max-width:379px){.sheethead{gap:6px}.tabs2 button{padding:0 10px;font-size:14px}}
 /* while a sheet is open, the page behind it stays put: a swipe moves the sheet or nothing */
 html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
 dialog{overscroll-behavior:contain}
@@ -534,7 +539,6 @@ dialog{overscroll-behavior:contain}
 .pushask{margin:0 0 14px;padding:12px 14px;border:1px dashed var(--rule);border-radius:10px;background:var(--paper)}
 #reqBox .pushask p{margin:0 0 10px;font-size:14.5px;color:var(--ink)}
 .pushask span{display:flex;align-items:center;gap:16px}.pushask .linkish{font:400 12.5px/1.4 var(--mono);color:var(--muted)}
-#reqBox .dlgx,#setBox .dlgx{top:-10px;margin-top:-10px}
 #reqPic{display:flex;align-items:center;gap:12px;margin:10px 0 0}
 #reqPic img,#reqList img.rq-shot{width:72px;max-height:112px;object-fit:cover;object-position:top;border:1px solid var(--rule);border-radius:6px;background:var(--rule)}
 #reqList img.rq-shot{display:block;margin:4px 0 6px}
@@ -967,7 +971,7 @@ footer a{color:inherit}
 <div id="pull" aria-hidden="true"></div>
 <dialog id="setBox" aria-labelledby="setTitle">
   <h3 id="setTitle" class="vh">Settings</h3>
-  <div class="sheethead"><div class="tabs2" role="group" aria-label="Messages or settings"><button id="reqBtn" type="button" aria-pressed="false" hidden>Messages<i class="tabn" hidden></i></button><button type="button" aria-pressed="true">Settings</button></div><button class="sheetref" type="button" data-ref="set" aria-label="Refresh the page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button><small class="sheetver"></small></div>
+  <div class="sheethead"><div class="tabs2" role="group" aria-label="Messages or settings"><button id="reqBtn" type="button" aria-pressed="false" hidden>Messages<i class="tabn" hidden></i></button><button type="button" aria-pressed="true">Settings</button></div><button class="sheetref" type="button" data-ref="set" aria-label="Refresh the page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button></div>
   <h4>On this device</h4>
   <div class="setrows" id="pushRow" hidden><button class="setrow" id="pushBtn" type="button" role="switch" aria-checked="false" aria-labelledby="pushName" aria-describedby="pushNote"><span class="rw"><b id="pushName">Notify me on this device</b><small id="pushNote"></small></span><span class="end" aria-hidden="true"><span id="pushVal">Off</span><i class="sw"></i></span></button></div>
   <p class="setnote said" id="pushSay" role="status"></p>
@@ -1041,7 +1045,7 @@ footer a{color:inherit}
 </dialog>
 <dialog id="reqBox" aria-labelledby="reqTitle">
   <h3 id="reqTitle" class="vh">Your messages</h3>
-  <div class="sheethead"><div class="tabs2" role="group" aria-label="Messages or settings"><button type="button" aria-pressed="true">Messages<i class="tabn" hidden></i></button><button id="reqToSet" type="button" aria-pressed="false">Settings</button></div><button class="sheetref" type="button" data-ref="req" aria-label="Refresh the page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button><small class="sheetver"></small></div>
+  <div class="sheethead"><div class="tabs2" role="group" aria-label="Messages or settings"><button type="button" aria-pressed="true">Messages<i class="tabn" hidden></i></button><button id="reqToSet" type="button" aria-pressed="false">Settings</button></div><button class="sheetref" type="button" data-ref="req" aria-label="Refresh the page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button></div>
   <div class="pushask" id="passAsk" hidden><p>Enroll this device to approve with Face ID. You need a one-time code.</p><span><button class="pill" id="passAskGo" type="button">Enroll</button><button class="linkish" id="passAskNo" type="button">Not now</button></span></div>
 <div class="pushask" id="pushAsk" hidden><p id="pushAskSay"></p><span><button class="pill" id="pushAskGo" type="button">Turn on</button><button class="linkish" id="pushAskNo" type="button">Not now</button></span></div>
   <div id="reqAsks"></div>
@@ -3187,6 +3191,7 @@ document.querySelectorAll("dialog").forEach(d=>{
   let down=false; d.addEventListener("pointerdown",e=>{ down=out(e); });        /* a drag that began inside (selecting text) never closes it */
   d.addEventListener("click",e=>{ if(down&&out(e)) d.close(); down=false; });
 });
+document.querySelectorAll(".sheethead").forEach(h=>{ const x=h.parentNode.querySelector(":scope>.dlgx"); if(x) h.append(x); });      /* in the two tabbed sheets the X sits in the header row, after the round arrow */
 ["feedSec","dayFeedSec","sumFeedSec"].forEach(id=>$(id).addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b) return; const d=b.dataset;
   if(b.id==="feedMore"){ feedAll=!feedAll; drawFeeder(true); return; }
