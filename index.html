@@ -486,25 +486,64 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 #setBox p.setver{margin:16px 0 2px;font:400 11px/1.4 var(--mono);letter-spacing:.04em}
 .mastr .gear{padding:8px 11px;position:relative}
 .qdot{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;border-radius:10px;background:var(--jay);color:var(--on-jay);font:600 11px/19px var(--mono);text-align:center;padding:0 5px;box-shadow:0 0 0 2px var(--paper)}
-#reqNewRow{margin:14px 0 6px}#reqForm{margin-top:14px}#reqSay:empty{display:none}
+/* Messages reads from the top: asking for a change, what waits for her, news, what is under way, what is finished. */
+#reqNewRow{margin:0}#reqNew{justify-content:flex-start;min-height:48px}#reqForm{margin:0 0 6px}
+#reqBox h4.grp{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:26px 0 10px}
+#reqBox h4.grp span{letter-spacing:.04em;text-transform:none;color:var(--ink)}
+#reqFoot h4:has(+.pushask[hidden]){display:none}
+#reqBox .showmore{display:flex;align-items:center;min-height:44px;font:400 12.5px/1.4 var(--mono);color:var(--muted)}
 #reqMore{display:block;margin:10px 0 0;font:400 12.5px/1.4 var(--mono);color:var(--muted)}
 .micsteps button.asks{border-color:var(--jay)}.micsteps button.asks small{color:var(--jay);opacity:1}
-.ask1{border:1.5px solid var(--jay);border-radius:8px;padding:2px 14px 6px;margin:6px 0 18px;background:var(--paper)}
-#reqBox .ask1 h4{margin-top:14px;color:var(--jay)}
-#reqBox .ask1.news p.askq{margin-bottom:10px}
-#reqBox .ask1 p.askwas{font-size:13px;margin:8px 0 6px;overflow-wrap:anywhere}
+/* What waits for her is a card on paper with a left rule: 3 px for a draft to approve, 2 px for an ordinary question. */
+.ask1{border-left:3px solid var(--jay);border-radius:0 8px 8px 0;padding:14px 14px 14px 15px;margin:0 0 16px;background:var(--paper);scroll-margin-top:76px}
+.ask1.que{border-left-width:2px}
+#reqAsks>:last-child{margin-bottom:0}
+#reqBox h5{margin:0 0 10px;font:600 12px/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--jay)}
+#reqBox .askt{margin:0 0 8px;font:800 20px/1.15 var(--display);letter-spacing:-.015em;text-transform:none;color:var(--ink);overflow-wrap:anywhere}
+#reqBox .ask1 p.asks{margin:0 0 14px;font:400 15px/1.45 var(--body);color:var(--ink);overflow-wrap:anywhere}
+#reqBox .ask1 p.askwas{font-size:14px;margin:0 0 6px;overflow-wrap:anywhere}
 #reqBox .ask1 p.askq{color:var(--ink);font:600 17px/1.35 var(--body);margin:0 0 12px;overflow-wrap:anywhere}
-.askdraft{margin:0 0 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
-.ask1.appr{border-style:double;border-width:4px}
+#reqBox .askdraft{margin:0 0 14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.askdraft small{flex:1 1 100%;color:var(--muted);font:400 13px/1.4 var(--body)}
+.askdraft .viewed{display:inline-flex;align-items:center;gap:6px;font:400 12px/1 var(--mono);letter-spacing:.04em;color:var(--jay)}
+.ic{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* the checks on a draft, and a request's earlier exchanges, fold away behind one 44 px row */
+#reqBox details{margin:0 0 14px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+#reqBox summary{display:flex;align-items:center;gap:10px;min-height:44px;list-style:none;font:600 14px/1.2 var(--body);color:var(--ink);cursor:pointer}
+#reqBox summary::-webkit-details-marker{display:none}
+#reqBox summary small{display:inline;font:400 12px/1.2 var(--mono);color:var(--muted)}
+#reqBox summary .ic{margin-left:auto}
+#reqBox details[open] summary .ic{transform:rotate(180deg)}
 .apflags{margin:0 0 10px;padding-left:18px;font:400 13px/1.45 var(--mono);color:var(--ink)}
 .apnote{margin:0 0 10px;font:400 13px/1.45 var(--body);color:var(--muted)}
-.askdraft small{flex:1 1 180px;color:var(--muted);font:400 13px/1.4 var(--body)}
-.askopts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0 0 10px}
-.askopts button{display:block;padding:6px;border:1.5px solid var(--rule);border-radius:8px;background:var(--sheet);color:var(--ink);font:600 14px/1.25 var(--body);cursor:pointer;text-align:center;overflow-wrap:anywhere}
+.askopts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0 0 12px}
+.askopts button{display:flex;flex-direction:column;justify-content:center;min-height:48px;padding:6px;border:1.5px solid var(--control);border-radius:8px;background:var(--sheet);color:var(--ink);font:600 14px/1.25 var(--body);cursor:pointer;text-align:center;overflow-wrap:anywhere}
 .askopts button img{display:block;width:100%;border-radius:4px;margin:0 0 4px;background:var(--rule);min-height:60px}
 .askopts button span{display:block;padding:5px 2px}
 .askopts button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--paper)}
-#reqList small.rq-t,#reqList small.rq-n{display:block;margin:0 0 4px}#reqList small.rq-n{margin:4px 0 0}#reqList small.rq-m{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px}#reqList .nb{white-space:nowrap}
+.askopts button:disabled{opacity:.45;cursor:default}
+#reqBox .asklab{display:block;margin:0 0 6px;font:600 14px/1.3 var(--body);color:var(--ink)}
+#reqBox .ask1 textarea{margin:0 0 12px;background:var(--sheet)}
+/* what came of a tap is said on its own line, just above the buttons that caused it */
+#reqBox .cardsay{margin:0;font:400 14px/1.4 var(--body);color:var(--ink)}#reqBox .cardsay:not(:empty){margin:0 0 10px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.acts .btn{min-height:48px;padding:0 8px}
+#reqBox p.apcons{margin:10px 0 0;font:400 13px/1.4 var(--body);color:var(--muted)}
+/* a receipt stands where the card or the form was */
+.receipt{margin:0 0 16px;padding:14px;border:1px solid var(--rule);border-radius:8px;background:var(--paper);scroll-margin-top:76px}
+.receipt b{display:flex;align-items:center;gap:8px;margin:0 0 6px;font:600 17px/1.3 var(--body);color:var(--ink)}
+.receipt b .ic{width:18px;height:18px;color:var(--jay)}
+#reqBox .receipt p{margin:0;font:400 15px/1.45 var(--body);color:var(--ink);overflow-wrap:anywhere}
+#reqBox .receipt p+p{color:var(--muted)}
+.receipt .btn{margin-top:12px}
+#reqDone{margin-bottom:10px}
+/* news is a quiet ruled row: what kind and when, what happened, then her own words under it */
+.news{padding:16px 0;border-top:1px solid var(--rule)}
+.news:last-child{border-bottom:1px solid var(--rule)}
+#reqBox .news h5{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 8px}
+.news h5 span{font-weight:400;letter-spacing:.04em;text-transform:none;color:var(--muted);white-space:nowrap}
+#reqBox .news p{margin:0;font:400 15px/1.45 var(--body);color:var(--ink);overflow-wrap:anywhere}
+#reqBox .news p.askwas{margin:6px 0 0;font-size:14px;line-height:1.4;color:var(--muted)}
+#reqBox .news p.rq-g{margin:6px 0 0;font:400 12px/1.4 var(--mono);color:var(--muted)}
 .vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #reqBox,#setBox{height:100vh;height:100dvh}
 /* One header for both sheets, 60 px high whatever the Messages tab carries: the tabs, the round arrow, the X, and a rule under them. */
@@ -538,24 +577,34 @@ dialog{overscroll-behavior:contain}
 #setBox .sheethead+h4{margin-top:8px;padding-top:0;border-top:0}
 .pushask{margin:0 0 14px;padding:12px 14px;border:1px dashed var(--rule);border-radius:10px;background:var(--paper)}
 #reqBox .pushask p{margin:0 0 10px;font-size:14.5px;color:var(--ink)}
-.pushask span{display:flex;align-items:center;gap:16px}.pushask .linkish{font:400 12.5px/1.4 var(--mono);color:var(--muted)}
-#reqPic{display:flex;align-items:center;gap:12px;margin:10px 0 0}
-#reqPic img,#reqList img.rq-shot{width:72px;max-height:112px;object-fit:cover;object-position:top;border:1px solid var(--rule);border-radius:6px;background:var(--rule)}
-#reqList img.rq-shot{display:block;margin:4px 0 6px}
-#reqBox p.reqpic{margin:8px 0 0;font:400 12.5px/1.4 var(--mono)}
+.pushask span{display:flex;align-items:center;gap:16px}.pushask .linkish{font:400 12.5px/1.4 var(--mono);color:var(--muted);min-height:44px}
+#reqPic{display:flex;align-items:flex-end;gap:12px;margin:12px 0 0}
+#reqPicBig{flex:none;padding:0;border:1px solid var(--control);border-radius:8px;background:var(--rule);overflow:hidden;line-height:0;cursor:zoom-in}
+#reqPicImg{display:block;width:96px;max-height:150px;object-fit:cover;object-position:top}
+#reqPic.big{display:block}#reqPic.big #reqPicBig{display:block;width:100%;margin:0 0 10px;cursor:zoom-out}#reqPic.big #reqPicImg{width:100%;max-height:none}      /* a tap on the small picture shows all of it */
+#reqPic span{display:flex;flex-wrap:wrap;gap:8px}
+#reqBox p.reqpic{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 0 0;font:400 13px/1.4 var(--body)}
+#reqBox #reqSay,#reqBox #reqPicSay,#reqBox #reqFootSay{margin:0;font:400 14px/1.4 var(--body);color:var(--ink)}#reqBox #reqSay:not(:empty),#reqBox #reqPicSay:not(:empty),#reqBox #reqFootSay:not(:empty){margin:10px 0 0}
+#reqForm .reqrow{flex-wrap:wrap;margin:14px 0 10px}#reqForm .reqrow span{gap:8px;margin-left:auto}
+#reqBox p.reqfine{margin:0;font:400 13px/1.4 var(--body);color:var(--muted)}
 @media (max-width:430px){.mastr:has(.gear:not([hidden])) .share:not(.gear) span{display:none}.mastr:has(.gear:not([hidden])) .share:not(.gear){padding:8px 11px}}
 #micBox .micfacts{font:400 12px/1.5 var(--mono)}
-#reqBox textarea{display:block;width:100%;box-sizing:border-box;font:400 16px/1.45 var(--body);color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:11px 12px;resize:vertical}
+#reqBox textarea{display:block;width:100%;box-sizing:border-box;font:400 16px/1.45 var(--body);color:var(--ink);background:var(--paper);border:1px solid var(--control);border-radius:6px;padding:11px 12px;resize:vertical}
 .reqrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 8px}
 .reqrow small{font:400 12px/1 var(--mono);color:var(--muted)}
 .reqrow span{display:flex;gap:6px}
-#reqSend{background:var(--ink);border-color:var(--ink);color:var(--paper)}
-#reqSay{min-height:1.4em;margin:0!important;font:400 13px/1.4 var(--mono)!important}
-#reqList{list-style:none;margin:8px 0 0;padding:0}
-#reqList li{padding:12px 0;border-top:1px solid var(--rule)}
-#reqList p{margin:0 0 4px;color:var(--ink);overflow-wrap:anywhere}
-#reqList small{font:400 12px/1.5 var(--mono);color:var(--muted)}
-#reqList b{color:var(--ink)}
+/* a request in a list: her words, who acts next, when she asked, the latest note; earlier exchanges fold into Conversation */
+.reqlist{list-style:none;margin:0;padding:0}
+.reqlist li{padding:14px 0;border-top:1px solid var(--rule)}
+.reqlist li:last-child{border-bottom:1px solid var(--rule)}
+#reqBox .reqlist p{margin:0 0 6px;font:400 15px/1.4 var(--body);color:var(--ink);overflow-wrap:anywhere}
+.reqlist small{display:block;font:400 12px/1.5 var(--mono);color:var(--muted)}
+.reqlist small.rq-s{font-weight:600;color:var(--ink)}
+.reqlist small.rq-n,.reqlist small.rq-t{margin:6px 0 0;font:400 14px/1.4 var(--body);overflow-wrap:anywhere}
+.reqlist small.rq-g{margin:6px 0 0}
+#reqBox .reqlist details{margin:6px 0 -14px;border:0}
+.reqlist details small.rq-t:last-child{margin-bottom:14px}
+.reqlist img.rq-shot{display:block;width:96px;max-height:150px;object-fit:cover;object-position:top;margin:0 0 4px;border:1px solid var(--rule);border-radius:8px;background:var(--rule)}
 .ref{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin:0 0 14px}
 .ref .refplay{justify-content:flex-start;gap:10px;position:relative;overflow:hidden}
 .ref .refplay svg{width:11px;height:11px;fill:currentColor;flex:none}
@@ -1046,20 +1095,31 @@ footer a{color:inherit}
 <dialog id="reqBox" aria-labelledby="reqTitle">
   <h3 id="reqTitle" class="vh">Your messages</h3>
   <div class="sheethead"><div class="tabs2" role="group" aria-label="Messages or settings"><button type="button" aria-pressed="true">Messages<i class="tabn" hidden></i></button><button id="reqToSet" type="button" aria-pressed="false">Settings</button></div><button class="sheetref" type="button" data-ref="req" aria-label="Refresh the page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button></div>
-  <div class="pushask" id="passAsk" hidden><p>Enroll this device to approve with Face ID. You need a one-time code.</p><span><button class="pill" id="passAskGo" type="button">Enroll</button><button class="linkish" id="passAskNo" type="button">Not now</button></span></div>
-<div class="pushask" id="pushAsk" hidden><p id="pushAskSay"></p><span><button class="pill" id="pushAskGo" type="button">Turn on</button><button class="linkish" id="pushAskNo" type="button">Not now</button></span></div>
-  <div id="reqAsks"></div>
-  <div class="micsteps one" id="reqNewRow"><button id="reqNew" type="button">Ask for a change<small>Describe what you would like to be different on this page</small></button></div>
+  <section class="receipt" id="reqDone" role="status" tabindex="-1" hidden></section>
+  <div id="reqNewRow"><button class="btn wide" id="reqNew" type="button">Ask for a change</button></div>
   <div id="reqForm" hidden>
-  <p>Describe what you would like to be different on this page. Every request is read and reviewed before anything changes.</p>
-  <textarea id="reqText" maxlength="500" rows="5" aria-label="Your request"></textarea>
-  <div id="reqPic" hidden><img id="reqPicImg" alt="Your picture"><button class="pill" id="reqPicDrop" type="button">Remove picture</button></div>
-  <p class="reqpic" id="reqPicHint"><button class="linkish" id="reqPicAdd" type="button">Add a screenshot</button>, or paste one here, to show what you mean.</p>
+  <h4 class="askt">Ask for a change</h4>
+  <p><label for="reqText">What would you like to change? You can add a screenshot to show what you mean.</label></p>
+  <textarea id="reqText" maxlength="500" rows="5"></textarea>
+  <div id="reqPic" hidden><button id="reqPicBig" type="button" aria-expanded="false" aria-label="Look at your screenshot"><img id="reqPicImg" alt=""></button><span><button class="btn" id="reqPicSwap" type="button">Replace</button><button class="btn" id="reqPicDrop" type="button">Remove</button></span></div>
+  <p class="reqpic" id="reqPicHint"><button class="btn" id="reqPicAdd" type="button">Add a screenshot</button><span>or paste one here</span></p>
+  <p id="reqPicSay" role="status"></p>
   <input type="file" id="reqPicFile" accept="image/*" hidden>
-  <div class="reqrow"><small id="reqCount">0 / 500</small><span><button class="pill" id="reqSend" type="button">Send</button></span></div>
-  </div>
   <p id="reqSay" role="status"></p>
-  <div id="reqEarlier" hidden><h4>Your requests and news</h4><ol id="reqList"></ol><button class="linkish" id="reqMore" type="button" hidden>Show all</button></div>
+  <div class="reqrow"><small id="reqCount">0 / 500</small><span><button class="btn" id="reqNo" type="button">Cancel</button><button class="btn go" id="reqSend" type="button">Send request</button></span></div>
+  <p class="reqfine">Every request is read and reviewed before anything changes.</p>
+  </div>
+  <div id="reqWait" hidden><h4 class="grp">Waiting for you<span id="reqWaitN"></span></h4><div id="reqAsks"></div></div>
+  <div id="reqNewsBox" hidden><h4 class="grp">News<span id="reqNewsN"></span></h4><div id="reqNews"></div><button class="linkish showmore" id="reqNewsMore" type="button" aria-expanded="false" hidden></button></div>
+  <div id="reqDoingBox" hidden><h4 class="grp">In progress</h4><ol class="reqlist" id="reqDoing"></ol></div>
+  <div id="reqEarlier" hidden><h4 class="grp">Earlier requests</h4><ol class="reqlist" id="reqList"></ol><button class="linkish showmore" id="reqMore" type="button" aria-expanded="false" hidden></button></div>
+  <div id="reqFoot">
+  <h4 class="grp">Approvals</h4>
+  <div class="pushask" id="passAsk" hidden><p>Enroll this device to approve with Face ID. You need a one-time code.</p><span><button class="btn" id="passAskGo" type="button">Enroll</button><button class="linkish" id="passAskNo" type="button">Not now</button></span></div>
+  <h4 class="grp">Notifications</h4>
+  <div class="pushask" id="pushAsk" hidden><p id="pushAskSay"></p><span><button class="btn" id="pushAskGo" type="button">Turn on</button><button class="linkish" id="pushAskNo" type="button">Not now</button></span></div>
+  <p id="reqFootSay" role="status"></p>
+  </div>
 </dialog>
 <a id="heard" href="#now" role="status" aria-live="polite" hidden><span class="hpic"></span><span class="hwords"><b></b><small></small></span></a>
 
@@ -1264,12 +1324,13 @@ function paintSecond(){
 }
 const withModels=(t,det,spId)=>{ const n=modelNote(det,spId); return n?t+" · "+n:t; };
 const relayHead=()=>({"Content-Type":"application/json","X-Haus-Key":ownerKey||""});
-/* A draft of a change, kept off the public page. Only this page, opened with the owner's link, can ask for the pass that opens one. */
-async function openDraft(id){
+/* A draft of a change, kept off the public page. Only this page, opened with the owner's link, can ask for the pass that opens one.
+   Opened from a card in Messages ("from" is that request), the page first notes which draft she went to see and where she was. */
+async function openDraft(id,from){
   if(!RELAY||!ownerKey||!/^[a-f0-9]{32}$/.test(id)) return false;
   try{ const r=await fetch(`${RELAY}/preview/ticket`,{method:"POST",headers:relayHead(),body:JSON.stringify({id})}), j=await r.json().catch(()=>({}));
-    if(r.ok&&j.url){ location.href=j.url; return true; } }catch(e){}
-  toast("Could not open the draft. Try again."); return false;
+    if(r.ok&&j.url){ if(from) draftLeave(from,id); location.href=j.url; return true; } }catch(e){}
+  if(!from) toast("Could not open the draft. Try again."); return false;      /* a card says so itself, beside its button */
 }
 /* A save on its way is remembered, so an undo tapped before it lands waits for it and then takes it back off the relay. */
 const PUSHING={};
@@ -2854,7 +2915,14 @@ async function undoVerdict(id){
   if(sent&&!(await dropVerdict(id))){ const b=agreedKey(); VERD[id]=was; verdictChanged(b,"Could not save that just now"); }
 }
 /* ---------- asking for a change: her words go to the relay, where every request waits to be reviewed ---------- */
-const REQ_WORDS={received:"Received",considering:"Being considered",asking:"A question for you",answered:"Answer received",building:"Being built",ready:"Nearly there",live:"Live",declined:"Can’t do this one"};
+/* The state beside a request says who acts next. It is worked out from the status, the draft put forward, the signatures on it and any
+   question still open, so a request whose draft is waiting never reads "Being built". */
+const reqState=r=>{ const g=r.sigs||{}, p=r.proposal, a=askOf(r), on=x=>!!(p&&x&&x.draft===p.draft);
+  if(r.status==="live") return r.kind&&!(r.thread||[]).length?"New on your page":"Live"; if(r.status==="declined") return "Couldn’t make this change";
+  if(apprOf(r)||(a&&a.q.draft&&(PASS.owner||PASS.approver))) return "Waiting for your approval";
+  if(a) return a.q.draft?"Waiting for final approval":"Waiting for your answer";
+  if(on(g.owner)) return "Approved"; if(on(g.approver)) return "Waiting for final approval"; if(p&&!p.declined) return "Under review";      /* a draft waits for a first approval this device cannot give */
+  return {considering:"Under review",answered:"Answer received",building:"Being built",ready:"Being built"}[r.status]||(r.kind?"New on your page":"Received"); };
 /* A request may come back with a question: a few words, sometimes two or three choices with a mock picture each.
    She answers once, by picking, writing, or both. The gear shows how many questions are waiting. */
 let REQS=[]; const MOCKPIC={};
@@ -2892,21 +2960,93 @@ async function passFinish(name){
   PASS[f.j.role]=f.j.id; try{ localStorage.setItem(PASSKEY,JSON.stringify(PASS)); }catch(e){}
   return "";
 }
-/* one signature: this device, with Face ID, for the draft now put forward on this request. Returns the fresh request list, or null. */
+/* one signature: this device, with Face ID, for the draft now put forward on this request. Returns {list}, the fresh request list, or
+   {why}: which of several different things stopped it, because each one needs a different next step from her. */
 async function passSign(role,request,draft){
-  if(!passCan()) return null;
-  const a=await relayPost("/approve/begin",{role,request,draft}); if(!a.ok) return null;        /* the draft this device was shown: the relay refuses if a newer one has taken its place */
-  let cred; try{ cred=await navigator.credentials.get({publicKey:{challenge:unb64u(a.j.challenge),rpId:a.j.rpId,userVerification:"required",timeout:120000,allowCredentials:(a.j.allow||[]).map(id=>({type:"public-key",id:unb64u(id)}))}}); }catch(e){ return null; }
-  if(!cred) return null;
+  if(!passCan()) return {why:"cannot"};
+  const a=await relayPost("/approve/begin",{role,request,draft}), no=(x,late)=>({why:x.status===0?late:x.status===404?"gone":x.status!==409?"refused":/draft/.test(x.j.error||"")?"replaced":/not ready/.test(x.j.error||"")?"early":/enrolled/.test(x.j.error||"")?"device":/again/.test(x.j.error||"")?"slow":"refused"});
+  if(!a.ok) return no(a,"offline");        /* the draft this device was shown: the relay refuses if a newer one has taken its place */
+  let cred; try{ cred=await navigator.credentials.get({publicKey:{challenge:unb64u(a.j.challenge),rpId:a.j.rpId,userVerification:"required",timeout:120000,allowCredentials:(a.j.allow||[]).map(id=>({type:"public-key",id:unb64u(id)}))}}); }catch(e){ return {why:e&&e.name==="NotAllowedError"?"canceled":"faceid"}; }
+  if(!cred) return {why:"canceled"};
   const f=await relayPost("/approve/finish",{challenge:a.j.challenge,id:b64u(cred.rawId),clientDataJSON:b64u(cred.response.clientDataJSON),authData:b64u(cred.response.authenticatorData),signature:b64u(cred.response.signature)});
-  return f.ok&&Array.isArray(f.j.requests)?f.j.requests:null;
+  return f.ok&&Array.isArray(f.j.requests)?{list:f.j.requests}:no(f,"unsure");      /* no answer to the signature itself: it may or may not have arrived */
 }
+/* "Nothing was sent" is said only where the page knows it: before the signature left this device, or when the relay answered no. */
+const SIGN_SAY={canceled:"Approval canceled. Nothing was sent.",faceid:"Face ID did not work on this device. Nothing was sent.",cannot:"This device cannot use a passkey. Nothing was sent.",
+  offline:"Could not reach the Haus. Nothing was sent. Try again.",replaced:"There is a newer draft to review. Nothing was sent.",gone:"This draft is no longer waiting. Nothing was sent.",
+  early:"This draft is not ready for your approval yet. Nothing was sent.",device:"This device is not enrolled for this step. Nothing was sent.",slow:"That took too long, so nothing was sent. Try again.",
+  refused:"The Haus did not accept the approval. Nothing was recorded.",unsure:"Could not reach the Haus. Checking whether your approval went through."};
 /* a draft put forward that this device may approve: not yet signed by an approver, not sent back */
 const apprOf=r=>{ const p=r.proposal; return PASS.approver&&p&&!p.declined&&!(r.sigs&&r.sigs.approver&&r.sigs.approver.draft===p.draft)?p:null; };
-const apprCard=r=>{ const p=apprOf(r); return `<section class="ask1 appr" data-appr="${esc(r.id)}"><h4>A draft is waiting for your approval</h4><p class="askwas">The request: “${esc(r.text)}”</p><p class="askq">${esc(p.summary||"A change is ready.")}</p>`+
-  ((p.flags||[]).length?`<ul class="apflags">${p.flags.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>`:`<p class="apnote">The script check raised no flags.</p>`)+(p.second?`<p class="apnote">${esc(p.second)}</p>`:"")+
-  `<p class="askdraft"><button class="pill" type="button" data-draft="${esc(p.draft)}">See the draft</button><small>It opens a private copy of the page with the change in it. Come back here to decide.</small></p>`+
-  `<textarea rows="2" maxlength="400" aria-label="Why not yet" placeholder="If not yet, say why"></textarea><div class="reqrow"><small role="status"></small><span><button class="pill" type="button" data-ap="no">Not yet</button><button class="pill go" type="button" data-ap="yes">Approve this draft</button></span></div></section>`; };
+const IC_TICK='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', IC_CHEV='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+const dayOf=t=>new Date(t).toLocaleDateString([], {month:"short",day:"numeric"});
+/* Which draft she has been to see, by request, for this visit to the page. A newer draft on the same request is not "viewed". */
+const SEEN_KEY="haus-draft-seen", BACK_KEY="haus-req-back"; let SEEN={}; try{ SEEN=JSON.parse(sessionStorage.getItem(SEEN_KEY)||"{}")||{}; }catch(e){}
+/* What she has begun on a card: a choice, some words, an opened "Send back". Kept by request and question, so a redraw, the 20-second look
+   for news, a trip to Settings or to a draft, or a reload of the page does not wipe it. The same for the words of a new request. */
+const DRAFT_KEY="haus-req-drafts"; let DRAFTS={}; try{ DRAFTS=JSON.parse(sessionStorage.getItem(DRAFT_KEY)||"{}")||{}; }catch(e){}
+const saveDrafts=()=>{ try{ sessionStorage.setItem(DRAFT_KEY,JSON.stringify(DRAFTS)); }catch(e){} }, draftOf=k=>DRAFTS[k]||(DRAFTS[k]={});
+const BUSY=new Set(), RECEIPT={};      /* cards with a request on its way, and what took the place of a card she has dealt with */
+function draftLeave(req,draft){
+  SEEN[req]=draft; try{ sessionStorage.setItem(SEEN_KEY,JSON.stringify(SEEN)); sessionStorage.setItem(BACK_KEY,JSON.stringify({req,top:$("reqBox").scrollTop,at:Date.now()})); sessionStorage.setItem(REOPEN,"req"); }catch(e){}
+  saveDrafts(); drawRequests(REQS);
+}
+const draftBtn=(r,draft,todo)=>(SEEN[r.id]&&SEEN[r.id]!==draft?`<p class="apnote">This draft has changed since you looked. Please review the new version.</p>`:"")+
+  `<p class="askdraft"><button class="btn" type="button" data-draft="${esc(draft)}">See the draft</button>${SEEN[r.id]===draft?`<span class="viewed">${IC_TICK}Draft viewed</span>`:""}<small>It opens a private copy of the page with the change in it. Come back here to ${todo}.</small></p>`;
+/* The first review, on a device with full access. Her request is the title; the checks fold away unless the relay marks them as warnings. */
+const apprCard=r=>{ const p=apprOf(r), n=(p.flags||[]).length, id="w"+r.id+"a";
+  return ["a|"+r.id+"|"+p.draft,`<section class="ask1 appr" data-appr="${esc(r.id)}"><h5>Draft to review</h5>${r.text?`<p class="askt">${esc(r.text)}</p>`:""}<p class="asks">${esc(p.summary||"A change is ready.")}</p>`+draftBtn(r,p.draft,"decide")+
+  `<details${p.warn?" open":""}><summary>${p.warn?plural(n||1,"thing")+" to check":"Review details"}<small>${p.warn?"":n?plural(n,"flag"):"no flags"}</small>${IC_CHEV}</summary>`+
+  (n?`<ul class="apflags">${p.flags.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>`:`<p class="apnote">The script check raised no flags.</p>`)+(p.second?`<p class="apnote">${esc(p.second)}</p>`:"")+`</details>`+
+  `<div class="apwhy" hidden><label class="asklab" for="${id}">Why send it back?</label><textarea id="${id}" rows="3" maxlength="400"></textarea></div><p class="cardsay" role="status"></p>`+
+  `<div class="acts"><button class="btn" type="button" data-ap="no">Send back</button><button class="btn" type="button" data-ap="yes">Approve draft</button></div>`+
+  `<div class="acts" hidden><button class="btn" type="button" data-ap="cancel">Cancel</button><button class="btn go" type="button" data-ap="send">Send back</button></div><p class="apcons"></p></section>`]; };
+/* A question. One that carries a draft and two choices is the final yes or no: the relay takes the first choice, sent without words, as the
+   yes that publishes, so the page shows the pair as Yes and Not quite and names the last button by what it does. */
+const askCard=r=>{ const {q,qi}=askOf(r), fin=!!(q.draft&&q.opts&&q.opts.length===2), id="w"+r.id+qi;
+  return [`q|${r.id}|${qi}`,`<section class="ask1 ${fin?"fin":"que"}" data-id="${esc(r.id)}"><h5>${fin?"Ready for your approval":q.draft?"Your change is ready":r.kind?"A question for you":"A question about your request"}</h5>`+
+  (fin?(r.text?`<p class="askt">${esc(r.text)}</p>`:"")+draftBtn(r,q.draft,"answer")+`<p class="askq">${esc(q.text)}</p><div class="askopts" role="group" aria-label="Your answer"><button type="button" data-pick="0" aria-pressed="false">Yes</button><button type="button" data-pick="1" aria-pressed="false">Not quite</button></div>`+
+      `<div class="apwhy" hidden><label class="asklab" for="${id}">What should change?</label><textarea id="${id}" rows="3" maxlength="500"></textarea></div><p class="apnote" data-aside hidden>What you wrote under Not quite is kept here. It is not sent with a yes.</p>`
+    :(r.text?`<p class="askwas">You asked: “${esc(r.text)}”</p>`:"")+`<p class="askq">${esc(q.text)}</p>`+(q.draft?draftBtn(r,q.draft,"answer"):"")+
+      (q.opts?`<div class="askopts" role="group" aria-label="Choices">${q.opts.map((o,i)=>`<button type="button" data-pick="${i}" aria-pressed="false">${o.img?`<img alt="" data-mock="${esc(r.id)}/mock/${qi}-${i}.jpg">`:""}<span>${esc(o.label)}</span></button>`).join("")}</div>`:"")+
+      `<label class="asklab" for="${id}"></label><textarea id="${id}" rows="2" maxlength="500"></textarea>`)+
+  `<p class="cardsay" role="status"></p><button class="btn go wide askgo" type="button">Send answer</button></section>`]; };
+const receiptCard=(r,x)=>["r|"+r.id+"|"+x.slot,`<section class="receipt" role="status" tabindex="-1"><b>${x.plain?"":IC_TICK}${esc(x.head)}</b>${x.lines.filter(Boolean).map(l=>`<p>${esc(l)}</p>`).join("")}</section>`];
+/* A card shows what she has begun on it: the choice, the words, which button leads. Called after every draw and every tap. */
+function cardPaint(c){
+  const d=DRAFTS[c._k]||{}, text=(d.text||"").trim(), ta=c.querySelector("textarea"), dr=c.querySelector("[data-draft]"), seen=!!c.querySelector(".viewed");
+  if(ta&&ta!==document.activeElement&&ta.value!==(d.text||"")) ta.value=d.text||"";
+  if(c.dataset.appr){
+    const [first,back]=c.querySelectorAll(".acts"), sure=first.querySelector('[data-ap="yes"]');
+    first.hidden=!!d.back; c.querySelector(".apwhy").hidden=back.hidden=!d.back;
+    dr.classList.toggle("go",!seen&&!d.back); sure.classList.toggle("go",seen);      /* the fill is on See the draft until she has seen it, then on Approve */
+    if(!BUSY.has(c._k)) back.querySelector('[data-ap="send"]').disabled=!text;
+    c.querySelector(".apcons").textContent=d.back?"Sending it back stops this draft. Your words go with it.":"Approval sends this to the owner for a final look.";
+    return;
+  }
+  const picks=[...c.querySelectorAll("[data-pick]")], on=picks.find(b=>+b.dataset.pick===d.pick), go=c.querySelector(".askgo"), fin=c.classList.contains("fin");
+  picks.forEach(b=>b.setAttribute("aria-pressed",String(b===on)));
+  if(fin){
+    c.querySelector(".apwhy").hidden=d.pick!==1; c.querySelector("[data-aside]").hidden=!(d.pick===0&&text); go.hidden=!on;
+    go.textContent=d.pick===1?"Send back for changes":PASS.owner||PASS.approver?"Make it live with Face ID":"Make it live";      /* the page learns for certain only when the relay asks for a signature; an enrolled device will be asked */
+    if(!BUSY.has(c._k)) go.disabled=d.pick===1&&!text;
+  }else{
+    const name=on?on.textContent.trim():"";
+    c.querySelector(".asklab").textContent=on?"Add a few words, if you like":picks.length?"Or say it in your own words":"Your answer";
+    go.textContent=name&&name.length<=18?`Send “${name}”`:"Send answer"; if(!BUSY.has(c._k)) go.disabled=!on&&!text;
+  }
+  if(dr) dr.classList.toggle("go",!seen&&!on&&!text);
+}
+function cardBusy(c,on){ on?BUSY.add(c._k):BUSY.delete(c._k); c.querySelectorAll("button,textarea").forEach(x=>{ x.disabled=on; }); if(!on) cardPaint(c); }      /* both ways out of a decision wait while one is on its way */
+function cardDone(c,slot,head,lines,list){
+  const id=c.dataset.appr||c.dataset.id; RECEIPT[id]={slot,head,lines}; delete DRAFTS[c._k]; saveDrafts(); BUSY.delete(c._k); reqLast=JSON.stringify(list); drawRequests(list);
+  const n=[...$("reqAsks").children].find(x=>x._k==="r|"+id+"|"+slot); if(n){ n.focus({preventScroll:true}); n.scrollIntoView({block:"nearest"}); }
+}
+/* After a draft turned out to be replaced or gone: fetch the list again, and say what happened on the card that is there now. */
+async function cardStale(id,slot,msg){
+  reqLast=""; await reqFresh(); const c=[...$("reqAsks").children].find(x=>(x.dataset.appr||x.dataset.id)===id);
+  if(c&&c.querySelector(".cardsay")) c.querySelector(".cardsay").textContent=msg; else if(!c&&REQS.some(r=>r.id===id)){ RECEIPT[id]={slot,head:msg,lines:[],plain:true}; drawRequests(REQS); }
+}
 /* News: a request that was carried out (or could not be) since she last looked. It counts toward the badge and is
    shown at the top of the sheet until she has opened and closed it once. */
 let reqSeen=0; try{ reqSeen=+localStorage.getItem("haus-req-seen")||0; }catch(e){}
@@ -2932,11 +3072,14 @@ function mockPic(img){
   if(!MOCKPIC[k]) MOCKPIC[k]=fetch(`${RELAY}/requests/${k}`,{headers:{"X-Haus-Key":ownerKey||""},cache:"no-store"}).then(r=>{ if(!r.ok) throw 0; return r.blob(); }).then(b=>URL.createObjectURL(b)).catch(e=>{ delete MOCKPIC[k]; throw e; });
   MOCKPIC[k].then(u=>{img.src=u;}).catch(()=>{img.remove();});
 }
-/* One picture may go with a request: pasted, or picked. It is redrawn small on her device, so only a modest JPEG is sent. */
-let reqShot=null;
-function setShot(b64){ reqShot=b64||null; $("reqPic").hidden=!reqShot; $("reqPicHint").hidden=!!reqShot; if(reqShot) $("reqPicImg").src="data:image/jpeg;base64,"+reqShot; else $("reqPicImg").removeAttribute("src"); }
+/* One picture may go with a request: pasted, or picked. It is redrawn small on her device, so only a modest JPEG is sent.
+   While it is being made ready the form says so and Send waits, so a request cannot leave without the picture she attached. */
+let reqShot=null, shotN=0, shotBusy=false, reqSending=false, reqShut=false;
+const sendPaint=()=>{ $("reqSend").disabled=shotBusy||reqSending; };
+function setShot(b64){ reqShot=b64||null; $("reqPic").hidden=!reqShot; $("reqPic").classList.remove("big"); $("reqPicBig").setAttribute("aria-expanded","false"); $("reqPicHint").hidden=!!reqShot; if(reqShot) $("reqPicImg").src="data:image/jpeg;base64,"+reqShot; else $("reqPicImg").removeAttribute("src"); }
 async function takeShot(file){
   if(!file||!/^image\//.test(file.type)) return;
+  const mine=++shotN; shotBusy=true; sendPaint(); reqShut=false; reqFormShow(true); $("reqPicSay").textContent="Preparing screenshot…";
   try{
     const url=URL.createObjectURL(file), im=new Image(); await new Promise((ok,no)=>{ im.onload=ok; im.onerror=no; im.src=url; }); URL.revokeObjectURL(url);
     let side=1400, q=.75, out="";
@@ -2946,75 +3089,121 @@ async function takeShot(file){
       out=c.toDataURL("image/jpeg",q).split(",")[1]; if(out.length*.75<380*1024) break; side*=.75; q-=.08;
     }
     if(out.length*.75>=380*1024) throw 0;
-    setShot(out); $("reqSay").textContent="";
-  }catch(e){ $("reqSay").textContent="That picture could not be used. Try a screenshot."; }
+    if(mine!==shotN) return;                                          /* she has picked another since: that one wins */
+    setShot(out); $("reqPicSay").textContent="";
+  }catch(e){ if(mine===shotN) $("reqPicSay").textContent="That picture could not be used. Try a screenshot."; }
+  if(mine===shotN){ shotBusy=false; sendPaint(); }
 }
 $("reqBox").addEventListener("paste",e=>{ if(e.target.closest(".ask1")) return; const f=[...((e.clipboardData&&e.clipboardData.files)||[])].find(f=>/^image\//.test(f.type)); if(f){ e.preventDefault(); takeShot(f); } });
-$("reqPicAdd").onclick=()=>$("reqPicFile").click();
+$("reqPicAdd").onclick=$("reqPicSwap").onclick=()=>$("reqPicFile").click();
 $("reqPicFile").onchange=e=>{ takeShot(e.target.files[0]); e.target.value=""; };
-$("reqPicDrop").onclick=()=>setShot(null);
+$("reqPicDrop").onclick=()=>{ shotN++; shotBusy=false; sendPaint(); setShot(null); $("reqPicSay").textContent=""; $("reqPicAdd").focus(); };
+$("reqPicBig").onclick=()=>{ $("reqPicBig").setAttribute("aria-expanded",String($("reqPic").classList.toggle("big"))); };
 const threadLine=x=>x.from==="w"?`<small class="rq-t">Asked back: ${esc(x.text)}</small>`:`<small class="rq-t">You answered: ${esc([x.label,x.text].filter(Boolean).join(" · "))}</small>`;
 /* who approved: the names of the enrolled devices that signed this request's draft, with the day. Only requests approved by passkey have one. */
 const sigLine=r=>{ const g=r.sigs||{}, who=[g.approver,g.owner].filter(x=>x&&x.name); if(!who.length) return "";
   return "Approved by "+who.map(x=>x.name).join(" and ")+", "+new Date(Math.max(...who.map(x=>x.at||0))).toLocaleDateString([], {month:"short",day:"numeric"}); };
+const reqOver=r=>r.status==="live"||r.status==="declined";
+const newsRow=r=>[r.id,`<section class="news"><h5>${reqState(r)}<span>${dayOf(r.updated)}</span></h5><p>${esc(r.note||(r.status==="live"?"It is on the page now.":"This one could not be done."))}</p>${r.text?`<p class="askwas">You asked: “${esc(r.text)}”</p>`:""}${sigLine(r)?`<p class="rq-g">${esc(sigLine(r))}</p>`:""}</section>`];
+const reqRow=r=>{ const all=r.thread||[], lead=r.kind&&!r.note&&all[0]?all[0].text:"", th=lead?all.slice(1):all, n=th.length, sig=sigLine(r);
+  return [r.id,`<li><p>${esc(r.kind?r.note||lead:r.text)}</p><small class="rq-s">${reqState(r)}</small><small>${r.kind?dayOf(r.at):`Asked ${dayOf(r.at)}, ${clock(r.at)}`}</small>`+
+    (!r.kind&&r.note?`<small class="rq-n">${esc(r.note)}</small>`:"")+(sig?`<small class="rq-g">${esc(sig)}</small>`:"")+
+    (n||r.img?`<details><summary>${n?"Conversation":"Your screenshot"}<small>${n?plural(n,"message")+(r.img?" and a screenshot":""):""}</small>${IC_CHEV}</summary>${r.img?`<img class="rq-shot" alt="The picture you sent" data-mock="${esc(r.id)}/shot.jpg">`:""}${th.map(threadLine).join("")}</details>`:"")+`</li>`]; };
+/* Redraw a group without throwing away what has not changed: a card she is writing in, an opened conversation. Each piece has a key
+   and its markup; a piece whose markup is what it was keeps its element, and so does a card with a request on its way. */
+function keepRows(box,items){
+  const old=new Map([...box.children].map(c=>[c._k,c])), t=document.createElement("template");
+  const els=items.map(([k,h])=>{ let c=old.get(k); if(!c||(c._h!==h&&!BUSY.has(k))){ const open=c&&c.querySelector("details[open]"); t.innerHTML=h; c=t.content.firstElementChild; c._k=k; c._h=h; const d=open&&c.querySelector("details"); if(d) d.open=true; } return c; });
+  [...box.children].forEach(c=>{ if(!els.includes(c)) c.remove(); });
+  els.forEach((c,i)=>{ if(box.children[i]!==c) box.insertBefore(c,box.children[i]||null); });
+}
+const REQ_FIRST=5, NEWS_FIRST=2; let reqAll=false, newsAll=false;
+/* Every request is drawn in one place: a card while it waits for her, a news row until she has seen it, then a row under
+   In progress or Earlier requests. */
 function drawRequests(list){
   REQS=list||[]; paintAsks();
-  const newsCards=REQS.filter(newsOf).map(r=>`<section class="ask1 news"><h4>${r.kind?"New on your page":r.status==="live"?"Your change is live":"About your request"}</h4>${r.kind?"":`<p class="askwas">You asked: “${esc(r.text)}”</p>`}<p class="askq">${esc(r.note||(r.status==="live"?"It is on the page now.":"This one could not be done."))}</p>${sigLine(r)?`<p class="apnote">${esc(sigLine(r))}</p>`:""}</section>`).join("");
-  $("reqAsks").innerHTML=REQS.filter(apprOf).map(apprCard).join("")+REQS.filter(askOf).map(r=>{ const {q,qi}=askOf(r);
-    return `<section class="ask1" data-id="${esc(r.id)}"><h4>${q.draft?"Your change is ready":r.kind?"A question for you":"A question about your request"}</h4>${r.text?`<p class="askwas">You asked: “${esc(r.text)}”</p>`:""}<p class="askq">${esc(q.text)}</p>`+
-      (q.draft?`<p class="askdraft"><button class="pill" type="button" data-draft="${esc(q.draft)}">See the draft</button><small>It opens a private copy of the page with the change in it. Come back here to answer.</small></p>`:"")+
-      (q.opts?`<div class="askopts" role="group" aria-label="Choices">${q.opts.map((o,i)=>`<button type="button" data-pick="${i}" aria-pressed="false">${o.img?`<img alt="" data-mock="${esc(r.id)}/mock/${qi}-${i}.jpg">`:""}<span>${esc(o.label)}</span></button>`).join("")}</div>`:"")+
-      `<textarea rows="2" maxlength="500" aria-label="Your answer" placeholder="${q.draft?"If not quite, say what to change":q.opts?"Or say it in your own words":"Your answer"}"></textarea><div class="reqrow"><small role="status"></small><span><button class="pill askgo" type="button">Send answer</button></span></div></section>`; }).join("")+newsCards;      /* what needs her answer comes first */
-  $("reqList").innerHTML=REQS.map(r=>r.kind?`<li><p>${esc(r.note||((r.thread||[])[0]||{}).text||"")}</p>${(r.thread||[]).slice(r.note?0:1).map(threadLine).join("")}<small class="rq-m"><b>${(r.thread||[]).length?(REQ_WORDS[r.status]||"A question for you"):"New on your page"}</b><span class="nb">${new Date(r.at).toLocaleDateString([], {month:"short",day:"numeric"})}</span></small></li>`:`<li><p>${esc(r.text)}</p>${r.img?`<img class="rq-shot" alt="The picture you sent" data-mock="${esc(r.id)}/shot.jpg">`:""}${(r.thread||[]).map(threadLine).join("")}<small class="rq-m"><b class="rq-${esc(r.status)}">${REQ_WORDS[r.status]||"Received"}</b><span class="nb">Asked ${new Date(r.at).toLocaleDateString([], {month:"short",day:"numeric"})}, ${clock(r.at)}</span></small>${r.note?`<small class="rq-n">${esc(r.note)}</small>`:""}${sigLine(r)?`<small class="rq-n">${esc(sigLine(r))}</small>`:""}</li>`).join("");
-  $("reqBox").querySelectorAll("img[data-mock]").forEach(mockPic);
-  const rows=[...$("reqList").children]; rows.forEach((li,i)=>{ li.hidden=!reqAll&&i>=REQ_FIRST; }); $("reqMore").hidden=reqAll||rows.length<=REQ_FIRST; $("reqMore").textContent="Show all "+rows.length;
-  $("reqEarlier").hidden=!REQS.length;
-}
-$("reqAsks").addEventListener("click",async e=>{
-  const box=e.target.closest(".ask1"); if(!box) return;
-  const dr=e.target.closest("[data-draft]"); if(dr){ dr.disabled=true; await openDraft(dr.dataset.draft); dr.disabled=false; return; }
-  const ap=e.target.closest("[data-ap]");
-  if(ap){                                                                        /* the approver's decision on a draft */
-    const say=box.querySelector("[role=status]"), id=box.dataset.appr, why=box.querySelector("textarea").value.trim(); ap.disabled=true;
-    if(ap.dataset.ap==="yes"){ say.textContent="Waiting for Face ID."; const l=await passSign("approver",id,box.querySelector("[data-draft]").dataset.draft); if(l){ drawRequests(l); $("reqSay").textContent="Approved. It goes to the owner for the last look."; return; } say.textContent="That did not go through. Try again."; }
-    else if(!why) say.textContent="Write a few words about what to change.";
-    else{ const d=await relayPost("/approve/decline",{request:id,text:why}); if(d.ok&&Array.isArray(d.j.requests)){ drawRequests(d.j.requests); $("reqSay").textContent="Sent back with your words."; return; } say.textContent="That did not go through. Try again."; }
-    ap.disabled=false; return;
+  const cards=[], had=(r,slot)=>RECEIPT[r.id]&&RECEIPT[r.id].slot===slot;
+  REQS.forEach(r=>{ if(apprOf(r)){ if(had(r,"appr")) delete RECEIPT[r.id]; cards.push(apprCard(r)); } else if(had(r,"appr")) cards.push(receiptCard(r,RECEIPT[r.id])); });
+  REQS.forEach(r=>{ if(askOf(r)){ if(had(r,"ask")) delete RECEIPT[r.id]; cards.push(askCard(r)); } else if(had(r,"ask")) cards.push(receiptCard(r,RECEIPT[r.id])); });      /* a draft to approve comes before a question */
+  keepRows($("reqAsks"),cards); const live=[...$("reqAsks").querySelectorAll(".ask1")]; live.forEach(cardPaint);
+  $("reqWait").hidden=!cards.length; $("reqWaitN").textContent=live.length||"";
+  const news=REQS.filter(newsOf), doing=REQS.filter(r=>!reqOver(r)&&!apprOf(r)&&!askOf(r)), done=REQS.filter(r=>reqOver(r)&&!newsOf(r)), nm=$("reqNewsMore"), rm=$("reqMore");
+  keepRows($("reqNews"),(newsAll?news:news.slice(0,NEWS_FIRST)).map(newsRow)); $("reqNewsBox").hidden=!news.length; $("reqNewsN").textContent=news.length+" new";
+  nm.hidden=news.length<=NEWS_FIRST; nm.textContent=newsAll?"Show fewer updates":"Show "+plural(news.length-NEWS_FIRST,"more update"); nm.setAttribute("aria-expanded",String(newsAll));
+  keepRows($("reqDoing"),doing.map(reqRow)); $("reqDoingBox").hidden=!doing.length;
+  keepRows($("reqList"),(reqAll?done:done.slice(0,REQ_FIRST)).map(reqRow)); $("reqEarlier").hidden=!done.length;
+  rm.hidden=done.length<=REQ_FIRST; rm.textContent=reqAll?"Show fewer":"Show all "+done.length; rm.setAttribute("aria-expanded",String(reqAll));
+  $("reqAsks").querySelectorAll("img[data-mock]:not([src])").forEach(mockPic);
+  if(REQS.length){                                                    /* forget what belongs to cards and drafts that are gone */
+    const keys=new Set(live.map(c=>c._k)); let cut=false; for(const k in DRAFTS) if(k!=="new"&&!keys.has(k)){ delete DRAFTS[k]; cut=true; } if(cut) saveDrafts();
+    for(const id in SEEN){ const r=REQS.find(x=>x.id===id); if(!r||reqOver(r)){ delete SEEN[id]; try{ sessionStorage.setItem(SEEN_KEY,JSON.stringify(SEEN)); }catch(e){} } }
   }
-  const opt=e.target.closest("[data-pick]");
-  if(opt){ const on=opt.getAttribute("aria-pressed")==="true"; box.querySelectorAll("[data-pick]").forEach(b=>b.setAttribute("aria-pressed","false")); opt.setAttribute("aria-pressed",String(!on)); return; }
-  const go=e.target.closest(".askgo"); if(!go) return;
-  const say=box.querySelector("[role=status]"), text=box.querySelector("textarea").value.trim(), picked=box.querySelector('[data-pick][aria-pressed="true"]');
-  if(!text&&!picked){ say.textContent=box.querySelector("[data-pick]")?"Pick one, or write a few words.":"Write a few words first."; return; }
-  go.disabled=true; say.textContent="Sending.";
-  try{
-    const r=await fetch(`${RELAY}/requests/${box.dataset.id}/reply`,{method:"POST",headers:relayHead(),body:JSON.stringify(picked?{text,pick:+picked.dataset.pick}:{text})}), j=await r.json().catch(()=>({}));
-    if(r.ok){ drawRequests(j.requests); $("reqSay").textContent="Thank you. Your answer was sent."; return; }
-    if(r.status===428){                                                          /* a yes that publishes needs this device's signature first */
-      if(!PASS.owner&&!PASS.approver){ say.textContent="This device is not enrolled yet, so it cannot approve. Ask for an enrollment code."; go.disabled=false; return; }
-      say.textContent="Waiting for Face ID.";
-      if(await passSign("owner",box.dataset.id,(box.querySelector("[data-draft]")||{dataset:{}}).dataset.draft)){
-        const r2=await fetch(`${RELAY}/requests/${box.dataset.id}/reply`,{method:"POST",headers:relayHead(),body:JSON.stringify({text,pick:+picked.dataset.pick})}), j2=await r2.json().catch(()=>({}));
-        if(r2.ok){ drawRequests(j2.requests); $("reqSay").textContent="Thank you. Your answer was sent."; return; }
-      }
-      say.textContent="That did not go through. Try again."; go.disabled=false; return;
-    }
-    say.textContent="Could not send that just now. Try again in a moment.";
-  }catch(err){ say.textContent="Could not send that just now. Try again in a moment."; }
-  go.disabled=false;
+}
+$("reqAsks").addEventListener("input",e=>{ const c=e.target.closest(".ask1"); if(!c||e.target.tagName!=="TEXTAREA") return; draftOf(c._k).text=e.target.value; saveDrafts(); cardPaint(c); });
+$("reqAsks").addEventListener("click",async e=>{
+  const c=e.target.closest(".ask1"), b=e.target.closest("button"); if(!c||!b||b.disabled||BUSY.has(c._k)) return;
+  const d=draftOf(c._k), say=c.querySelector(".cardsay"), id=c.dataset.appr||c.dataset.id, slot=c.dataset.appr?"appr":"ask", draft=(c.querySelector("[data-draft]")||{dataset:{}}).dataset.draft;
+  if(b.dataset.draft){ b.disabled=true; say.textContent=""; if(!(await openDraft(draft,id))){ say.textContent="Could not open the draft. Try again."; b.disabled=false; } return; }
+  if(b.dataset.pick){ const i=+b.dataset.pick; if(d.pick===i) delete d.pick; else d.pick=i; saveDrafts(); say.textContent=""; cardPaint(c); if(c.classList.contains("fin")&&d.pick===1) c.querySelector("textarea").focus(); return; }
+  const ap=b.dataset.ap;
+  if(ap==="no"||ap==="cancel"){ d.back=ap==="no"; saveDrafts(); say.textContent=""; cardPaint(c); c.querySelector(d.back?"textarea":'[data-ap="no"]').focus(); return; }      /* Send back first asks why */
+  if(ap==="yes"){                                                                /* the first approval: this device signs the draft she was shown */
+    cardBusy(c,true); say.textContent="Waiting for Face ID."; const s=await passSign("approver",id,draft);
+    if(s.list) return cardDone(c,slot,"Approved",["Waiting for the owner’s final look."],s.list);
+    if(await signFailed(c,s.why,"approver",draft)) return cardDone(c,slot,"Approved",["Waiting for the owner’s final look."],REQS);
+    return;
+  }
+  if(ap==="send"){
+    const why=(d.text||"").trim(); if(!why) return; cardBusy(c,true); say.textContent="Sending."; const x=await relayPost("/approve/decline",{request:id,text:why});
+    if(x.ok&&Array.isArray(x.j.requests)) return cardDone(c,slot,"Sent back",[`You wrote: “${why}”`,"This draft is stopped."],x.j.requests);
+    cardBusy(c,false); if(x.status===404) return cardStale(id,slot,"This draft is no longer waiting, so nothing was sent back.");
+    say.textContent=x.status===0?"Could not reach the Haus. Try again.":"The Haus did not take that. Nothing was sent back. Try again in a moment."; return;
+  }
+  if(!b.classList.contains("askgo")) return;
+  const fin=c.classList.contains("fin"), pick=d.pick, text=fin&&pick===0?"":(d.text||"").trim(), on=c.querySelector('[data-pick][aria-pressed="true"]'), label=on?on.textContent.trim():"";      /* a yes goes without the words she wrote under Not quite: the two would contradict each other */
+  if(pick==null&&!text) return;
+  const post=()=>relayPost(`/requests/${id}/reply`,pick==null?{text}:{text,pick}), r0=REQS.find(r=>r.id===id)||{};
+  cardBusy(c,true); say.textContent="Sending."; let r=await post(), signed=false;
+  if(r.status===428){                                                            /* a yes that publishes needs this device's signature first */
+    if(!PASS.owner&&!PASS.approver){ cardBusy(c,false); say.textContent="This device is not enrolled yet, so it cannot approve. Ask for an enrollment code. Nothing was sent."; return; }
+    say.textContent="Waiting for Face ID."; const s=await passSign("owner",id,draft);
+    if(!s.list&&!(await signFailed(c,s.why,"owner",draft))) return;
+    signed=true; cardBusy(c,true); say.textContent="Sending."; r=await post();
+  }
+  if(r.ok&&Array.isArray(r.j.requests)) return fin&&pick===0?cardDone(c,slot,"Approved",["We’ll let you know when it’s live."],r.j.requests)
+    :fin?cardDone(c,slot,"Sent back for changes",[`You wrote: “${text}”`],r.j.requests)
+    :cardDone(c,slot,"Answer sent",[label&&`You chose “${label}.”`,text&&`You wrote: “${text}”`,r0.text&&"We’ll let you know when the change is ready."],r.j.requests);
+  cardBusy(c,false); if(r.status===409||r.status===404) return cardStale(id,slot,"This question is no longer waiting for an answer.");
+  say.textContent=signed?"Your approval is signed, but the last step "+(r.status===0?"did not reach the Haus":"was not taken")+". Tap again to finish.":r.status===0?"Could not reach the Haus. Try again.":"The Haus did not take that answer. Try again in a moment.";
 });
-const REQ_FIRST=5; let reqAll=false;
-const reqFormShow=on=>{ $("reqForm").hidden=!on; $("reqNewRow").hidden=on; };
-$("reqNew").onclick=()=>{ reqFormShow(true); $("reqText").focus(); };
-$("reqMore").onclick=()=>{ reqAll=true; drawRequests(REQS); };
+/* A signature that did not go through: say which thing happened, on the card. When the signature may have arrived after all, look.
+   Returns true only if it turns out to have been recorded. */
+async function signFailed(c,why,role,draft){
+  const id=c.dataset.appr||c.dataset.id, say=c.querySelector(".cardsay"), msg=SIGN_SAY[why]||SIGN_SAY.refused; say.textContent=msg;
+  if(why==="unsure"){
+    let l=null; try{ const r=await fetch(`${RELAY}/requests`,{headers:relayHead(),cache:"no-store"}); if(r.ok) l=(await r.json()).requests||[]; }catch(e){}
+    const r=l&&l.find(x=>x.id===id), g=r&&r.sigs&&r.sigs[role]; if(g&&g.draft===draft){ REQS=l; return true; }
+    say.textContent=l?"Your approval did not arrive. Try again.":"Could not reach the Haus, so it is not known whether your approval arrived. Try again in a moment.";
+  }
+  cardBusy(c,false); if(why==="replaced"||why==="gone") cardStale(id,c.dataset.appr?"appr":"ask",msg);
+  return false;
+}
+/* a screenshot is fetched when the row that holds it is opened */
+$("reqBox").addEventListener("toggle",e=>{ if(e.target.open) e.target.querySelectorAll("img[data-mock]:not([src])").forEach(mockPic); },true);
+/* Folding a list keeps the button she tapped under her finger, so the sheet does not jump. */
+const foldAt=(b,turn)=>{ const y=b.getBoundingClientRect().top; turn(); drawRequests(REQS); $("reqBox").scrollTop+=b.getBoundingClientRect().top-y; };
+$("reqMore").onclick=()=>foldAt($("reqMore"),()=>{ reqAll=!reqAll; });
+$("reqNewsMore").onclick=()=>foldAt($("reqNewsMore"),()=>{ newsAll=!newsAll; });
+const reqFormShow=on=>{ $("reqForm").hidden=!on; $("reqNewRow").hidden=on; if(on) $("reqDone").hidden=true; };
+$("reqNew").onclick=()=>{ reqShut=false; reqFormShow(true); $("reqText").focus(); };
 /* The sheet always shows the newest correspondence: it asks the relay afresh when opened, when the button is tapped while it is
-   open, when she comes back to the page, and every 20 seconds while it stays open. It is redrawn only when something changed, and
-   never while she is typing in it, so an answer she is writing is not wiped. */
+   open, when she comes back to the page, and every 20 seconds while it stays open. It is redrawn only when something changed, never
+   while she is typing in it or a decision is on its way, and a redraw keeps every card that has not changed, with what she began on it. */
 let reqLast="", reqTick=0;
 async function reqFresh(){
   if(!RELAY||!ownerKey) return;
   try{ const r=await fetch(`${RELAY}/requests`,{headers:relayHead(),cache:"no-store"}); if(!r.ok) return; const list=(await r.json()).requests||[], k=JSON.stringify(list);
-    if(k===reqLast) return; const el=document.activeElement, typing=el&&$("reqBox").contains(el)&&/^(TEXTAREA|INPUT)$/.test(el.tagName)&&el.value;
+    if(k===reqLast||BUSY.size) return; const el=document.activeElement, typing=el&&$("reqBox").contains(el)&&/^(TEXTAREA|INPUT)$/.test(el.tagName)&&el.value;
     if(typing) return; reqLast=k; drawRequests(list); }catch(e){}
 }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&$("reqBox").open) reqFresh(); });
@@ -3022,9 +3211,17 @@ async function openRequests(again){
   if($("reqBox").open){ reqFresh(); return; }
   if(!again) freshSheet("req");
   clearInterval(reqTick); reqTick=setInterval(()=>{ if($("reqBox").open&&!document.hidden) reqFresh(); },20000);
-  $("reqSay").textContent=""; reqAll=false; reqFormShow(!!($("reqText").value.trim()||reqShot)); if(REQS.length) drawRequests(REQS); pushPaint(); $("reqBox").showModal(); $("reqBox").scrollTop=0;
-  reqLast=""; await reqFresh();
+  $("reqSay").textContent=$("reqFootSay").textContent=""; reqAll=newsAll=false; reqFormShow(!reqShut&&!!($("reqText").value.trim()||reqShot)); if(REQS.length) drawRequests(REQS); pushPaint(); $("reqBox").showModal(); $("reqBox").scrollTop=0;
+  reqLast=""; await reqFresh(); draftBack();
 }
+/* Back from a draft. If the page had to load again, Messages reopens (see reopenSheet) at the card she left. If the page was only
+   set aside, it is still open where she was, and the note to reopen it is dropped. */
+function draftBack(){
+  let b=null; try{ b=JSON.parse(sessionStorage.getItem(BACK_KEY)||"null"); sessionStorage.removeItem(BACK_KEY); }catch(e){} if(!b||Date.now()-b.at>36e5||!$("reqBox").open) return;
+  const c=[...$("reqAsks").children].find(x=>(x.dataset.appr||x.dataset.id)===b.req); $("reqBox").scrollTop=b.top; if(c) c.scrollIntoView({block:"nearest"});
+}
+const draftStayed=()=>{ try{ if(sessionStorage.getItem(BACK_KEY)){ sessionStorage.removeItem(BACK_KEY); if(sessionStorage.getItem(REOPEN)==="req") sessionStorage.removeItem(REOPEN); } }catch(e){} };
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) draftStayed(); }); window.addEventListener("pageshow",e=>{ if(e.persisted) draftStayed(); });
 /* Microphone sensitivity. She picks one of four fixed steps; the relay keeps the wish, the Home Assistant box at the Haus
    applies it to the microphone within a minute or two and reports back what the microphone is really set to. */
 const MIC_WORDS={12:["Low","safest against distortion"],24:["Normal","the everyday setting"],36:["High","louder recordings"],48:["Very high","loudest, distorts most easily"]};
@@ -3049,23 +3246,32 @@ $("micSteps").addEventListener("click",async e=>{
 });
 $("micBtn").onclick=openMic;
 let reqSwitching=false;
-$("reqBox").addEventListener("close",()=>{ clearInterval(reqTick); if(!reqSwitching) reqLooked(); reqSwitching=false; reqViaGear=false; });
+$("reqBox").addEventListener("close",()=>{ clearInterval(reqTick); if(!reqSwitching){ reqLooked(); for(const k in RECEIPT) delete RECEIPT[k]; $("reqDone").hidden=true; } reqSwitching=false; reqViaGear=false; });
 $("reqBtn").onclick=()=>{ $("setBox").close(); openRequests(); }; $("reqToSet").onclick=()=>{ reqSwitching=true; $("reqBox").close(); openSettings(); };
-$("reqText").oninput=()=>{ $("reqCount").textContent=$("reqText").value.length+" / 500"; };
+const reqCount=()=>{ $("reqCount").textContent=$("reqText").value.length+" / 500"; };
+$("reqText").oninput=()=>{ reqCount(); DRAFTS.new={text:$("reqText").value}; saveDrafts(); };
+if(DRAFTS.new&&DRAFTS.new.text){ $("reqText").value=DRAFTS.new.text; reqCount(); }      /* words she had begun before the page loaded again */
+const reqFormEmpty=()=>{ setShot(null); $("reqText").value=""; reqCount(); delete DRAFTS.new; saveDrafts(); $("reqSay").textContent=$("reqPicSay").textContent=""; };
+/* Cancel folds the form away and keeps her words, in case the tap was a slip; an untouched correction is simply dropped. */
+$("reqNo").onclick=()=>{ if($("reqText").value===$("reqText").dataset.lead) reqFormEmpty(); reqShut=true; $("reqSay").textContent=""; reqFormShow(false); $("reqNew").focus(); };
 $("reqSend").onclick=async()=>{
-  const text=$("reqText").value.trim(), say=$("reqSay"); if(text.length<4){ say.textContent="Write a few words first."; return; }
-  $("reqSend").disabled=true; say.textContent="Sending.";
-  try{
-    const r=await fetch(`${RELAY}/requests`,{method:"POST",headers:relayHead(),body:JSON.stringify(reqShot?{text,jpeg:reqShot}:{text})}), j=await r.json().catch(()=>({}));
-    if(r.ok){ setShot(null); $("reqText").value=""; $("reqCount").textContent="0 / 500"; say.textContent="Sent. It will be looked at soon."; reqFormShow(false); drawRequests(j.requests); }
-    else if(r.status===429){                                          /* the relay says when one more is allowed; what she wrote stays in the box */
-      const at=+j.next, when=at>Date.now()?clock(at)+(new Date(at).toDateString()===new Date().toDateString()?"":" tomorrow"):"";
-      say.textContent=when?"That is the limit for one day. You can send another after "+when+".":"That is the limit for one day. Try again later.";
-    }
-    else say.textContent="Could not send that just now. Try again in a moment.";
-  }catch(e){ say.textContent="Could not send that just now. Try again in a moment."; }
-  $("reqSend").disabled=false;
+  const text=$("reqText").value.trim(), say=$("reqSay"); if(text.length<4){ say.textContent="Write a few words first."; $("reqText").focus(); return; }
+  reqSending=true; sendPaint(); say.textContent="Sending.";
+  const r=await relayPost("/requests",reqShot?{text,jpeg:reqShot}:{text});
+  if(r.ok&&Array.isArray(r.j.requests)){                                /* a receipt where the form was; the request itself is now under In progress */
+    const done=$("reqDone"); done.dataset.was=text; done.innerHTML=`<b>${IC_TICK}Request sent</b><p>${esc(text)}</p><p>Received at ${clock(Date.now())}</p><button class="btn" type="button">Send a correction</button>`;
+    reqFormEmpty(); reqFormShow(false); done.hidden=false; reqLast=JSON.stringify(r.j.requests); drawRequests(r.j.requests); $("reqBox").scrollTop=0; done.focus({preventScroll:true});
+  }
+  else if(r.status===429){                                            /* the relay says when one more is allowed; what she wrote stays in the box */
+    const at=+r.j.next, when=at>Date.now()?clock(at)+(new Date(at).toDateString()===new Date().toDateString()?"":" tomorrow"):"";
+    say.textContent=when?"That is the limit for one day. You can send another after "+when+".":"That is the limit for one day. Try again later.";
+  }
+  else say.textContent=(r.status===0?"Could not reach the Haus.":"That did not go through.")+" Your words"+(reqShot?" and your picture":"")+" are still here. Try again in a moment.";
+  reqSending=false; sendPaint();
 };
+/* A request cannot be changed once sent, so a correction is a new request that opens with the earlier one quoted. */
+$("reqDone").onclick=e=>{ if(!e.target.closest("button")) return; const was=$("reqDone").dataset.was||"", t=$("reqText");
+  t.value=t.dataset.lead=`A correction to “${was.length>120?was.slice(0,117)+"…":was}”: `; reqCount(); reqShut=false; reqFormShow(true); t.focus(); t.setSelectionRange(t.value.length,t.value.length); };
 $("resolved").addEventListener("click",e=>{
   const u=e.target.closest("[data-undo]"), pl=e.target.closest("[data-play]");
   if(u) undoVerdict(u.dataset.undo);
@@ -3167,7 +3373,7 @@ async function pushSet(want){
   return ok;
 }
 $("pushBtn").onclick=()=>pushSet($("pushBtn").getAttribute("aria-checked")!=="true");
-$("pushAskGo").onclick=async()=>{ if(await pushSet(true)) toast("Notifications are on."); };
+$("pushAskGo").onclick=async()=>{ $("reqFootSay").textContent=""; $("reqFootSay").textContent=(await pushSet(true))?"Notifications are on.":"Could not turn that on. Try again."; };      /* said in the sheet, where she tapped */
 $("pushAskNo").onclick=()=>{ try{localStorage.setItem("haus-push-later","1")}catch(e){} $("pushAsk").hidden=true; };
 /* The relay is told which passkey this phone enrolled, if any, so each notification can go to the phones it is meant for. */
 const passMine=()=>PASS.approver||PASS.owner||"", pushSay=sub=>({...sub.toJSON(),pass:passMine()});
