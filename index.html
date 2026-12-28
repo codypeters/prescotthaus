@@ -90,7 +90,7 @@ button{font:inherit;color:inherit}
 /* views */
 .tabs{display:flex;gap:2px;align-items:flex-end;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;border-bottom:2px solid var(--ink);margin:0 0 14px}
 .tabs:has([href="#now"][aria-current]){margin-bottom:12px}   /* on Now the photo follows the tabs directly */
-.tabs a{font:600 clamp(13px,3.5vw,16.5px)/1 var(--body);color:color-mix(in srgb,var(--ink) 74%,transparent);text-decoration:none;padding:12px clamp(5px,1.5vw,16px) 11px;border-radius:8px 8px 0 0;white-space:nowrap}
+.tabs a{font:600 clamp(13px,3.5vw,16.5px)/1 var(--body);color:color-mix(in srgb,var(--ink) 74%,transparent);text-decoration:none;padding:12px clamp(5px,1.5vw,16px) 11px;border-radius:8px 8px 0 0;white-space:nowrap;flex:1 1 auto;text-align:center}      /* the row is justified: each tab takes its share of the full width */
 .tabs a:hover{color:var(--ink)}
 .tabs .tw{display:none}
 @media (min-width:480px){.tabs .tw{display:inline}.tabs .tn{display:none}}
@@ -1210,7 +1210,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.96";
+const VERSION="2026-12-27.97";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
