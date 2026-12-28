@@ -1023,9 +1023,9 @@ footer a{color:inherit}
   <h2 class="title">A day at the <em>Haus</em></h2>
   <p class="lede">Each row is a bird. Each box is an hour. The stronger the green, the more it sang. Tap a bird’s name to hear its songs from that day.</p>
   <div class="controls">
-    <button class="btn" id="dayPrev" type="button" aria-label="Previous day">Earlier</button>
+    <button class="btn" id="dayPrev" type="button" aria-label="Earlier day">Earlier</button>
     <span class="daylabel" id="dayLabel"></span>
-    <button class="btn" id="dayNext" type="button" aria-label="Next day">Later</button>
+    <button class="btn" id="dayNext" type="button" aria-label="Later day">Later</button>
   </div>
   <ul class="facts" id="dayFacts"></ul>
   <div class="chart feedview" id="dayFeedSec" hidden><h4 id="dayFeedH">At the feeder</h4><p class="caption">Named from their photos by the feeder camera.</p><div class="shots" id="dayFeed"></div><p class="feedmore" id="dayFeedMoreW" hidden><button class="btn wide" id="dayFeedMore" type="button" aria-expanded="false"></button></p></div>
@@ -1151,7 +1151,7 @@ footer a{color:inherit}
   <div id="reqEarlier" hidden><h4 class="grp">Earlier requests</h4><ol class="reqlist" id="reqList"></ol><button class="btn wide showmore" id="reqMore" type="button" aria-expanded="false" hidden></button></div>
   <div id="reqFoot">
   <h4 class="grp">Approvals</h4>
-  <div class="pushask" id="passAsk" hidden><p>Enroll this device to approve with Face ID. You need a one-time code.</p><span><button class="btn" id="passAskGo" type="button">Enroll</button><button class="linkish" id="passAskNo" type="button">Not now</button></span></div>
+  <div class="pushask" id="passAsk" hidden><p>Set up this device to approve a change with Face ID. You need a one-time code.</p><span><button class="btn" id="passAskGo" type="button">Set up approvals</button><button class="linkish" id="passAskNo" type="button">Not now</button></span></div>
   <h4 class="grp">Notifications</h4>
   <div class="pushask" id="pushAsk" hidden><p id="pushAskSay"></p><span><button class="btn" id="pushAskGo" type="button">Turn on</button><button class="linkish" id="pushAskNo" type="button">Not now</button></span></div>
   <p class="said" id="reqFootSay" role="status"></p>
@@ -3070,7 +3070,7 @@ const relayPost=async(path,body)=>{ try{ const r=await fetch(RELAY+path,{method:
 let passWait=null;
 async function passBegin(code){
   if(!passCan()) return "This device cannot make a passkey.";
-  const a=await relayPost("/passkeys/begin",{code}); if(!a.ok) return a.status===403?"That code is not right. Check it and try again.":a.status===0?"Could not reach the relay. Try again.":a.status===409?"No code is waiting, or it has run out. Ask for a new one.":"That did not go through. Try again in a moment.";
+  const a=await relayPost("/passkeys/begin",{code}); if(!a.ok) return a.status===403?"That code is not right. Check it and try again.":a.status===0?"Could not reach the Haus. Try again.":a.status===409?"No code is waiting, or it has run out. Ask for a new one.":"That did not go through. Try again in a moment.";
   passWait=a.j; return "";
 }
 /* What went wrong with the device's own Face ID prompt, in plain words: never the browser's name for it. */
@@ -3085,9 +3085,9 @@ async function passFinish(name){
     j.made={challenge:j.challenge,clientDataJSON:b64u(cred.response.clientDataJSON),authData:b64u(cred.response.getAuthenticatorData()),name};
   }
   const f=await relayPost("/passkeys/finish",j.made);
-  if(f.status===0) return "The passkey was made, but the relay could not be reached. Try again.";      /* the passkey is kept, so the next tap only sends it again, without a second Face ID */
+  if(f.status===0) return "The passkey was made, but the Haus could not be reached. Try again.";      /* the passkey is kept, so the next tap only sends it again, without a second Face ID */
   passWait=null;
-  if(!f.ok) return f.status===400?"The relay could not confirm it was you. Ask for a new code.":"The setup did not go through. Ask for a new code.";
+  if(!f.ok) return f.status===400?"The Haus could not confirm it was you. Ask for a new code.":"The setup did not go through. Ask for a new code.";
   PASS[f.j.role]=f.j.id; try{ localStorage.setItem(PASSKEY,JSON.stringify(PASS)); }catch(e){}
   return "";
 }
@@ -3103,9 +3103,9 @@ async function passSign(role,request,draft){
   return f.ok&&Array.isArray(f.j.requests)?{list:f.j.requests}:no(f,"unsure");      /* no answer to the signature itself: it may or may not have arrived */
 }
 /* "Nothing was sent" is said only where the page knows it: before the signature left this device, or when the relay answered no. */
-const SIGN_SAY={canceled:"Approval canceled. Nothing was sent.",faceid:"Face ID did not work on this device. Nothing was sent.",cannot:"This device cannot use a passkey. Nothing was sent.",
+const SIGN_SAY={canceled:"Face ID was canceled or did not finish. Nothing was sent.",faceid:"This device could not confirm it was you. Nothing was sent.",cannot:"This device cannot use a passkey. Nothing was sent.",
   offline:"Could not reach the Haus. Nothing was sent. Try again.",replaced:"There is a newer draft to review. Nothing was sent.",gone:"This draft is no longer waiting. Nothing was sent.",
-  early:"This draft is not ready for your approval yet. Nothing was sent.",device:"This device is not enrolled for this step. Nothing was sent.",slow:"That took too long, so nothing was sent. Try again.",
+  early:"This draft is not ready for your approval yet. Nothing was sent.",device:"This device is not set up for this step. Nothing was sent.",slow:"That took too long, so nothing was sent. Try again.",
   refused:"The Haus did not accept the approval. Nothing was recorded.",unsure:"Could not reach the Haus. Checking whether your approval went through."};
 /* a draft put forward that this device may approve: not yet signed by an approver, not sent back */
 const apprOf=r=>{ const p=r.proposal; return PASS.approver&&p&&!p.declined&&!(r.sigs&&r.sigs.approver&&r.sigs.approver.draft===p.draft)?p:null; };
@@ -3300,7 +3300,7 @@ $("reqAsks").addEventListener("click",async e=>{
     const why=(d.text||"").trim(); if(!why||slipTap(c._q,e)) return; cardBusy(c,true); tell(say,"Sending."); const x=await relayPost("/approve/decline",{request:id,text:why});
     if(x.ok&&Array.isArray(x.j.requests)) return cardDone(c,slot,"Sent back",[`You wrote: “${why}”`,"This draft is stopped."],x.j.requests);
     cardBusy(c,false); if(x.status===404) return cardStale(id,slot,"This draft is no longer waiting, so nothing was sent back.");
-    tell(say,x.status===0?"Could not reach the Haus. Try again.":"The Haus did not take that. Nothing was sent back. Try again in a moment.",true); return;
+    tell(say,x.status===0?"Could not reach the Haus. Try again.":"That did not go through. Nothing was sent back. Try again in a moment.",true); return;
   }
   if(!b.classList.contains("askgo")) return;
   const fin=c.classList.contains("fin"), pick=d.pick, text=fin&&pick===0?"":(d.text||"").trim(), on=c.querySelector('[data-pick][aria-pressed="true"]'), label=on?on.textContent.trim():"";      /* a yes goes without the words she wrote under Not quite: the two would contradict each other */
@@ -3308,7 +3308,7 @@ $("reqAsks").addEventListener("click",async e=>{
   const post=()=>relayPost(`/requests/${id}/reply`,pick==null?{text}:{text,pick}), r0=REQS.find(r=>r.id===id)||{};
   cardBusy(c,true); tell(say,"Sending."); let r=await post(), signed=false;
   if(r.status===428){                                                            /* a yes that publishes needs this device's signature first */
-    if(!PASS.owner&&!PASS.approver){ cardBusy(c,false); tell(say,"This device is not enrolled yet, so it cannot approve. Ask for an enrollment code. Nothing was sent.",true); return; }
+    if(!PASS.owner&&!PASS.approver){ cardBusy(c,false); tell(say,"This device is not set up for approvals yet, so it cannot approve. Ask for a one-time code. Nothing was sent.",true); return; }
     tell(say,"Waiting for Face ID."); const s=await passSign("owner",id,draft);
     if(!s.list&&!(await signFailed(c,s.why,"owner",draft))) return;
     signed=true; cardBusy(c,true); tell(say,"Sending."); r=await post();
@@ -3317,7 +3317,7 @@ $("reqAsks").addEventListener("click",async e=>{
     :fin?cardDone(c,slot,"Sent back for changes",[`You wrote: “${text}”`],r.j.requests)
     :cardDone(c,slot,"Answer sent",[label&&`You chose “${label}.”`,text&&`You wrote: “${text}”`,r0.text&&"We’ll let you know when the change is ready."],r.j.requests);
   cardBusy(c,false); if(r.status===409||r.status===404) return cardStale(id,slot,"This question is no longer waiting for an answer.");
-  tell(say,signed?"Your approval is signed, but the last step "+(r.status===0?"did not reach the Haus":"was not taken")+". Tap again to finish.":r.status===0?"Could not reach the Haus. Try again.":"The Haus did not take that answer. Try again in a moment.",true);
+  tell(say,signed?"Your approval is signed, but the last step "+(r.status===0?"did not reach the Haus":"was not taken")+". Tap again to finish.":r.status===0?"Could not reach the Haus. Try again.":FEED_FAIL,true);
 });
 /* A signature that did not go through: say which thing happened, on the card. When the signature may have arrived after all, look.
    Returns true only if it turns out to have been recorded. */
@@ -3485,11 +3485,11 @@ async function passListPaint(){
 }
 /* "" once the device is off the list, else the sentence for its row */
 async function passRemove(id){
-  const a=await relayPost("/passkeys/remove/begin",{id}); if(!a.ok) return a.status===404?"":a.status===0?"Could not reach the relay. Nothing was removed.":"The relay refused this. Nothing was removed.";       /* 404: it is already gone, which is what she asked for */
+  const a=await relayPost("/passkeys/remove/begin",{id}); if(!a.ok) return a.status===404?"":a.status===0?"Could not reach the Haus. Nothing was removed.":"The Haus refused this. Nothing was removed.";       /* 404: it is already gone, which is what she asked for */
   let cred; try{ cred=await navigator.credentials.get({publicKey:{challenge:unb64u(a.j.challenge),rpId:a.j.rpId,userVerification:"required",timeout:120000,allowCredentials:(a.j.allow||[]).map(x=>({type:"public-key",id:unb64u(x)}))}}); }catch(e){ return passWhy(e,"Nothing was removed."); }
   if(!cred) return passWhy(null,"Nothing was removed.");
   const f=await relayPost("/passkeys/remove/finish",{challenge:a.j.challenge,id:b64u(cred.rawId),clientDataJSON:b64u(cred.response.clientDataJSON),authData:b64u(cred.response.authenticatorData),signature:b64u(cred.response.signature)});
-  return f.ok||f.status===404?"":f.status===0?"Could not reach the relay. It may not have been removed.":f.status===403?"The relay refused this. Only a full-access device can remove one.":"The relay refused this. Nothing was removed.";
+  return f.ok||f.status===404?"":f.status===0?"Could not reach the Haus. It may not have been removed.":f.status===403?"The Haus refused this. Only a full-access device can remove one.":"The Haus refused this. Nothing was removed.";
 }
 async function pushPaint(){
   passPaint(); passListPaint();
