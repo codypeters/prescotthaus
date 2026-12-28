@@ -599,7 +599,6 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
 .passlist[hidden]{display:none}
 #setBox p.passagain{margin:0;border-top:1px solid var(--rule)}
 .passagain .linkish{margin-right:4px}
-.sheetver{display:block;margin:8px 0 0 4px;font:400 11px/1 var(--mono);letter-spacing:.04em;color:var(--muted);opacity:.8}
 #setBox .sheethead+h4{margin-top:8px}
 .pushask{margin:0 0 14px;padding:12px 14px;border:1px dashed var(--rule);border-radius:10px;background:var(--paper)}
 #reqBox .pushask p{margin:0 0 10px;font-size:14.5px;color:var(--ink)}
@@ -3437,7 +3436,6 @@ paintThemeSteps(); setInterval(paintTheme,60000); document.addEventListener("vis
    a change, and what she asked before. Settings, which she rarely needs, is the other tab. The two tabs are two
    dialogs of the same size with the same header, so switching looks like one sheet changing its contents. */
 let reqViaGear=false;
-document.querySelectorAll(".sheetver").forEach(v=>{ v.textContent="Version "+VERSION; });
 const openSettings=()=>{ pushPaint(); $("setBox").showModal(); $("setBox").scrollTop=0; freshSheet("set"); };
 $("gear").onclick=()=>{ if(RELAY&&ownerKey){ reqViaGear=true; openRequests(); } else openSettings(); };
 /* Notifications on this device, for the owner only. The relay sends a short fixed line when there is a question, a
