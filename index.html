@@ -1242,9 +1242,13 @@ let heroSp=null;
 const OURS_MOST=12;   /* how many of our own photos lead a bird's gallery, newest first, so the usual photos still get a turn */
 const feedOursAll=sp=>{ const s=String((sp&&(sp.scientificName||SCI[sp.id]))||"").toLowerCase(), own=isOwner(); return s?FEED.filter(p=>(own||feedOn(p))&&String(p.sci||"").toLowerCase()===s).sort((a,b)=>b.ts-a.ts):[]; };
 const feedOurs=sp=>feedOursAll(sp)[0]||null;
+/* Which of our photos lead a bird's gallery, as one word: who they are, who sees them, and which picture each has now. A gallery
+   drawn under another word is drawn again, so a photo she saved, restored, hid, showed or deleted is never left standing in one. */
+const oursKey=sp=>{ const l=feedOursAll(sp).slice(0,OURS_MOST); return l.length?":"+l.map(p=>p.id+(feedOn(p)?"y":"p")+(+p.v||"")).join(","):""; };
+let birdSp=null;      /* the bird whose own page was drawn last */
 const oursCred=p=>"Our photo · the feeder camera · "+feedWhen(p.ts)+(isOwner()&&!feedOn(p)?" · only you see it":"");
 function heroPics(sp,want){
-  const pic=$("hPic"), ours=feedOursAll(sp).slice(0,OURS_MOST), mine=ours[0]||null, gid=String(sp.id)+(mine?":"+ours.map(p=>p.id+(feedOn(p)?"y":"p")).join(","):"");
+  const pic=$("hPic"), mine=feedOurs(sp), gid=String(sp.id)+oursKey(sp);
   const usual=()=>heroPhoto(sp).then(u=>{ if(u&&lastId===want) pic.style.backgroundImage=`url("${u}")`; });
   if(mine) feedUrl(mine).then(u=>{ const now=feedOurs(sp); if(lastId===want&&now&&now.id===mine.id) pic.style.backgroundImage=`url("${u}")`; }).catch(()=>{ if(lastId===want) usual(); });
   else usual();
@@ -1301,8 +1305,9 @@ document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closes
 function drawFeeder(force){
   drawSeen(true);
   const own=isOwner(), all=(own?FEED:FEED.filter(feedOn)).slice().sort((a,b)=>b.ts-a.ts), first=own?FEED_FIRST_OWN:FEED_FIRST;
-  const key=JSON.stringify([own,phx(0),all.map(p=>p.id+(feedOn(p)?"y":"p"))]); if(key===feedKey&&!force) return; feedKey=key;
-  if(heroSp&&lastId) heroPics(heroSp,lastId);                  /* a photo made public, made private or deleted changes whose picture leads */
+  const key=JSON.stringify([own,phx(0),all.map(p=>p.id+(feedOn(p)?"y":"p")+(+p.v||"")+(p.own?"o":""))]); if(key===feedKey&&!force) return; feedKey=key;
+  if(heroSp&&lastId) heroPics(heroSp,lastId);                  /* a photo made public, made private, deleted or changed for another changes whose picture leads */
+  if(birdSp&&birdId()===String(birdSp.id)){ const id=birdId(); drawGallery($("bPic"),birdSp,id+oursKey(birdSp),()=>birdId()===id).catch(()=>{}); }   /* and the same on that bird's own page, if it is open */
   /* Each tab shows the feeder photos of its own time: Now has today's, A day has that day's, The tally has those of the chosen range. */
   const now=all.filter(p=>feedDay(p)===phx(0));
   $("feedSec").hidden=!now.length;
@@ -1698,11 +1703,11 @@ function gallery(sp){
 }
 const clearGallery=box=>{ box.querySelectorAll(".gal,.galdots,.galcred,.galnav").forEach(e=>e.remove()); delete box.dataset.gal; box._gal=null; };
 async function drawGallery(box,sp,id,still){
-  if(box.dataset.gal===id) return box._gal||null;
+  if(box.dataset.gal===id) return box._gal||null; box._want=id;
   let list=[]; try{ list=await gallery(sp); }catch(e){}
   { const ours=(await Promise.all(feedOursAll(sp).slice(0,OURS_MOST).map(p=>feedUrl(p).then(u=>({src:u,small:u,cred:oursCred(p)})).catch(()=>null)))).filter(Boolean);
     if(ours.length) list=[...ours,...list]; }          /* ours lead; a private one is fetched with her key, and one that will not load is left out */
-  if(!still()) return null; if(box.dataset.gal===id) return box._gal||null;
+  if(!still()||box._want!==id) return null; if(box.dataset.gal===id) return box._gal||null;      /* a newer drawing of this box was asked for meanwhile: that one stands */
   clearGallery(box); box.dataset.gal=id;
   if(list.length<2) return null;
   const gal=document.createElement("div"), dots=document.createElement("div"), cred=document.createElement("span"); gal.className="gal"; dots.className="galdots"; cred.className="galcred"; gal.tabIndex=0;
@@ -2596,7 +2601,7 @@ async function showBird(){
   if(!$("bPic").style.backgroundImage) $("bPic").style.backgroundImage=`url("${sp.imageUrl||sp.thumbnailUrl}")`;
   $("bPic").setAttribute("aria-label",sp.commonName);
   heroPhoto(sp).then(u=>{if(u&&birdId()===id) $("bPic").style.backgroundImage=`url("${u}")`;});
-  drawGallery($("bPic"),sp,id,()=>birdId()===id);
+  birdSp=sp; drawGallery($("bPic"),sp,id+oursKey(sp),()=>birdId()===id);
   const bp=$("bPlay"); bp.hidden=!best; bp._spec=$("bSpec"); $("bSpec")._owner=bp;
   const br=$("bRef"); if(br.dataset.id!==id){ br.dataset.id=id; br.innerHTML=""; const sr=refStrip(sp); sr.insertBefore(soundPill(),sr.firstChild); br.appendChild(sr); }
   if(best){ $("bPlaySub").textContent=`${whenLong(best.timestamp)} · ${Math.round(best.confidence*100)}% sure`; bp.onclick=()=>play(best,bp); if(playingEl!==bp&&!(playingEl&&playingEl.id==="bFirst")) showSpec($("bSpec"),best,specCap(best,true)); }
