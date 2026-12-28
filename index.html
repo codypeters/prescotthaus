@@ -3124,7 +3124,7 @@ const draftBtn=(r,draft,todo)=>(SEEN[r.id]&&SEEN[r.id]!==draft?`<p class="apnote
   `<p class="askdraft"><button class="btn" type="button" data-draft="${esc(draft)}">See the draft</button>${SEEN[r.id]===draft?`<span class="viewed">${IC_TICK}Draft viewed</span>`:""}<small>It opens a private copy of the page with the change in it. Come back here to ${todo}.</small></p>`;
 /* The first review, on a device with full access. Her request is the title. What the checks said is open whenever there is anything
    to read (a flag, or the second pass's words), so she never approves without it having been on the sheet; it is folded only when there is nothing. */
-const apprCard=r=>{ const p=apprOf(r), n=(p.flags||[]).length, id="w"+r.id+"a";
+const apprCard=r=>{ const p=apprOf(r), n=(p.flags||[]).length, id=esc("w"+r.id+"a");
   return ["a|"+r.id+"|"+p.draft,`<section class="ask1 appr" data-appr="${esc(r.id)}"><h5>Draft to review</h5>${r.text?`<p class="askt">${esc(r.text)}</p>`:""}<p class="asks">${esc(p.summary||"A change is ready.")}</p>`+draftBtn(r,p.draft,"decide")+
   `<details${p.warn||n||p.second?" open":""}><summary>${p.warn?plural(n||1,"thing")+" to check":"Review details"}<small>${p.warn?"":n?plural(n,"flag"):"no flags"}</small>${IC_CHEV}</summary>`+
   (n?`<ul class="apflags">${p.flags.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>`:`<p class="apnote">The script check raised no flags.</p>`)+(p.second?`<p class="apnote">${esc(p.second)}</p>`:"")+`</details>`+
@@ -3134,7 +3134,7 @@ const apprCard=r=>{ const p=apprOf(r), n=(p.flags||[]).length, id="w"+r.id+"a";
 /* A question. One that carries a draft and two choices is the final yes or no: the relay takes the first choice, sent without words, as the
    yes that publishes, so the page shows the pair as Yes and Not quite and names the last button by what it does. The short pair stands only
    for the labels it is short for (they begin "Yes" and "Not quite"); any other two choices are shown in the relay's own words. */
-const askCard=r=>{ const {q,qi}=askOf(r), fin=!!(q.draft&&q.opts&&q.opts.length===2), id="w"+r.id+qi, lab=fin?q.opts.map(o=>String((o&&o.label)||"")):[], pair=fin&&/^yes/i.test(lab[0])&&/^not quite/i.test(lab[1]);
+const askCard=r=>{ const {q,qi}=askOf(r), fin=!!(q.draft&&q.opts&&q.opts.length===2), id=esc("w"+r.id+qi), lab=fin?q.opts.map(o=>String((o&&o.label)||"")):[], pair=fin&&/^yes/i.test(lab[0])&&/^not quite/i.test(lab[1]);
   return [`q|${r.id}|${qi}`,`<section class="ask1 ${fin?"fin":"que"}" data-id="${esc(r.id)}"><h5>${fin?"Ready for your approval":q.draft?"Your change is ready":r.kind?"A question for you":"A question about your request"}</h5>`+
   (fin?(r.text?`<p class="askt">${esc(r.text)}</p>`:"")+draftBtn(r,q.draft,"answer")+`<p class="askq">${esc(q.text)}</p><div class="askopts" role="group" aria-label="Your answer"><button type="button" data-pick="0" aria-pressed="false">${pair?"Yes":esc(lab[0])}</button><button type="button" data-pick="1" aria-pressed="false">${pair?"Not quite":esc(lab[1])}</button></div>`+
       `<div class="apwhy" hidden><label class="asklab" for="${id}">What should change?</label><textarea id="${id}" rows="3" maxlength="500"></textarea></div><p class="apnote" data-aside hidden>${pair?"What you wrote under Not quite is kept here. It is not sent with a yes.":"What you wrote is kept here. It is not sent with this answer."}</p>`
@@ -3245,7 +3245,7 @@ const sigLine=r=>{ const g=r.sigs||{}, who=[g.approver,g.owner].filter(x=>x&&x.n
 const GO={mic:["Microphone sensitivity",()=>openMic()],settings:["Settings",()=>openSettings()],list:["The Haus list",()=>{ location.hash="#list"; }],unsure:["Not sure",()=>{ location.hash="#unsure"; }],
   bird:["See this bird",id=>{ location.hash="#bird-"+id; }],
   tree:["See the family tree",()=>{ location.hash="#summary"; let n=0; const t=setInterval(()=>{ const b=$("sumTreeBox"); if(!b.hidden&&b.offsetParent){ clearInterval(t); scrollTo(0,scrollY+b.getBoundingClientRect().top-16); } else if(++n>40) clearInterval(t); },250); }]};
-const goOf=r=>{ const m=/^([a-z]+)(?::(\w{1,24}))?$/.exec(typeof r.go==="string"?r.go:""); return m&&GO.hasOwnProperty(m[1])&&(m[1]==="bird"?!!m[2]&&!!SP[m[2]]:!m[2])?m:null; };
+const goOf=r=>{ const m=/^([a-z]+)(?::(\w{1,24}))?$/.exec(typeof r.go==="string"?r.go:""); return m&&GO.hasOwnProperty(m[1])&&(m[1]==="bird"?!!m[2]&&Object.prototype.hasOwnProperty.call(SP,m[2]):!m[2])?m:null; };
 const goBtn=r=>{ const m=goOf(r); return m?`<button class="btn gobtn" type="button" data-go="${m[0]}">${GO[m[1]][0]}${IC_CHEV}</button>`:""; };
 const reqOver=r=>r.status==="live"||r.status==="declined";
 const newsRow=r=>[r.id,`<section class="news"><h5>${reqState(r)}<span>${dayOf(r.updated)}</span></h5><p>${esc(r.note||(r.status==="live"?"It is on the page now.":"This one could not be done."))}</p>${r.text?`<p class="askwas">You asked: “${esc(r.text)}”</p>`:""}${sigLine(r)?`<p class="rq-g">${esc(sigLine(r))}</p>`:""}${goBtn(r)}</section>`];
