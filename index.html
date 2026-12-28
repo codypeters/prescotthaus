@@ -503,7 +503,7 @@ dialog::backdrop{background:rgba(10,20,26,.48)}
 .setrow:has(input:focus-visible){outline:3px solid var(--jay);outline-offset:3px}
 /* Settings in three groups: what changes on this phone, what changes at the Haus, and about the page. A rule parts the groups;
    a setting with choices under it has its name in the body font. A group with nothing in it yet shows no heading. */
-#setBox h4{margin-top:26px;padding-top:20px;border-top:1px solid var(--rule)}
+#setBox h4{margin-top:30px}
 #setBox h4:has(+div>button[hidden]:only-child){display:none}
 #setBox p.setname{margin:18px 0 0;font:600 15px/1.3 var(--body)}
 #setBox p.setver{margin:16px 0 2px;font:400 11px/1.4 var(--mono);letter-spacing:.04em}
@@ -600,7 +600,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
 #setBox p.passagain{margin:0;border-top:1px solid var(--rule)}
 .passagain .linkish{margin-right:4px}
 .sheetver{display:block;margin:8px 0 0 4px;font:400 11px/1 var(--mono);letter-spacing:.04em;color:var(--muted);opacity:.8}
-#setBox .sheethead+h4{margin-top:8px;padding-top:0;border-top:0}
+#setBox .sheethead+h4{margin-top:8px}
 .pushask{margin:0 0 14px;padding:12px 14px;border:1px dashed var(--rule);border-radius:10px;background:var(--paper)}
 #reqBox .pushask p{margin:0 0 10px;font-size:14.5px;color:var(--ink)}
 .pushask span{display:flex;align-items:center;gap:16px}
@@ -724,9 +724,8 @@ footer a{color:inherit}
 .takes .second{margin:-4px 2px 14px;font:400 14px/1.5 var(--body);color:var(--muted)}
 .takes .second b{font-weight:600;color:var(--ink)}
 .takes .second[hidden]{display:none}
-.twinbox{margin:0 0 14px;padding:12px 14px;border:1px solid var(--rule);border-radius:6px}
+.twinbox{margin:0 0 14px}
 .twinbox .reflead{font:600 13.5px/1.3 var(--body);color:var(--ink);margin:0 0 10px}
-.twinbox{padding:0;border:0}
 .takes-body{margin:0 0 14px}
 .takes-extra .ref:last-child{margin-bottom:0}
 /* In a song list the picture is the player: the song's picture on top, and fused beneath it a bar with the play mark, the time and how sure. */
@@ -769,9 +768,6 @@ footer a{color:inherit}
 .takes .spec.live{border-color:var(--jay)}
 .takes .twinbox .spec{margin:0}
 .takes-grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
-.twinbox .refplay{display:inline-flex;align-items:center;gap:8px;color:var(--ink);position:relative;overflow:hidden}
-.twinbox .refplay svg{width:11px;height:11px;fill:currentColor;flex:none}
-.twinbox .refplay.playing{background:var(--jay);border-color:var(--jay);color:var(--on-jay)}
 /* a bird's own page */
 .backrow{margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .mastr{display:flex;align-items:center;gap:8px;min-width:0}
@@ -1474,7 +1470,7 @@ function drawSeen(order){
   for(const [id,p] of both){ const pl=lg.querySelector(`.plate[data-sp="${id}"]`); if(!pl) continue;
     const a=document.createElement("button"); a.type="button"; a.className="seenlink"; a.dataset.pic=p.id; a.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>Also seen at the feeder`; pl.appendChild(a); }
   if(LIFE_N||list.length){ countTo($("sLife"),LIFE_N+list.length);
-    $("lifeNote").textContent=`${LIFE_N+list.length} species found here so far${list.length?`, ${list.length} of them seen only at the feeder`:""}. Tap a photo for the bird’s own page, or its name to hear its songs.`; }
+    $("lifeNote").textContent=`${LIFE_N+list.length} species found here so far${list.length?`, ${list.length} of them seen only at the feeder`:""}. Tap a photo for the bird’s own page, or its name to hear its songs.${list.length?" A bird seen only at the feeder has no songs to hear: its photo opens larger.":""}`; }
   if(order){ orderLife(); applyFind(); }
 }
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("#life .plate.seen [data-pic],#life .seenlink"); if(b) openPic(b.dataset.pic); });
@@ -3501,7 +3497,7 @@ async function pushPaint(){
   if(!RELAY||!ownerKey) return; $("pushRow").hidden=false;
   const s=await pushState(), b=$("pushBtn");
   b.disabled=s!=="on"&&s!=="off"; b.setAttribute("aria-checked",String(s==="on")); $("pushVal").textContent=s==="on"?"On":"Off";      /* a switch that cannot be turned (blocked, Home Screen needed, no support) is dimmed and off; the line under the name says why */
-  $("pushNote").textContent={on:"On. Tap to turn off.",off:"A short note when there is a question, a draft to look at, or news",home:"Add this page to your Home Screen first, then turn this on from there",blocked:"Notifications are blocked for this page in this device's settings",none:"This browser cannot show notifications"}[s];
+  $("pushNote").textContent={on:"Tap to turn off",off:"A short note when there is a question, a draft to look at, or news",home:"Add this page to your Home Screen first, then turn this on from there",blocked:"Notifications are blocked for this page in this device's settings",none:"This browser cannot show notifications"}[s];
   /* while they are off, Requests offers them at the top, until she says not now */
   let later=false; try{ later=!!localStorage.getItem("haus-push-later"); }catch(e){}
   $("pushAsk").hidden=later||(s!=="off"&&s!=="home"); $("pushAskGo").hidden=s!=="off";
