@@ -1545,7 +1545,7 @@ function picButtons(said){
   if(p) $("picSay").innerHTML=`Named from the photo, ${feedSure(p)}. `+(h?`<a href="#bird-${h.id}">${esc(h.commonName)} is on the Haus list</a>, put there by the microphone.`:!lifeReady?"":FEED.some(x=>feedOn(x)&&String(x.sci||"").toLowerCase()===k)?"On the Haus list as a bird seen at the feeder.":"Not on the Haus list so far: the microphone has not heard it, and no photo of it is public.");
   $("picAsk").innerHTML=said||(!own?"":on?"Public. Everyone who opens the page sees this photo.":"Only your link shows this photo.");
   $("picBtns").innerHTML=(own?`<button class="btn" type="button" data-act="${on?"private":"public"}">${on?"Make private":"Make public"}</button>`:"")+`<button class="btn" type="button" data-act="close">Close</button>`;
-  $("picOwn").hidden=!(own&&p.own); $("picOwn").querySelector("button").disabled=false; $("picDel").hidden=!own||on;   /* only a private photo can be deleted, as before */
+  $("picOwn").hidden=!(own&&p.own); $("picOwn").querySelector("button").disabled=$("picDel").querySelector("button").disabled=false; $("picDel").hidden=!own||on;   /* only a private photo can be deleted, as before. Both are switched back on here: a sheet closed while "Make private" was on its way must not leave them off for the next photo */
   const vis=$("picWhen").querySelector("b"); if(vis) vis.textContent=!own?"":on?"Public":"Only you";
 }
 const picBusy=on=>$("picBox").querySelectorAll('.picacts button:not([data-act="close"]),.picown button,.picdel button,.vidchoose').forEach(b=>b.disabled=on);
