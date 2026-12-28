@@ -216,6 +216,7 @@ table.grid{margin-left:-22px;border-collapse:separate;border-spacing:2px;font:40
 .ptree .ps i{display:block;font:italic 400 13px/1.25 var(--body);color:var(--muted)}
 .ptree .ps:hover b{color:var(--jay)}
 .ptree .ps[data-pic]{cursor:pointer}
+.fam a[data-pic]{text-decoration:underline;cursor:pointer}
 .ptree .ps .how{display:inline-flex;gap:4px;margin-left:7px;vertical-align:-2px}     /* how the Haus knows the bird: bars for heard, an eye for seen */
 .ptree .ps .how svg,.pkey .how svg{position:static;width:14px;height:14px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:auto}
 .pkey .how{display:inline-flex;gap:4px;vertical-align:-2px;margin-right:5px}
@@ -1225,7 +1226,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.100";
+const VERSION="2026-12-27.101";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1500,7 +1501,7 @@ function drawSeen(order){
     $("lifeNote").textContent=`${LIFE_N+list.length} species found here so far${list.length?`, ${list.length} of them seen only at the feeder`:""}. Tap a photo for the bird’s own page, or its name to hear its songs.${list.length?" A bird seen only at the feeder has no songs to hear: its photo opens larger.":""}`; }
   if(order){ orderLife(); applyFind(); }
 }
-document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("#life .plate.seen [data-pic],#life .seenlink,#sumTree .ps[data-pic]"); if(b) openPic(b.dataset.pic); });
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("#life .plate.seen [data-pic],#life .seenlink,#sumTree .ps[data-pic],.fam a[data-pic]"); if(b) openPic(b.dataset.pic); });
 function drawFeeder(force){
   drawSeen(true);
   const own=isOwner(), all=(own?FEED:FEED.filter(feedOn)).slice().sort((a,b)=>b.ts-a.ts), first=own?FEED_FIRST_OWN:FEED_FIRST;
@@ -1979,7 +1980,9 @@ async function sciNote(box,sp,full){
   if(n.genus) rows.push(`<p><b>${esc(g)}</b>${esc(n.genus)}</p>`);
   if(n.species) rows.push(`<p><b>${esc(r.join(" "))}</b>${esc(n.species)}</p>`);
   if(n.family){ const kin=full?LIFE_SP.filter(o=>String(o.id)!==String(sp.id)&&(all[o.scientificName]||{}).family===n.family):[];
-    rows.push(`<p class="fam"><b>${esc(n.family)}</b>${n.familyEn?"the family of "+esc(low(n.familyEn)):"its family"}${kin.length?`. Also on the Haus list: ${kin.map(o=>`<a href="#bird-${esc(o.id)}">${esc(o.commonName)}</a>`).join(", ")}`:""}</p>`); }
+    const kinSeen=full?seenOnly().filter(p=>p.sci!==sp.scientificName&&(all[p.sci]||{}).family===n.family):[];      /* relatives on the list as seen at the feeder: no page of their own, so the name opens the photo */
+    const names=[...kin.map(o=>`<a href="#bird-${esc(o.id)}">${esc(o.commonName)}</a>`),...kinSeen.map(p=>`<a role="button" tabindex="0" data-pic="${esc(p.id)}">${esc(p.bird)}</a>`)];
+    rows.push(`<p class="fam"><b>${esc(n.family)}</b>${n.familyEn?"the family of "+esc(low(n.familyEn)):"its family"}${names.length?`. Also on the Haus list: ${names.join(", ")}`:""}</p>`); }
   if(!rows.length) return; box.innerHTML=(full?`<p class="scihead">What the name says</p>`:"")+rows.join(""); box.hidden=false;
 }
 /* The family tree: tree.json, beside this page, is the Open Tree of Life's branching for the birds this station could hear.
@@ -3161,7 +3164,7 @@ const draftBtn=(r,draft,todo)=>(SEEN[r.id]&&SEEN[r.id]!==draft?`<p class="apnote
 /* The first review, on a device with full access. Her request is the title. What the checks said is open whenever there is anything
    to read (a flag, or the second pass's words), so she never approves without it having been on the sheet; it is folded only when there is nothing. */
 const apprCard=r=>{ const p=apprOf(r), n=(p.flags||[]).length, id=esc("w"+r.id+"a");
-  return ["a|"+r.id+"|"+p.draft,`<section class="ask1 appr" data-appr="${esc(r.id)}"><h5>Draft to review</h5>${r.text?`<p class="askt">${esc(r.text)}</p>`:""}<p class="asks">${esc(p.summary||"A change is ready.")}</p>`+draftBtn(r,p.draft,"decide")+
+  return ["a|"+r.id+"|"+p.draft,`<section class="ask1 appr" data-appr="${esc(r.id)}"><h5>Draft to review</h5>${r.text?`<p class="askt">${esc(r.text)}</p>`:""}<p class="asks">${esc(p.summary||"A change is ready.")}</p>`+(p.nolook?`<p class="apnote">No draft to open: it would look the same as today. ${esc(p.nolook)}</p>`:draftBtn(r,p.draft,"decide"))+
   `<details${p.warn||n||p.second?" open":""}><summary>${p.warn?plural(n||1,"thing")+" to check":"Review details"}<small>${p.warn?"":n?plural(n,"flag"):"no flags"}</small>${IC_CHEV}</summary>`+
   (n?`<ul class="apflags">${p.flags.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>`:`<p class="apnote">The script check raised no flags.</p>`)+(p.second?`<p class="apnote">${esc(p.second)}</p>`:"")+`</details>`+
   `<div class="apwhy" hidden><label class="asklab" for="${id}">Why send it back?</label><textarea id="${id}" rows="3" maxlength="400"></textarea></div><p class="cardsay said" role="status"></p>`+
@@ -3187,7 +3190,7 @@ function cardPaint(c){
   if(c.dataset.appr){
     const [first,back]=c.querySelectorAll(".acts"), sure=first.querySelector('[data-ap="yes"]');
     first.hidden=!!d.back; c.querySelector(".apwhy").hidden=back.hidden=!d.back;
-    dr.classList.toggle("go",!seen&&!d.back); sure.classList.toggle("go",seen);      /* the fill is on See the draft until she has seen it, then on Approve */
+    if(dr) dr.classList.toggle("go",!seen&&!d.back); sure.classList.toggle("go",seen||!dr);      /* the fill is on See the draft until she has seen it, then on Approve */
     if(!BUSY.has(c._k)) back.querySelector('[data-ap="send"]').disabled=!text;
     c.querySelector(".apcons").textContent=d.back?"Sending it back stops this draft. Your words go with it.":"Approval sends this to the owner for a final look.";
     return;
