@@ -3179,9 +3179,11 @@ async function cardStale(id,slot,msg){
   if(c&&c.querySelector(".cardsay")) tell(c.querySelector(".cardsay"),msg,true); else if(!c&&REQS.some(r=>r.id===id)){ RECEIPT[id]={slot,head:msg,lines:[],plain:true}; drawRequests(REQS); }
 }
 /* News: a request that was carried out (or could not be) since she last looked. It counts toward the badge and is
-   shown at the top of the sheet until she has opened and closed it once. */
-let reqSeen=0; try{ reqSeen=+localStorage.getItem("haus-req-seen")||0; }catch(e){}
-const newsOf=r=>(r.status==="live"||r.status==="declined")&&r.updated>reqSeen&&r.updated>Date.now()-14*864e5;
+   shown at the top of the sheet until she has opened and closed it once. Only what was on the sheet counts as looked at:
+   updates still folded behind "Show more" when she closes it stay news. So beside the time of her last full look
+   (reqSeen) the page keeps the updates she has had in front of her since (newsSeen: request id and the update's time). */
+let reqSeen=0, newsSeen={}; try{ reqSeen=+localStorage.getItem("haus-req-seen")||0; newsSeen=JSON.parse(localStorage.getItem("haus-req-seen-ids")||"{}")||{}; }catch(e){}
+const newsNew=r=>(r.status==="live"||r.status==="declined")&&r.updated>reqSeen&&r.updated>Date.now()-14*864e5, newsOf=r=>newsNew(r)&&newsSeen[r.id]!==r.updated;
 function paintAsks(){
   const q=REQS.filter(askOf).length+REQS.filter(apprOf).length, news=REQS.filter(newsOf).length, n=q+news, dot=!q&&news>0;      /* only news: a plain dot, no number */
   const say=(q?` ${q} waiting for you.`:"")+(news?` ${plural(news,"new update")}.`:"");
@@ -3192,8 +3194,11 @@ function paintAsks(){
   try{ if(ownerOn&&!document.hidden&&"setAppBadge" in navigator) (n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{}); }catch(e){}      /* only while she is looking: a page in the background must not wipe what a notification just set */
 }
 function reqLooked(){
-  const top=Math.max(0,...REQS.filter(newsOf).map(r=>r.updated)); if(!top) return;
-  reqSeen=top; try{localStorage.setItem("haus-req-seen",String(top))}catch(e){} paintAsks();
+  const all=REQS.filter(newsNew), news=all.filter(newsOf); if(!news.length) return;
+  const shown=new Set([...$("reqNews").children].map(c=>c._k));
+  if(news.some(r=>!shown.has(r.id))) news.forEach(r=>{ if(shown.has(r.id)) newsSeen[r.id]=r.updated; });      /* some were folded away: only the ones that were shown are read */
+  else{ reqSeen=Math.max(...all.map(r=>r.updated)); newsSeen={}; }
+  try{ localStorage.setItem("haus-req-seen",String(reqSeen)); localStorage.setItem("haus-req-seen-ids",JSON.stringify(newsSeen)); }catch(e){} paintAsks();
 }
 async function reqSync(){
   if(!RELAY||!ownerKey) return;
