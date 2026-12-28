@@ -1226,7 +1226,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.103";
+const VERSION="2026-12-27.104";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1482,6 +1482,16 @@ function seenExtra(from,to,heard){ const had=new Set(); for(const h of heard||[]
   return [...got.values()]; }
 const seenSci=(from="0000",to="9999")=>new Set(FEED.filter(p=>{ if(!feedOn(p)||!p.sci||!p.bird) return false; const d=feedDay(p); return d>=from&&d<=to; }).map(p=>p.sci.toLowerCase()));
 let TREE_SEEN=null;      /* the birds with a public photo in the stretch the tree is drawn for */
+/* For each of the given days that has a public feeder photo: how many birds were seen that day and not heard that day.
+   The chart's daily totals carry no species, so the station is asked which birds were heard on just those days. */
+async function seenByDay(days){
+  const by={}; for(const p of FEED){ if(!feedOn(p)||!p.sci) continue; const d=feedDay(p); if(days.includes(d)) (by[d]??=[]).push(p); }
+  const ask=Object.keys(by), add={}; if(!ask.length) return add;
+  const st=await gql(ask.map((d,j)=>`d${j}:topSpecies(limit:300,${span(d)}){speciesId}`).join(" "));
+  ask.forEach((d,j)=>{ const heard=new Set(((st&&st["d"+j])||[]).map(t=>String(t.speciesId))), got=new Set();
+    by[d].forEach(p=>{ const h=feedHaus(p); if(h&&heard.has(String(h.id))) return; got.add(p.sci.toLowerCase()); }); add[d]=got.size; });
+  return add;
+}
 function drawSeen(order){
   const lg=$("life"); if(!lg||!lifeReady) return; lg.querySelectorAll(".plate.seen").forEach(x=>x.remove());
   const list=seenOnly();
@@ -2961,7 +2971,9 @@ async function showSummary(){
   const tick=(d,i)=>i%2===1?"":new Date(d+"T12:00:00").toLocaleDateString([], {month:"numeric",day:"numeric"});
   reattachTakes();
   columns($("sumDays"),days.map((d,i)=>({v:st["d"+i].detections,tick:tick(d,i),tip:`${niceDay(d)} · ${plural(st["d"+i].detections,"song")}`})),{label:"Songs each day"});
-  columns($("sumSpecies"),days.map((d,i)=>({v:st["d"+i].species,tick:tick(d,i),tip:`${niceDay(d)} · ${plural(st["d"+i].species,"bird")}`})),{label:"Different birds each day"});
+  const birdCols=add=>columns($("sumSpecies"),days.map((d,i)=>{ const v=st["d"+i].species+(add[d]||0); return {v,tick:tick(d,i),tip:`${niceDay(d)} · ${plural(v,"bird")}`}; }),{label:"Different birds each day"});
+  birdCols({});
+  seenByDay(days).then(add=>{ if(mine===seq&&Object.values(add).some(n=>n)) birdCols(add); }).catch(()=>{});      /* a bird in a day's public photos that was not heard that day counts too */
   grow=false;
 }
 async function showPatterns(){
