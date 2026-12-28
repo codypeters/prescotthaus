@@ -123,6 +123,17 @@ button{font:inherit;color:inherit}
 .btn.danger{border-color:var(--danger);color:var(--danger)}
 .btn.wide{display:flex;width:100%}
 .btn:disabled{opacity:.45;cursor:default}
+/* A round icon button: 44 px, with the edge of something you press. The X that closes a sheet, the round arrow that reloads it, and the
+   photo sheet's play, sound and size buttons are all this one. */
+.ibtn{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--control);border-radius:50%;background:none;color:var(--ink);cursor:pointer}
+.ibtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ibtn:disabled{opacity:.45;cursor:default}
+/* What a tap led to is said in place, on one kind of line: the body font at 14 px, muted while it is under way or done (a result may
+   open with a few words in bold), full ink when something did not work. tell() writes one. Each sheet styles its own paragraphs by its
+   id, so this rule names the sheets to outrank that; a place adds its own margins and nothing else. */
+:is(.page,#picBox,#passBox,#micBox,#reqBox,#setBox) .said{font:400 14px/1.4 var(--body);color:var(--muted)}
+:is(.page,#picBox,#passBox,#micBox,#reqBox,#setBox) .said b{font-weight:600;color:var(--ink)}
+:is(.page,#picBox,#passBox,#micBox,#reqBox,#setBox) .said:is(.bad,:has(.bad)){color:var(--ink)}
 /* the Day view's date: Earlier at the left edge, Later at the right, the date centered between them with room for a real one */
 #v-day .controls{display:grid;grid-template-columns:auto minmax(0,1fr) auto;max-width:440px}
 .daylabel{font:800 20px/1.1 var(--display);letter-spacing:-.02em;text-align:center}
@@ -261,7 +272,7 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 /* One quiet action on a card. What it did is said under it, in plain text. Deleting, and the question before making a photo public, live in the photo's sheet. */
 .shot .choose{display:flex;margin-top:11px}
 .shot .choose .btn{max-width:100%}
-.shot .said{display:block;font:400 13px/1.4 var(--body);color:var(--muted)}
+.shot .said{display:block}
 .shot .said:not(:empty){margin-top:8px}
 .sec .note.onpage{margin-top:18px}
 /* The photo's sheet. It hangs from the top of the screen and grows downward, so the picture under its header stays in one place
@@ -277,7 +288,7 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 #passBox #passCode{font:400 20px/1.2 var(--mono);letter-spacing:.12em}        /* large and spaced, to check against the code she was given */
 #passBox #passCode::placeholder{letter-spacing:.04em}
 .passacts{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin:16px 0 0}
-#passBox #passSay{min-height:1.4em;margin:12px 0 0;color:var(--ink)}
+#passBox #passSay{min-height:1.4em;margin:12px 0 0}
 #picBox .pichead{min-height:44px;margin:0 0 12px}
 #picBox h3{font:800 24px/1.05 var(--display);letter-spacing:-.02em;margin:2px 0 0}
 #picBox .picsci{margin:4px 0 0;font:italic 400 14px/1.3 var(--body);color:var(--muted)}      /* the scientific name stays right under the common name */
@@ -294,10 +305,8 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 #picBox .vidpic{position:relative;overflow:hidden}
 #picBox .picclip{margin:0 0 12px}
 /* what just happened is said in the sheet, beside the thing it happened to */
-#picBox .picnote{margin:0 0 10px;font:400 13.5px/1.45 var(--body);color:var(--muted)}
+#picBox .picnote{margin:0 0 10px}
 #picBox .picnote:empty{margin:0}
-#picBox .picnote b{font-weight:600;color:var(--ink)}
-#picBox .picnote.bad,#picBox .picnote .bad,#picBox .picq .picnote{color:var(--ink)}           /* something that did not work is said in full ink */
 /* The bar under the picture, and the size slider: 44 px to the finger, a 6 px track with the part behind the thumb in green, a 22 px thumb. */
 #picBox input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;padding:0;background:none;cursor:pointer;touch-action:none;--at:0}
 #picBox input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(var(--jay),var(--jay)) 0 0/calc(11px + var(--at)*(100% - 22px)) 100% no-repeat var(--rule)}
@@ -309,16 +318,14 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 #picBox input[type=range]:disabled{opacity:.45;cursor:default}
 /* Playing and paused: play or pause, the time, the sound, all under the picture and nothing on it. Paused with her link, two steps of a tenth of a second. */
 #picBox .vidrow{display:flex;align-items:center;gap:8px}
-#picBox .tbtn{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--control);border-radius:50%;background:none;color:var(--ink);cursor:pointer}
-#picBox .tbtn svg{width:22px;height:22px;fill:currentColor}
-#picBox .tbtn svg .ln{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
-#picBox .tbtn:disabled{opacity:.45;cursor:default}
+#picBox .tbtn svg{width:22px;height:22px;fill:currentColor;stroke:none}      /* these marks are solid shapes, with a line here and there */
+#picBox .tbtn svg .ln{fill:none;stroke:currentColor;stroke-width:1.9}
 #picBox .vidstep{flex:none;min-width:56px;padding:0 8px;font:600 13px/1 var(--mono)}
 #picBox:not([data-mode="pause"]) .vidstep{display:none}
 #picBox .vidtime{flex:1;text-align:center;font:400 13.5px/1 var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
 #picBox .vidtime i{font-style:normal;color:var(--muted)}
 #picBox .vidchoose{min-height:48px;margin-top:8px}
-#picBox .vidnote{min-height:1.45em;margin:8px 0 0}                                           /* the line is kept when empty, so nothing below moves between playing and paused */
+#picBox .vidnote{min-height:1.4em;margin:8px 0 0}                                           /* the line is kept when empty, so nothing below moves between playing and paused */
 /* Cropping is a mode of its own: the moment is locked, and everything that is not the crop is put away. */
 #picBox .vidcrop,#picBox[data-mode="crop"] .vidplay{display:none}
 #picBox[data-mode="crop"] .vidcrop{display:block}
@@ -421,7 +428,7 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .resrow.mine .resv{max-width:17ch}      /* beside Undo, a long verdict wraps */
 .resrow .dlike span{white-space:nowrap}
 .resrow .takes{grid-column:1/-1;min-width:0}
-.resrow .resnote{grid-column:1/-1;margin:-6px 0 12px;font:400 13.5px/1.4 var(--body);color:var(--muted)}
+.resrow .resnote{grid-column:1/-1;margin:-6px 0 12px}
 .resrow .dbt.playing .dname{color:var(--jay)}
 /* a verdict is a status, so it is words: a check and "Agreed", the rest plain. Undo beside it is the action, and looks like one. */
 .resv{display:inline-flex;align-items:center;gap:6px;text-align:right;font:400 12px/1.3 var(--mono);letter-spacing:.02em;color:var(--muted)}
@@ -431,7 +438,8 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .verdict p{margin:0;font:600 15px/1.3 var(--body)}
 .verdict .vq{font-size:16px}
 .verdict p small{display:block;font:400 12px/1.4 var(--mono);color:var(--muted);margin-top:3px}
-.verdict .vsay,.verdict .vstate{margin-top:4px;font:400 14px/1.4 var(--body);color:var(--muted)}
+.verdict .vsay{font:400 14px/1.4 var(--body);color:var(--muted)}
+.verdict .vsay,.verdict .vstate{margin-top:4px}
 .verdict .vstate:empty{display:none}
 .verdict .vwhy{margin:0 0 10px;padding:0 0 10px;border-bottom:1px solid var(--rule);font:400 13.5px/1.4 var(--body);color:var(--muted)}
 /* The answers are a group of their own. Each records a verdict in one tap, so each is an action button: a bird named as the
@@ -458,11 +466,7 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 /* The owner's sheets on a phone: 12 px of page at each side, a 16 px corner, a ruled edge, and never taller than the screen less 24 px. */
 #reqBox,#micBox,#setBox{width:calc(100vw - 24px);max-width:520px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border:1px solid var(--rule);border-radius:16px;padding:16px;background:var(--sheet);color:var(--ink)}
 #reqBox::backdrop,#micBox::backdrop,#setBox::backdrop{background:rgba(10,20,26,.48)}
-.dlgx{position:sticky;top:0;float:right;z-index:3;display:grid;place-items:center;width:40px;height:40px;margin:-10px -10px 4px 10px;padding:0;border:1px solid var(--rule);border-radius:50%;background:var(--sheet);color:var(--ink);cursor:pointer}
-.dlgx svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
-.dlgx:hover{border-color:var(--ink)}
-#picBox .dlgx{width:44px;height:44px;margin:-4px -4px 6px 10px}
-#micBox .dlgx{margin:-4px -4px 4px 10px}
+.dlgx{position:sticky;top:8px;float:right;z-index:3;margin:-8px 0 4px 10px;background:var(--sheet)}      /* the X of a sheet with no header row: 8 px down and 16 px in, where the header row of the two tabbed sheets puts theirs */
 #reqBox h3,#micBox h3,#setBox h3{font:800 24px/1 var(--display);letter-spacing:-.02em;margin:0 0 8px}
 #reqBox h4,#micBox h4,#setBox h4{font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:20px 0 0}
 #reqBox p,#micBox p,#setBox p{margin:0 0 12px;font-size:15px;color:var(--muted)}
@@ -475,7 +479,6 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .micsteps.one{grid-template-columns:1fr;margin:10px 0 4px}
 #setBox p.setnote{margin:0;font:400 14px/1.4 var(--body)}
 #setBox p.setnote:not(:empty){margin:6px 0 0}
-#setBox p.setnote.said{color:var(--ink)}                  /* what just happened, as against what a setting means */
 /* One control type per kind of setting. A ruled row is the base: a switch at its end for on or off, a check for one choice of a few,
    a chevron when it opens something. The three color modes are one segmented control (.seg, beside .pill). Names 600 15, explanations 400 14, both in the body font. */
 .setrows{margin:10px 0 0}
@@ -542,7 +545,7 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 #reqBox .asklab{display:block;margin:0 0 6px;font:600 14px/1.3 var(--body);color:var(--ink)}
 #reqBox .ask1 textarea{margin:0 0 12px;background:var(--sheet)}
 /* what came of a tap is said on its own line, just above the buttons that caused it */
-#reqBox .cardsay{margin:0;font:400 14px/1.4 var(--body);color:var(--ink)}#reqBox .cardsay:not(:empty){margin:0 0 10px}
+#reqBox .cardsay{margin:0}#reqBox .cardsay:not(:empty){margin:0 0 10px}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.acts .btn{min-height:48px;padding:0 8px}
 #reqBox p.apcons{margin:10px 0 0;font:400 13px/1.4 var(--body);color:var(--muted)}
 /* a receipt stands where the card or the form was */
@@ -572,10 +575,9 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .tabs2 button[aria-pressed="true"]{background:var(--ink);color:var(--paper);cursor:default}
 .tabn{min-width:19px;height:19px;border-radius:10px;background:var(--jay);color:var(--on-jay);font:600 11px/19px var(--mono);font-style:normal;text-align:center;padding:0 5px;box-sizing:border-box}
 .tabn.dot{min-width:0;width:8px;height:8px;padding:0}
-.sheetref{display:grid;place-items:center;flex:none;width:44px;height:44px;margin-left:auto;padding:0;border:1px solid var(--rule);border-radius:50%;background:none;color:var(--ink);cursor:pointer}
-.sheetref svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sheetref{margin-left:auto}
 .sheetref.busy svg{animation:sheetspin .8s linear infinite}@keyframes sheetspin{to{transform:rotate(360deg)}}
-.sheethead .dlgx{position:static;float:none;flex:none;width:44px;height:44px;margin:0;background:none}.sheethead .dlgx svg{width:20px;height:20px}
+.sheethead .dlgx{position:static;float:none;margin:0;background:none}
 @media (max-width:379px){.sheethead{gap:6px}.tabs2 button{padding:0 10px;font-size:14px}}
 /* while a sheet is open, the page behind it stays put: a swipe moves the sheet or nothing */
 html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
@@ -584,8 +586,10 @@ dialog{overscroll-behavior:contain}
 .passlist li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px;padding:12px 0;border-top:1px solid var(--rule)}
 .passlist li>.rw{flex:1 1 0;min-width:0}
 .passlist .btn{min-width:92px}        /* "Keep" is as wide as "Remove" and sits exactly where it was */
-#setBox .passlist .rmsay{flex:1 0 100%;margin:0;font:400 15px/1.4 var(--body);color:var(--ink)}
-#setBox .passlist .rmsay:not(:empty){margin:12px 0 0}
+#setBox .passlist .rmq{flex:1 0 100%;margin:0;font:400 15px/1.4 var(--body);color:var(--ink)}      /* the question, and under it what came of the answer */
+#setBox .passlist .rmq:not(:empty){margin:12px 0 0}
+#setBox .passlist .rmsay{flex:1 0 100%;margin:0}
+#setBox .passlist .rmsay:not(:empty){margin:8px 0 0}
 .passlist .rmgo{margin:12px 0 4px}
 .passlist b{display:block;font:600 15px/1.3 var(--body);color:var(--ink)}
 .passlist small{display:block;margin-top:2px;font:400 14px/1.4 var(--body);color:var(--muted)}
@@ -603,7 +607,7 @@ dialog{overscroll-behavior:contain}
 #reqPic.big{display:block}#reqPic.big #reqPicBig{display:block;width:100%;margin:0 0 10px;cursor:zoom-out}#reqPic.big #reqPicImg{width:100%;max-height:none}      /* a tap on the small picture shows all of it */
 #reqPic span{display:flex;flex-wrap:wrap;gap:8px}
 #reqBox p.reqpic{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 0 0;font:400 13px/1.4 var(--body)}
-#reqBox #reqSay,#reqBox #reqPicSay,#reqBox #reqFootSay{margin:0;font:400 14px/1.4 var(--body);color:var(--ink)}#reqBox #reqSay:not(:empty),#reqBox #reqPicSay:not(:empty),#reqBox #reqFootSay:not(:empty){margin:10px 0 0}
+#reqBox #reqSay,#reqBox #reqPicSay,#reqBox #reqFootSay{margin:0}#reqBox #reqSay:not(:empty),#reqBox #reqPicSay:not(:empty),#reqBox #reqFootSay:not(:empty){margin:10px 0 0}
 #reqForm .reqrow{flex-wrap:wrap;margin:14px 0 10px}#reqForm .reqrow span{gap:8px;margin-left:auto}
 #reqBox p.reqfine{margin:0;font:400 13px/1.4 var(--body);color:var(--muted)}
 @media (max-width:430px){.mastr:has(.gear:not([hidden])) .share:not(.gear) span{display:none}.mastr:has(.gear:not([hidden])) .share:not(.gear){padding:8px 11px}}
@@ -1047,7 +1051,7 @@ footer a{color:inherit}
 <div id="pull" aria-hidden="true"></div>
 <dialog id="setBox" aria-labelledby="setTitle">
   <h3 id="setTitle" class="vh">Settings</h3>
-  <div class="sheethead"><div class="tabs2" role="group" aria-label="Messages or settings"><button id="reqBtn" type="button" aria-pressed="false" hidden>Messages<i class="tabn" hidden></i></button><button type="button" aria-pressed="true">Settings</button></div><button class="sheetref" type="button" data-ref="set" aria-label="Refresh the page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button></div>
+  <div class="sheethead"><div class="tabs2" role="group" aria-label="Messages or settings"><button id="reqBtn" type="button" aria-pressed="false" hidden>Messages<i class="tabn" hidden></i></button><button type="button" aria-pressed="true">Settings</button></div><button class="ibtn sheetref" type="button" data-ref="set" aria-label="Refresh the page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button></div>
   <h4>On this device</h4>
   <div class="setrows" id="pushRow" hidden><button class="setrow" id="pushBtn" type="button" role="switch" aria-checked="false" aria-labelledby="pushName" aria-describedby="pushNote"><span class="rw"><b id="pushName">Notify me on this device</b><small id="pushNote"></small></span><span class="end" aria-hidden="true"><span id="pushVal">Off</span><i class="sw"></i></span></button></div>
   <p class="setnote said" id="pushSay" role="status"></p>
@@ -1088,17 +1092,17 @@ footer a{color:inherit}
     <label class="passrow"><span class="vh">Device name</span><input id="passName" maxlength="40" autocomplete="off"></label>
     <div class="passacts"><button class="btn" type="button" data-act="close">Cancel</button><button class="btn go" type="button" id="passGo">Confirm with Face ID</button></div>
   </div>
-  <p id="passSay" role="status"></p>
+  <p class="said" id="passSay" role="status"></p>
 </dialog>
 <dialog id="picBox" aria-labelledby="picTitle" data-mode="still">
   <div class="pichead"><h3 id="picTitle"></h3><p class="picsci" id="picSci"></p><p class="picwhen" id="picWhen"></p></div>
   <div class="picmain">
     <img id="picImg" alt="">
     <p class="picclip" id="picClip" hidden><button class="btn" id="picPlay" type="button">Play the visit</button></p>
-    <p class="picnote" id="picClipSay" role="status"></p>
+    <p class="picnote said" id="picClipSay" role="status"></p>
     <p id="picSay"></p>
     <p class="picown" id="picOwn" hidden>Your chosen photo<button class="btn" type="button" data-act="restore">Restore original photo</button></p>
-    <p class="picnote" id="picAsk" role="status"></p>
+    <p class="picnote said" id="picAsk" role="status"></p>
     <div class="picacts" id="picBtns"></div>
     <div class="picdel" id="picDel" hidden><button class="btn" type="button" data-act="del">Delete visit</button></div>
   </div>
@@ -1107,7 +1111,7 @@ footer a{color:inherit}
     <div class="askpics" id="picQPics"></div>
     <p class="askwho" id="picQWho"></p>
     <p class="asksay" id="picQSay"></p>
-    <p class="picnote" id="picQNote" role="status"></p>
+    <p class="picnote said" id="picQNote" role="status"></p>
     <div class="askbtns" id="picQBtns"></div>
   </div>
 </dialog>
@@ -1115,13 +1119,13 @@ footer a{color:inherit}
   <h3 id="micTitle">Microphone sensitivity</h3>
   <p>How much the microphone turns up what it sends. Higher makes the recordings louder. It does not make the microphone hear farther, and close, loud birds can distort.</p>
   <div class="micsteps" id="micSteps" role="group" aria-label="Sensitivity"></div>
-  <p id="micSay" role="status"></p>
+  <p class="said" id="micSay" role="status"></p>
   <p class="micfacts" id="micFacts"></p>
   <div class="reqrow"><small>A change pauses listening for about five seconds.</small></div>
 </dialog>
 <dialog id="reqBox" aria-labelledby="reqTitle">
   <h3 id="reqTitle" class="vh">Your messages</h3>
-  <div class="sheethead"><div class="tabs2" role="group" aria-label="Messages or settings"><button type="button" aria-pressed="true">Messages<i class="tabn" hidden></i></button><button id="reqToSet" type="button" aria-pressed="false">Settings</button></div><button class="sheetref" type="button" data-ref="req" aria-label="Refresh the page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button></div>
+  <div class="sheethead"><div class="tabs2" role="group" aria-label="Messages or settings"><button type="button" aria-pressed="true">Messages<i class="tabn" hidden></i></button><button id="reqToSet" type="button" aria-pressed="false">Settings</button></div><button class="ibtn sheetref" type="button" data-ref="req" aria-label="Refresh the page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button></div>
   <section class="receipt" id="reqDone" role="status" tabindex="-1" hidden></section>
   <div id="reqNewRow"><button class="btn wide" id="reqNew" type="button">Ask for a change</button></div>
   <div id="reqForm" hidden>
@@ -1130,9 +1134,9 @@ footer a{color:inherit}
   <textarea id="reqText" maxlength="500" rows="5"></textarea>
   <div id="reqPic" hidden><button id="reqPicBig" type="button" aria-expanded="false" aria-label="Look at your screenshot"><img id="reqPicImg" alt=""></button><span><button class="btn" id="reqPicSwap" type="button">Replace</button><button class="btn" id="reqPicDrop" type="button">Remove</button></span></div>
   <p class="reqpic" id="reqPicHint"><button class="btn" id="reqPicAdd" type="button">Add a screenshot</button><span>or paste one here</span></p>
-  <p id="reqPicSay" role="status"></p>
+  <p class="said" id="reqPicSay" role="status"></p>
   <input type="file" id="reqPicFile" accept="image/*" hidden>
-  <p id="reqSay" role="status"></p>
+  <p class="said" id="reqSay" role="status"></p>
   <div class="reqrow"><small id="reqCount">0 / 500</small><span><button class="btn" id="reqNo" type="button">Cancel</button><button class="btn go" id="reqSend" type="button">Send request</button></span></div>
   <p class="reqfine">Every request is read and reviewed before anything changes.</p>
   </div>
@@ -1145,7 +1149,7 @@ footer a{color:inherit}
   <div class="pushask" id="passAsk" hidden><p>Enroll this device to approve with Face ID. You need a one-time code.</p><span><button class="btn" id="passAskGo" type="button">Enroll</button><button class="linkish" id="passAskNo" type="button">Not now</button></span></div>
   <h4 class="grp">Notifications</h4>
   <div class="pushask" id="pushAsk" hidden><p id="pushAskSay"></p><span><button class="btn" id="pushAskGo" type="button">Turn on</button><button class="linkish" id="pushAskNo" type="button">Not now</button></span></div>
-  <p id="reqFootSay" role="status"></p>
+  <p class="said" id="reqFootSay" role="status"></p>
   </div>
 </dialog>
 <a id="heard" href="#now" role="status" aria-live="polite" hidden><span class="hpic"></span><span class="hwords"><b></b><small></small></span></a>
@@ -1440,7 +1444,7 @@ const feedUrl=p=>feedOn(p)?Promise.resolve(feedSrc(p)):isOwner()?feedPic(p.id):P
 const shotCard=(p,own,day)=>`<figure class="shot${own?(feedOn(p)?" is-pub":" is-priv"):""}" data-id="${p.id}"><button class="pic${p.clip?" hasclip":""}" type="button" data-big="${p.id}" aria-label="${esc(p.bird)}${own?(feedOn(p)?", public":", only you see it"):""}, larger${p.clip?", with a video clip":""}">${feedOn(p)?`<img alt="${esc(p.bird)} at the feeder" loading="lazy" src="${feedSrc(p)}">`:""}</button><figcaption><b class="nm">${esc(p.bird)}</b><span class="n">${day?clock(p.ts*1000):feedWhen(p.ts)} · ${feedSure(p)}</span>${own?`${p.own?'<span class="n">Your chosen photo</span>':""}<div class="choose"><button class="btn" type="button" data-${feedOn(p)?"private":"public"}="${p.id}">${feedOn(p)?"Make private":"Make public"}</button></div><span class="said" role="status"></span>`:""}</figcaption></figure>`;
 /* what a card's own action did, said on that card and kept there through redraws until the next thing she does */
 let feedSaid=null;
-const feedSay=()=>document.querySelectorAll(".shot .said").forEach(s=>{ const t=feedSaid&&s.closest(".shot").dataset.id===feedSaid.id?feedSaid.t:""; if(s.textContent!==t) s.textContent=t; });
+const feedSay=()=>document.querySelectorAll(".shot .said").forEach(s=>{ const t=feedSaid&&s.closest(".shot").dataset.id===feedSaid.id?feedSaid.t:""; if(s.textContent!==t) tell(s,t,feedSaid&&feedSaid.bad); });
 /* A bird photographed at the feeder and never heard by the microphone joins the Haus list once she makes its photo public:
    showing the photo to everyone is her yes to the name. Seen counts the same as heard (her answer, 2026-12-27): the bird
    takes its place in the list by date or by family like any other. Two things differ because they are facts: it has no songs
@@ -1529,7 +1533,7 @@ const FEED_FAIL="That did not go through. Try again in a moment.";
 async function feedHide(id,btn){
   btn.disabled=true; btn.textContent="Making private…"; feedSaid=null; feedSay();
   const ok=await feedDecide(id,"private");
-  feedSaid={id,t:ok?"Private again. Only your link shows it.":FEED_FAIL}; feedSay();
+  feedSaid={id,t:ok?"Private again. Only your link shows it.":FEED_FAIL,bad:!ok}; feedSay();
   if(!ok&&btn.isConnected){ btn.disabled=false; btn.textContent="Make private"; }
 }
 /* The photo's sheet is in one state at a time, kept on #picBox as data-mode: "still" the photo, "play" and "pause" its clip, "crop"
@@ -1550,7 +1554,7 @@ function picStill(p){ const im=new Image(); im.alt=p.bird+" at the feeder"; feed
 /* After a save or a restore the sheet goes back to the photo, so she sees the result, and says what happened beside it. */
 function picFresh(said){
   const id=picId, p=FEED.find(x=>x.id===id); if(!p||!$("picBox").open) return;
-  clipOff(); picMode("still"); $("picClip").hidden=!p.clip; picButtons(); $("picClipSay").textContent=said; $("picBox").scrollTop=0;
+  clipOff(); picMode("still"); $("picClip").hidden=!p.clip; picButtons(); tell($("picClipSay"),said); $("picBox").scrollTop=0;
   feedUrl(p).then(u=>{ if(picId===id) $("picImg").src=u; }).catch(()=>{});
 }
 /* One shape for every question the sheet asks: the picture it is about, the bird and the time, one sentence, the safe answer and
@@ -1564,7 +1568,7 @@ function picQuestion(o){
   $("picQH").textContent=o.q;
   $("picQPics").replaceChildren(...(o.pics||[]).map(x=>{ const f=document.createElement("figure"); if(x.cap){ const c=document.createElement("figcaption"); c.textContent=x.cap; f.append(c); } f.append(x.el); return f; }));
   $("picQWho").innerHTML=`<b>${esc(p.bird)}</b>${p.sci?`<i>${esc(p.sci)}</i>`:""}<span>${feedWhen(p.ts)}</span>`;
-  $("picQSay").textContent=o.say; $("picQNote").textContent="";
+  $("picQSay").textContent=o.say; tell($("picQNote"),"");
   const safe=`<button class="btn" type="button" data-q="no">${o.safe}</button>`, go=`<button class="btn ${o.cls===undefined?"go":o.cls}" type="button" data-q="yes">${o.go}</button>`;
   $("picQBtns").className="askbtns"+(o.stack?" stack":""); $("picQBtns").innerHTML=o.stack?go+safe:safe+go;
   picMode("ask"); $("picBox").scrollTop=0; picClear(o.from);
@@ -1589,12 +1593,12 @@ async function picAnswer(yes,e){
   const f=q.from; if(Date.now()-q.at<700||(f&&e.detail&&e.clientX>=f.left&&e.clientX<=f.right&&e.clientY>=f.top&&e.clientY<=f.bottom)) return;
   if(!q.run){ back(); q.done(); return; }
   const btns=[...$("picQBtns").querySelectorAll("button")], go=btns.find(b=>b.dataset.q==="yes");
-  q.busy=true; btns.forEach(b=>b.disabled=true); go.textContent=q.busy_; $("picQNote").textContent="";
+  q.busy=true; btns.forEach(b=>b.disabled=true); go.textContent=q.busy_; tell($("picQNote"),"");
   const ok=await q.run();
   if(picQ!==q) return;                                                           /* the sheet was closed meanwhile; the cards already show what happened */
   q.busy=false;
   if(ok){ back(); q.done(); }
-  else{ btns.forEach(b=>b.disabled=false); go.textContent=q.go; $("picQNote").textContent=q.fail||FEED_FAIL; }
+  else{ btns.forEach(b=>b.disabled=false); go.textContent=q.go; tell($("picQNote"),q.fail||FEED_FAIL,true); }
 }
 /* Making a visit public asks first, because the clip goes public with its photo and a bird only seen here joins the Haus list. */
 function picPublic(from){
@@ -1611,7 +1615,7 @@ function picDelete(from){
     run:()=>feedDecide(p.id,"delete"),done:()=>{                                  /* the visit is gone, so the sheet has only this left to say */
       clipOff(); $("picQH").textContent="Deleted"; $("picQPics").replaceChildren(); $("picQSay").textContent="";
       $("picQBtns").className="askbtns"; $("picQBtns").style.marginTop=""; $("picQBtns").innerHTML=`<button class="btn" type="button" data-act="close">Close</button>`;
-      picMode("gone"); $("picQNote").textContent="The photo"+(p.clip?" and its video clip are":" is")+" gone for good."; }});
+      picMode("gone"); tell($("picQNote"),"The photo"+(p.clip?" and its video clip are":" is")+" gone for good."); }});
 }
 function picRestore(from){
   const p=FEED.find(x=>x.id===picId); if(!p||!p.own) return;
@@ -1638,7 +1642,7 @@ let clip=null;       /* the open clip's handles for the rest of the sheet: stop 
 function clipOff(){ const w=$("picBox").querySelector(".vidwrap"), v=w&&w.querySelector("video"); clip=null; if(v){ v.pause(); v.removeAttribute("src"); v.load(); } if(w) w.remove(); $("picImg").hidden=false; if(/^(play|pause|crop)$/.test(picMode())) picMode("still"); }
 async function clipPlay(){
   const id=picId, p=FEED.find(x=>x.id===id), say=$("picClipSay"), own=isOwner(); if(!p||!p.clip||!$("picBox").open) return;
-  clipOff(); say.textContent="";
+  clipOff(); tell(say,"");
   const el=(tag,cls,html)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(html) e.innerHTML=html; if(tag==="button") e.type="button"; return e; };
   /* The player is put up at once, with the photo holding the place until the clip starts. It plays at once and repeats. Nothing is laid
      over the picture: the bar, play or pause, the time and the sound sit under it, and a tap on the picture still pauses and plays. */
@@ -1647,9 +1651,9 @@ async function clipPlay(){
   if(own) v.crossOrigin="anonymous";                                               /* needed to copy a frame out of the clip */
   feedUrl(p).then(u=>{ if(clip===me&&!v.poster) v.poster=u; }).catch(()=>{});
   const bar=el("input","vidbar"); bar.type="range"; bar.min=0; bar.max=1000; bar.value=0; bar.setAttribute("aria-label","Move through the clip");
-  const pp=el("button","tbtn"), back=el("button","btn vidstep","\u22120.1"), fwd=el("button","btn vidstep","+0.1"), time=el("span","vidtime"), snd=el("button","tbtn"), row=el("div","vidrow");
+  const pp=el("button","ibtn tbtn"), back=el("button","btn vidstep","\u22120.1"), fwd=el("button","btn vidstep","+0.1"), time=el("span","vidtime"), snd=el("button","ibtn tbtn"), row=el("div","vidrow");
   back.setAttribute("aria-label","Back a tenth of a second"); fwd.setAttribute("aria-label","Forward a tenth of a second"); snd.setAttribute("aria-label","Sound");
-  const use=el("button","btn wide vidchoose"), note=el("p","picnote vidnote"), play=el("div","vidplay"); note.setAttribute("role","status");
+  const use=el("button","btn wide vidchoose"), note=el("p","picnote said vidnote"), play=el("div","vidplay"); note.setAttribute("role","status");
   row.append(pp,...(own?[back]:[]),time,...(own?[fwd]:[]),snd); play.append(bar,row,...(own?[use]:[]),note); pic.append(v); w.append(pic,play);
   let picking=false, drag=false, want=null, waiting=true, raf=0, shown="";      /* want: where a step or the bar has asked the clip to go; waiting: before its first start */
   const dur=()=>v.duration>0&&isFinite(v.duration)?v.duration:0, stopped=()=>v.paused&&!waiting;
@@ -1674,7 +1678,7 @@ async function clipPlay(){
   v.addEventListener("play",()=>{ waiting=false; sync(); if(!raf) tick(); }); v.addEventListener("pause",sync);
   v.addEventListener("seeked",()=>{ if(!v.seeking) want=null; }); ["timeupdate","seeking","seeked","loadedmetadata","durationchange"].forEach(ev=>v.addEventListener(ev,paint));
   v.addEventListener("loadedmetadata",()=>{ if(v.videoWidth) v.style.aspectRatio=v.videoWidth+" / "+v.videoHeight; });
-  v.addEventListener("error",()=>{ if(clip===me&&v.getAttribute("src")){ clipOff(); $("picClip").hidden=false; say.textContent="The clip is not available just now."; } });
+  v.addEventListener("error",()=>{ if(clip===me&&v.getAttribute("src")){ clipOff(); $("picClip").hidden=false; tell(say,"The clip is not available just now.",true); } });
   Object.assign(me,{pause:()=>{ waiting=false; v.pause(); sync(); },mode:()=>picking?"crop":stopped()?"pause":"play",dirty:()=>false,show:()=>{}});
   /* With her link: "Choose a photo" stops the clip, "Choose this moment" opens the crop on the stopped picture, and the square she
      places there becomes the visit's photo when she saves. The first photo is kept by the relay, so she can go back. The picture is
@@ -1683,10 +1687,10 @@ async function clipPlay(){
     const cur=()=>FEED.find(x=>x.id===id)||p;
     const frame=el("div","vidframe"); frame.hidden=true; pic.append(frame);      /* the square that will be the photo, drawn on the picture */
     const at=el("span"), chg=el("button","btn","Change moment"), mrow=el("div","vidmoment"); mrow.append(at,chg);
-    const size=el("input"), less=el("button","tbtn",clipIcon("less")), more=el("button","tbtn",clipIcon("more")), word=el("span","","Size"), srow=el("div","vidsize");
+    const size=el("input"), less=el("button","ibtn tbtn",clipIcon("less")), more=el("button","ibtn tbtn",clipIcon("more")), word=el("span","","Size"), srow=el("div","vidsize");
     size.type="range"; size.step=1; size.setAttribute("aria-label","Size of the square"); less.setAttribute("aria-label","Smaller square"); more.setAttribute("aria-label","Larger square"); word.setAttribute("aria-hidden","true"); srow.append(word,less,size,more);
     const prev=el("canvas","vidprev"), how=el("p"), hrow=el("div","vidhow"); prev.width=prev.height=240; prev.setAttribute("role","img"); prev.setAttribute("aria-label","How the photo will look"); how.setAttribute("role","status"); hrow.append(prev,how);
-    const cancel=el("button","btn","Cancel"), save=el("button","btn go"), brow=el("div","vidsave"), said=el("p","picnote"), crop=el("div","vidcrop"); said.setAttribute("role","status"); brow.append(cancel,save);
+    const cancel=el("button","btn","Cancel"), save=el("button","btn go"), brow=el("div","vidsave"), said=el("p","picnote said"), crop=el("div","vidcrop"); said.setAttribute("role","status"); brow.append(cancel,save);
     crop.append(mrow,srow,hrow,brow,said); w.append(crop);
     let sel=null, from=null, grab=null, busy=false;
     const geo=()=>{ const box=v.getBoundingClientRect(), k=Math.min(box.width/v.videoWidth,box.height/v.videoHeight); return {box,k,ox:(box.width-v.videoWidth*k)/2,oy:(box.height-v.videoHeight*k)/2}; };
@@ -1706,7 +1710,7 @@ async function clipPlay(){
       if(how.textContent!==words) how.textContent=words;
     };
     const rest=()=>feedOn(cur())?"Everyone who opens the page will see the new photo.":"";
-    const enter=()=>{ picking=true; pic.classList.add("picking"); at.textContent=clipClock(v.currentTime,true); save.textContent=feedOn(cur())?"Update public photo":"Save photo"; said.className="picnote"; said.textContent=rest(); note.textContent=""; picMode("crop"); show(); };
+    const enter=()=>{ picking=true; pic.classList.add("picking"); at.textContent=clipClock(v.currentTime,true); save.textContent=feedOn(cur())?"Update public photo":"Save photo"; tell(said,rest()); note.textContent=""; picMode("crop"); show(); };
     const leave=keep=>{ picking=false; pic.classList.remove("picking"); if(!keep) sel=null; from=grab=null; picMode("pause"); show(); sync(); use.focus({preventScroll:true}); };
     use.addEventListener("click",async()=>{
       if(!stopped()){ me.pause(); note.textContent="Move to the moment you want, then choose it."; return; }
@@ -1744,15 +1748,15 @@ async function clipPlay(){
     const CUT_FAIL="The photo could not be saved. Your crop is still here. Try again.";
     save.addEventListener("click",async()=>{
       if(!sel||busy) return; await settle(); if(clip!==me||!sel) return;
-      let shot; try{ shot=cut(); }catch(err){ said.className="picnote bad"; said.textContent=CUT_FAIL; return; }
+      let shot; try{ shot=cut(); }catch(err){ tell(said,CUT_FAIL,true); return; }
       /* A private photo saves at once. A public one changes what every visitor sees, so the one she has is shown beside the new one first. */
       if(feedOn(cur())){ picQuestion({q:"Replace the public photo?",pics:[{el:picStill(cur()),cap:"Current"},{el:shot.c,cap:"New"}],from:save.getBoundingClientRect(),safe:"Keep editing",go:"Update photo",busy_:"Updating…",fail:CUT_FAIL,
         say:"This will replace the public photo. The video stays the same.",run:()=>feedPhoto(id,shot.jpeg),done:()=>picFresh("Photo updated. Everyone who opens the page sees the new one."),back:show}); return; }
-      busy=true; show(); save.textContent="Saving…"; said.className="picnote"; said.textContent="";
+      busy=true; show(); save.textContent="Saving…"; tell(said,"");
       const ok=await feedPhoto(id,shot.jpeg);
       if(clip!==me) return;
       if(ok){ picFresh("Photo saved."); return; }
-      busy=false; show(); save.textContent="Save photo"; said.className="picnote bad"; said.textContent=CUT_FAIL;
+      busy=false; show(); save.textContent="Save photo"; tell(said,CUT_FAIL,true);
     });
     Object.assign(me,{dirty:()=>picking&&!!sel&&!busy,show,cut:()=>cut().c});
   }
@@ -1763,7 +1767,7 @@ async function clipPlay(){
     else if(own){ const r=await fetch(`${RELAY}/feeder/${p.id}/clip/ticket`,{method:"POST",headers:relayHead()}), j=await r.json().catch(()=>({})); if(r.ok&&typeof j.url==="string"&&j.url.startsWith(RELAY+"/feeder/")) src=j.url; }
   }catch(e){}
   if(clip!==me) return;
-  if(!src){ clipOff(); $("picClip").hidden=false; say.textContent="The clip is not available just now."; return; }
+  if(!src){ clipOff(); $("picClip").hidden=false; tell(say,"The clip is not available just now.",true); return; }
   v.src=src;
   /* A page cannot see a phone's silent switch. So the sound follows what was last chosen on this device: silent until someone turns
      it on, then on for every clip until it is turned off. If the phone refuses sound that no tap started, the clip plays silent; if it
@@ -1776,7 +1780,7 @@ async function clipPlay(){
 }
 function openPic(id,from){
   const p=FEED.find(x=>x.id===id); if(!p) return; picId=id; picQ=null; if(feedSaid){ feedSaid=null; feedSay(); }
-  clipOff(); picMode("still"); $("picClip").hidden=!p.clip; $("picClipSay").textContent="";
+  clipOff(); picMode("still"); $("picClip").hidden=!p.clip; tell($("picClipSay"),"");
   const img=$("picImg"); img.removeAttribute("src"); img.alt=p.bird+" at the feeder";
   feedUrl(p).then(u=>{ if(picId===id) img.src=u; }).catch(()=>{});
   $("picTitle").textContent=p.bird; $("picSci").textContent=p.sci||""; $("picSci").hidden=!p.sci;
@@ -1834,7 +1838,7 @@ function drawResolved(){
   $("resolvedSec").hidden=!list.length; if(!list.length) return;
   $("resolvedNote").textContent=mine?`Songs you have judged. Tap one to see and hear it beside the bird’s other songs. A bird you agree with joins the Haus list; one you disagree with, or can’t tell, stays off it. A bird already on the Haus list comes off it once you have disagreed with every one of its songs. A bird you have marked wrong ${OFTEN} times or more, for at least a quarter of its songs, waits in Not sure until you have confirmed as many songs as you marked wrong. `+(RELAY?"Your verdicts show for everyone who opens the page.":"For now your verdicts are kept on this device only."):`Songs that have been judged by ear at the Haus. Tap one to see and hear it beside the bird’s other songs. A bird that was agreed with joins the Haus list; the others stay off it, and a listed bird comes off once every one of its songs has been disagreed with. A bird marked wrong ${OFTEN} times or more, for at least a quarter of its songs, waits in Not sure until as many of its songs have been confirmed.`;
   const say=(id,v)=>!mine?"":VNOTE[id]==="noundo"?"Couldn’t undo that yet. Try again.":RELAY&&!v.ok&&!PUSHING[id]?"Saved on this device. Waiting to sync.":"";
-  $("resolved").innerHTML=list.map(([id,v])=>`<li class="resrow${mine?" mine":""}"><button type="button" class="dbt" data-takes="${takesKey("res"+id,{id:String(v.sp),commonName:v.name},{words:"so far",multi:true,first:id})}" aria-expanded="false"><span class="dwho"><span class="dname">${esc(v.name)}</span><span class="dlike"><span>${shortDay(v.ts)} · ${clockS(v.ts)}</span> <span>· ${Math.round(v.c*100)}% sure</span></span></span></button><span class="resv ${v.v}">${v.v==="yes"?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Agreed':v.v==="maybe"?"Can’t tell":v.asName?esc(v.asName)+" instead":v.nb?"Not a bird":"Disagreed"}</span>${mine?`<button type="button" class="btn" data-undo="${esc(id)}">Undo</button>`:""}${say(id,v)?`<p class="resnote" role="status">${say(id,v)}</p>`:""}</li>`).join("");
+  $("resolved").innerHTML=list.map(([id,v])=>`<li class="resrow${mine?" mine":""}"><button type="button" class="dbt" data-takes="${takesKey("res"+id,{id:String(v.sp),commonName:v.name},{words:"so far",multi:true,first:id})}" aria-expanded="false"><span class="dwho"><span class="dname">${esc(v.name)}</span><span class="dlike"><span>${shortDay(v.ts)} · ${clockS(v.ts)}</span> <span>· ${Math.round(v.c*100)}% sure</span></span></span></button><span class="resv ${v.v}">${v.v==="yes"?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Agreed':v.v==="maybe"?"Can’t tell":v.asName?esc(v.asName)+" instead":v.nb?"Not a bird":"Disagreed"}</span>${mine?`<button type="button" class="btn" data-undo="${esc(id)}">Undo</button>`:""}${say(id,v)?`<p class="resnote said${VNOTE[id]==="noundo"?" bad":""}" role="status">${say(id,v)}</p>`:""}</li>`).join("");
 }
 function verdictChanged(before){
   const moved=agreedKey()!==before; if(moved) VSETTLE=UNSURE;      /* until the lists are worked out again, a receipt does not say where the bird stands */
@@ -1881,9 +1885,9 @@ function paintVerdict(){
     :quiet?`<button type="button" class="vlink" data-v="open">Doesn’t sound like ${who}?</button>${more}`
     :!asked?`<div class="vopts">${nos([["no",crit?"Not this one":"Not this bird"],["nb","Not a bird"]])}${ob("close","Never mind","all")}</div>`
     :`<div class="vopts">${tw?ob("yes",esc(takes.name),"all")+ob("as",esc(tw.name),"all"):ob("yes",crit?"Yes, that’s it":"Yes, that’s the bird","all")}${nos([["no",tw?(crit?"Neither one":"Neither bird"):crit?"Something else":"Another bird"],["nb","Not a bird"]])}${ob("maybe","I can’t tell","all")}</div>${more}`;
-  if(!bar.firstChild) bar.innerHTML='<div class="vtop"></div><p class="vstate" role="status"></p><div class="vbot"></div>';
+  if(!bar.firstChild) bar.innerHTML='<div class="vtop"></div><p class="vstate said" role="status"></p><div class="vbot"></div>';
   const [t0,s0,b0]=bar.children; if(bar._t!==top) t0.innerHTML=bar._t=top; if(bar._b!==bot) b0.innerHTML=bar._b=bot;      /* redrawn only when it changes, so a refresh behind her does not take the focus from a button */
-  if(s0.textContent!==state) s0.textContent=state;
+  if(s0.textContent!==state) tell(s0,state,v&&(takes.nonext===d.id||VNOTE[d.id]==="noundo"));
   paintJudgeHead();
   if(picking){ alsoSearch(bar); const inp=bar.querySelector(".alsoq"); try{ inp.focus({preventScroll:true}); }catch(e){} }
 }
@@ -2008,6 +2012,8 @@ const Q=()=>`query($id:ID!){station(id:$id){latestDetectionAt earliestDetectionA
  today:topSpecies(limit:100,${span(phx(0))}){count species{id commonName scientificName imageUrl thumbnailUrl ebirdUrl wikipediaUrl}}
  life:topSpecies(limit:300,${ever()}){count species{id commonName scientificName imageUrl thumbnailUrl ebirdUrl wikipediaUrl}} ${DOUBT()}}}`;
 const $=id=>document.getElementById(id), player=$("player");
+/* A status line (.said) is written in one place: the words, and whether they report something that did not work, which is shown in full ink. */
+const tell=(el,t,bad)=>{ el.textContent=t||""; el.classList.toggle("bad",!!(bad&&t)); };
 let ownerOn=false; const isOwner=()=>ownerOn;
 let lastId=null, stopAt=null, playingEl=null, playingId=null, latest={};
 const CUT={}; let WHOLE=null, wholeNext=false;
@@ -3115,7 +3121,7 @@ const apprCard=r=>{ const p=apprOf(r), n=(p.flags||[]).length, id="w"+r.id+"a";
   return ["a|"+r.id+"|"+p.draft,`<section class="ask1 appr" data-appr="${esc(r.id)}"><h5>Draft to review</h5>${r.text?`<p class="askt">${esc(r.text)}</p>`:""}<p class="asks">${esc(p.summary||"A change is ready.")}</p>`+draftBtn(r,p.draft,"decide")+
   `<details${p.warn?" open":""}><summary>${p.warn?plural(n||1,"thing")+" to check":"Review details"}<small>${p.warn?"":n?plural(n,"flag"):"no flags"}</small>${IC_CHEV}</summary>`+
   (n?`<ul class="apflags">${p.flags.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>`:`<p class="apnote">The script check raised no flags.</p>`)+(p.second?`<p class="apnote">${esc(p.second)}</p>`:"")+`</details>`+
-  `<div class="apwhy" hidden><label class="asklab" for="${id}">Why send it back?</label><textarea id="${id}" rows="3" maxlength="400"></textarea></div><p class="cardsay" role="status"></p>`+
+  `<div class="apwhy" hidden><label class="asklab" for="${id}">Why send it back?</label><textarea id="${id}" rows="3" maxlength="400"></textarea></div><p class="cardsay said" role="status"></p>`+
   `<div class="acts"><button class="btn" type="button" data-ap="no">Send back</button><button class="btn" type="button" data-ap="yes">Approve draft</button></div>`+
   `<div class="acts" hidden><button class="btn" type="button" data-ap="cancel">Cancel</button><button class="btn go" type="button" data-ap="send">Send back</button></div><p class="apcons"></p></section>`]; };
 /* A question. One that carries a draft and two choices is the final yes or no: the relay takes the first choice, sent without words, as the
@@ -3127,7 +3133,7 @@ const askCard=r=>{ const {q,qi}=askOf(r), fin=!!(q.draft&&q.opts&&q.opts.length=
     :(r.text?`<p class="askwas">You asked: “${esc(r.text)}”</p>`:"")+`<p class="askq">${esc(q.text)}</p>`+(q.draft?draftBtn(r,q.draft,"answer"):"")+
       (q.opts?`<div class="askopts" role="group" aria-label="Choices">${q.opts.map((o,i)=>`<button type="button" data-pick="${i}" aria-pressed="false">${o.img?`<img alt="" data-mock="${esc(r.id)}/mock/${qi}-${i}.jpg">`:""}<span>${esc(o.label)}</span></button>`).join("")}</div>`:"")+
       `<label class="asklab" for="${id}"></label><textarea id="${id}" rows="2" maxlength="500"></textarea>`)+
-  `<p class="cardsay" role="status"></p><button class="btn go wide askgo" type="button">Send answer</button></section>`]; };
+  `<p class="cardsay said" role="status"></p><button class="btn go wide askgo" type="button">Send answer</button></section>`]; };
 const receiptCard=(r,x)=>["r|"+r.id+"|"+x.slot,`<section class="receipt" role="status" tabindex="-1"><b>${x.plain?"":IC_TICK}${esc(x.head)}</b>${x.lines.filter(Boolean).map(l=>`<p>${esc(l)}</p>`).join("")}</section>`];
 /* A card shows what she has begun on it: the choice, the words, which button leads. Called after every draw and every tap. */
 function cardPaint(c){
@@ -3162,7 +3168,7 @@ function cardDone(c,slot,head,lines,list){
 /* After a draft turned out to be replaced or gone: fetch the list again, and say what happened on the card that is there now. */
 async function cardStale(id,slot,msg){
   reqLast=""; await reqFresh(); const c=[...$("reqAsks").children].find(x=>(x.dataset.appr||x.dataset.id)===id);
-  if(c&&c.querySelector(".cardsay")) c.querySelector(".cardsay").textContent=msg; else if(!c&&REQS.some(r=>r.id===id)){ RECEIPT[id]={slot,head:msg,lines:[],plain:true}; drawRequests(REQS); }
+  if(c&&c.querySelector(".cardsay")) tell(c.querySelector(".cardsay"),msg,true); else if(!c&&REQS.some(r=>r.id===id)){ RECEIPT[id]={slot,head:msg,lines:[],plain:true}; drawRequests(REQS); }
 }
 /* News: a request that was carried out (or could not be) since she last looked. It counts toward the badge and is
    shown at the top of the sheet until she has opened and closed it once. */
@@ -3197,7 +3203,7 @@ const sendPaint=()=>{ $("reqSend").disabled=shotBusy||reqSending; };
 function setShot(b64){ reqShot=b64||null; $("reqPic").hidden=!reqShot; $("reqPic").classList.remove("big"); $("reqPicBig").setAttribute("aria-expanded","false"); $("reqPicHint").hidden=!!reqShot; if(reqShot) $("reqPicImg").src="data:image/jpeg;base64,"+reqShot; else $("reqPicImg").removeAttribute("src"); }
 async function takeShot(file){
   if(!file||!/^image\//.test(file.type)) return;
-  const mine=++shotN; shotBusy=true; sendPaint(); reqShut=false; reqFormShow(true); $("reqPicSay").textContent="Preparing screenshot…";
+  const mine=++shotN; shotBusy=true; sendPaint(); reqShut=false; reqFormShow(true); tell($("reqPicSay"),"Preparing screenshot…");
   try{
     const url=URL.createObjectURL(file), im=new Image(); await new Promise((ok,no)=>{ im.onload=ok; im.onerror=no; im.src=url; }); URL.revokeObjectURL(url);
     let side=1400, q=.75, out="";
@@ -3208,14 +3214,14 @@ async function takeShot(file){
     }
     if(out.length*.75>=380*1024) throw 0;
     if(mine!==shotN) return;                                          /* she has picked another since: that one wins */
-    setShot(out); $("reqPicSay").textContent="";
-  }catch(e){ if(mine===shotN) $("reqPicSay").textContent="That picture could not be used. Try a screenshot."; }
+    setShot(out); tell($("reqPicSay"),"");
+  }catch(e){ if(mine===shotN) tell($("reqPicSay"),"That picture could not be used. Try a screenshot.",true); }
   if(mine===shotN){ shotBusy=false; sendPaint(); }
 }
 $("reqBox").addEventListener("paste",e=>{ if(e.target.closest(".ask1")) return; const f=[...((e.clipboardData&&e.clipboardData.files)||[])].find(f=>/^image\//.test(f.type)); if(f){ e.preventDefault(); takeShot(f); } });
 $("reqPicAdd").onclick=$("reqPicSwap").onclick=()=>$("reqPicFile").click();
 $("reqPicFile").onchange=e=>{ takeShot(e.target.files[0]); e.target.value=""; };
-$("reqPicDrop").onclick=()=>{ shotN++; shotBusy=false; sendPaint(); setShot(null); $("reqPicSay").textContent=""; $("reqPicAdd").focus(); };
+$("reqPicDrop").onclick=()=>{ shotN++; shotBusy=false; sendPaint(); setShot(null); tell($("reqPicSay"),""); $("reqPicAdd").focus(); };
 $("reqPicBig").onclick=()=>{ $("reqPicBig").setAttribute("aria-expanded",String($("reqPic").classList.toggle("big"))); };
 const threadLine=x=>x.from==="w"?`<small class="rq-t">Asked back: ${esc(x.text)}</small>`:`<small class="rq-t">You answered: ${esc([x.label,x.text].filter(Boolean).join(" · "))}</small>`;
 /* who approved: the names of the enrolled devices that signed this request's draft, with the day. Only requests approved by passkey have one. */
@@ -3268,47 +3274,47 @@ $("reqAsks").addEventListener("input",e=>{ const c=e.target.closest(".ask1"); if
 $("reqAsks").addEventListener("click",async e=>{
   const c=e.target.closest(".ask1"), b=e.target.closest("button"); if(!c||!b||b.disabled||BUSY.has(c._k)) return;
   const d=draftOf(c._k), say=c.querySelector(".cardsay"), id=c.dataset.appr||c.dataset.id, slot=c.dataset.appr?"appr":"ask", draft=(c.querySelector("[data-draft]")||{dataset:{}}).dataset.draft;
-  if(b.dataset.draft){ b.disabled=true; say.textContent=""; if(!(await openDraft(draft,id))){ say.textContent="Could not open the draft. Try again."; b.disabled=false; } return; }
-  if(b.dataset.pick){ const i=+b.dataset.pick; if(d.pick===i) delete d.pick; else d.pick=i; saveDrafts(); say.textContent=""; cardPaint(c); if(c.classList.contains("fin")&&d.pick===1) c.querySelector("textarea").focus(); return; }
+  if(b.dataset.draft){ b.disabled=true; tell(say,""); if(!(await openDraft(draft,id))){ tell(say,"Could not open the draft. Try again.",true); b.disabled=false; } return; }
+  if(b.dataset.pick){ const i=+b.dataset.pick; if(d.pick===i) delete d.pick; else d.pick=i; saveDrafts(); tell(say,""); cardPaint(c); if(c.classList.contains("fin")&&d.pick===1) c.querySelector("textarea").focus(); return; }
   const ap=b.dataset.ap;
-  if(ap==="no"||ap==="cancel"){ d.back=ap==="no"; saveDrafts(); say.textContent=""; cardPaint(c); c.querySelector(d.back?"textarea":'[data-ap="no"]').focus(); return; }      /* Send back first asks why */
+  if(ap==="no"||ap==="cancel"){ d.back=ap==="no"; saveDrafts(); tell(say,""); cardPaint(c); c.querySelector(d.back?"textarea":'[data-ap="no"]').focus(); return; }      /* Send back first asks why */
   if(ap==="yes"){                                                                /* the first approval: this device signs the draft she was shown */
-    cardBusy(c,true); say.textContent="Waiting for Face ID."; const s=await passSign("approver",id,draft);
+    cardBusy(c,true); tell(say,"Waiting for Face ID."); const s=await passSign("approver",id,draft);
     if(s.list) return cardDone(c,slot,"Approved",["Waiting for the owner’s final look."],s.list);
     if(await signFailed(c,s.why,"approver",draft)) return cardDone(c,slot,"Approved",["Waiting for the owner’s final look."],REQS);
     return;
   }
   if(ap==="send"){
-    const why=(d.text||"").trim(); if(!why) return; cardBusy(c,true); say.textContent="Sending."; const x=await relayPost("/approve/decline",{request:id,text:why});
+    const why=(d.text||"").trim(); if(!why) return; cardBusy(c,true); tell(say,"Sending."); const x=await relayPost("/approve/decline",{request:id,text:why});
     if(x.ok&&Array.isArray(x.j.requests)) return cardDone(c,slot,"Sent back",[`You wrote: “${why}”`,"This draft is stopped."],x.j.requests);
     cardBusy(c,false); if(x.status===404) return cardStale(id,slot,"This draft is no longer waiting, so nothing was sent back.");
-    say.textContent=x.status===0?"Could not reach the Haus. Try again.":"The Haus did not take that. Nothing was sent back. Try again in a moment."; return;
+    tell(say,x.status===0?"Could not reach the Haus. Try again.":"The Haus did not take that. Nothing was sent back. Try again in a moment.",true); return;
   }
   if(!b.classList.contains("askgo")) return;
   const fin=c.classList.contains("fin"), pick=d.pick, text=fin&&pick===0?"":(d.text||"").trim(), on=c.querySelector('[data-pick][aria-pressed="true"]'), label=on?on.textContent.trim():"";      /* a yes goes without the words she wrote under Not quite: the two would contradict each other */
   if(pick==null&&!text) return;
   const post=()=>relayPost(`/requests/${id}/reply`,pick==null?{text}:{text,pick}), r0=REQS.find(r=>r.id===id)||{};
-  cardBusy(c,true); say.textContent="Sending."; let r=await post(), signed=false;
+  cardBusy(c,true); tell(say,"Sending."); let r=await post(), signed=false;
   if(r.status===428){                                                            /* a yes that publishes needs this device's signature first */
-    if(!PASS.owner&&!PASS.approver){ cardBusy(c,false); say.textContent="This device is not enrolled yet, so it cannot approve. Ask for an enrollment code. Nothing was sent."; return; }
-    say.textContent="Waiting for Face ID."; const s=await passSign("owner",id,draft);
+    if(!PASS.owner&&!PASS.approver){ cardBusy(c,false); tell(say,"This device is not enrolled yet, so it cannot approve. Ask for an enrollment code. Nothing was sent.",true); return; }
+    tell(say,"Waiting for Face ID."); const s=await passSign("owner",id,draft);
     if(!s.list&&!(await signFailed(c,s.why,"owner",draft))) return;
-    signed=true; cardBusy(c,true); say.textContent="Sending."; r=await post();
+    signed=true; cardBusy(c,true); tell(say,"Sending."); r=await post();
   }
   if(r.ok&&Array.isArray(r.j.requests)) return fin&&pick===0?cardDone(c,slot,"Approved",["We’ll let you know when it’s live."],r.j.requests)
     :fin?cardDone(c,slot,"Sent back for changes",[`You wrote: “${text}”`],r.j.requests)
     :cardDone(c,slot,"Answer sent",[label&&`You chose “${label}.”`,text&&`You wrote: “${text}”`,r0.text&&"We’ll let you know when the change is ready."],r.j.requests);
   cardBusy(c,false); if(r.status===409||r.status===404) return cardStale(id,slot,"This question is no longer waiting for an answer.");
-  say.textContent=signed?"Your approval is signed, but the last step "+(r.status===0?"did not reach the Haus":"was not taken")+". Tap again to finish.":r.status===0?"Could not reach the Haus. Try again.":"The Haus did not take that answer. Try again in a moment.";
+  tell(say,signed?"Your approval is signed, but the last step "+(r.status===0?"did not reach the Haus":"was not taken")+". Tap again to finish.":r.status===0?"Could not reach the Haus. Try again.":"The Haus did not take that answer. Try again in a moment.",true);
 });
 /* A signature that did not go through: say which thing happened, on the card. When the signature may have arrived after all, look.
    Returns true only if it turns out to have been recorded. */
 async function signFailed(c,why,role,draft){
-  const id=c.dataset.appr||c.dataset.id, say=c.querySelector(".cardsay"), msg=SIGN_SAY[why]||SIGN_SAY.refused; say.textContent=msg;
+  const id=c.dataset.appr||c.dataset.id, say=c.querySelector(".cardsay"), msg=SIGN_SAY[why]||SIGN_SAY.refused; tell(say,msg,why!=="unsure");      /* "unsure" is still looking */
   if(why==="unsure"){
     let l=null; try{ const r=await fetch(`${RELAY}/requests`,{headers:relayHead(),cache:"no-store"}); if(r.ok) l=(await r.json()).requests||[]; }catch(e){}
     const r=l&&l.find(x=>x.id===id), g=r&&r.sigs&&r.sigs[role]; if(g&&g.draft===draft){ REQS=l; return true; }
-    say.textContent=l?"Your approval did not arrive. Try again.":"Could not reach the Haus, so it is not known whether your approval arrived. Try again in a moment.";
+    tell(say,l?"Your approval did not arrive. Try again.":"Could not reach the Haus, so it is not known whether your approval arrived. Try again in a moment.",true);
   }
   cardBusy(c,false); if(why==="replaced"||why==="gone") cardStale(id,c.dataset.appr?"appr":"ask",msg);
   return false;
@@ -3340,7 +3346,7 @@ async function openRequests(again){
   if($("reqBox").open){ reqFresh(); return; }
   if(!again) freshSheet("req");
   clearInterval(reqTick); reqTick=setInterval(()=>{ if($("reqBox").open&&!document.hidden) reqFresh(); },20000);
-  $("reqSay").textContent=$("reqFootSay").textContent=""; reqAll=newsAll=false; reqFormShow(!reqShut&&!!($("reqText").value.trim()||reqShot)); if(REQS.length) drawRequests(REQS); pushPaint(); $("reqBox").showModal(); $("reqBox").scrollTop=0;
+  tell($("reqSay"),""); tell($("reqFootSay"),""); reqAll=newsAll=false; reqFormShow(!reqShut&&!!($("reqText").value.trim()||reqShot)); if(REQS.length) drawRequests(REQS); pushPaint(); $("reqBox").showModal(); $("reqBox").scrollTop=0;
   reqLast=""; await reqFresh(); draftBack();
 }
 /* Back from a draft. If the page had to load again, Messages reopens (see reopenSheet) at the card she left. If the page was only
@@ -3360,7 +3366,7 @@ function drawMic(busy){
   const m=MIC||{}, have=m.have, want=m.want, cur=have?Math.round(have.gain):null, wish=want?want.gain:null;
   const pending=wish!=null&&cur!=null&&wish!==cur&&(!have||new Date(want.at)>new Date(have.at)-12e4);
   $("micSteps").innerHTML=(m.steps||[12,24,36,48]).filter(g=>MIC_WORDS[g]).map(g=>`<button type="button" data-gain="${g}" aria-pressed="${(pending?wish:cur)===g}"${busy?" disabled":""}>${MIC_WORDS[g][0]}<small>${MIC_WORDS[g][1]}</small></button>`).join("");
-  $("micSay").textContent=busy?"Sending…":pending?`Changing to ${micName(wish)}. The microphone takes it up within a minute or two.`:cur!=null?`The microphone is on ${micName(cur)}.`:"Waiting to hear from the microphone.";
+  tell($("micSay"),busy?"Sending…":pending?`Changing to ${micName(wish)}. The microphone takes it up within a minute or two.`:cur!=null?`The microphone is on ${micName(cur)}.`:"Waiting to hear from the microphone.");
   $("micFacts").textContent=have?`Last report ${ago(have.at)} · loudest lately ${Math.round(have.peak)} dB (0 is the ceiling) · distorted moments counted: ${have.clips}`:"";
 }
 async function loadMic(){ try{ const r=await fetch(`${RELAY}/mic`); if(r.ok){ MIC=await r.json(); drawMic(); } }catch(e){} }
@@ -3370,8 +3376,8 @@ $("micSteps").addEventListener("click",async e=>{
   drawMic(true);
   try{ const r=await fetch(`${RELAY}/mic`,{method:"PUT",headers:relayHead(),body:JSON.stringify({gain:+b.dataset.gain})});
     if(r.ok){ const j=await r.json(); MIC={steps:(MIC&&MIC.steps)||[12,24,36,48],want:j.want,have:j.have}; drawMic(); }
-    else{ drawMic(); $("micSay").textContent=r.status===429?"That is enough changes for one day. Try again tomorrow.":"Could not send that just now."; }
-  }catch(err){ drawMic(); $("micSay").textContent="Could not send that just now."; }
+    else{ drawMic(); tell($("micSay"),r.status===429?"That is enough changes for one day. Try again tomorrow.":"Could not send that just now.",true); }
+  }catch(err){ drawMic(); tell($("micSay"),"Could not send that just now.",true); }
 });
 $("micBtn").onclick=openMic;
 let reqSwitching=false;
@@ -3380,12 +3386,12 @@ $("reqBtn").onclick=()=>{ $("setBox").close(); openRequests(); }; $("reqToSet").
 const reqCount=()=>{ $("reqCount").textContent=$("reqText").value.length+" / 500"; };
 $("reqText").oninput=()=>{ reqCount(); DRAFTS.new={text:$("reqText").value}; saveDrafts(); };
 if(DRAFTS.new&&DRAFTS.new.text){ $("reqText").value=DRAFTS.new.text; reqCount(); }      /* words she had begun before the page loaded again */
-const reqFormEmpty=()=>{ setShot(null); $("reqText").value=""; reqCount(); delete DRAFTS.new; saveDrafts(); $("reqSay").textContent=$("reqPicSay").textContent=""; };
+const reqFormEmpty=()=>{ setShot(null); $("reqText").value=""; reqCount(); delete DRAFTS.new; saveDrafts(); tell($("reqSay"),""); tell($("reqPicSay"),""); };
 /* Cancel folds the form away and keeps her words, in case the tap was a slip; an untouched correction is simply dropped. */
-$("reqNo").onclick=()=>{ if($("reqText").value===$("reqText").dataset.lead) reqFormEmpty(); reqShut=true; $("reqSay").textContent=""; reqFormShow(false); $("reqNew").focus(); };
+$("reqNo").onclick=()=>{ if($("reqText").value===$("reqText").dataset.lead) reqFormEmpty(); reqShut=true; tell($("reqSay"),""); reqFormShow(false); $("reqNew").focus(); };
 $("reqSend").onclick=async()=>{
-  const text=$("reqText").value.trim(), say=$("reqSay"); if(text.length<4){ say.textContent="Write a few words first."; $("reqText").focus(); return; }
-  reqSending=true; sendPaint(); say.textContent="Sending.";
+  const text=$("reqText").value.trim(), say=$("reqSay"); if(text.length<4){ tell(say,"Write a few words first.",true); $("reqText").focus(); return; }
+  reqSending=true; sendPaint(); tell(say,"Sending.");
   const r=await relayPost("/requests",reqShot?{text,jpeg:reqShot}:{text});
   if(r.ok&&Array.isArray(r.j.requests)){                                /* a receipt where the form was; the request itself is now under In progress */
     const done=$("reqDone"); done.dataset.was=text; done.innerHTML=`<b>${IC_TICK}Request sent</b><p>${esc(text)}</p><p>Received at ${clock(Date.now())}</p><button class="btn" type="button">Send a correction</button>`;
@@ -3393,9 +3399,9 @@ $("reqSend").onclick=async()=>{
   }
   else if(r.status===429){                                            /* the relay says when one more is allowed; what she wrote stays in the box */
     const at=+r.j.next, when=at>Date.now()?clock(at)+(new Date(at).toDateString()===new Date().toDateString()?"":" tomorrow"):"";
-    say.textContent=when?"That is the limit for one day. You can send another after "+when+".":"That is the limit for one day. Try again later.";
+    tell(say,when?"That is the limit for one day. You can send another after "+when+".":"That is the limit for one day. Try again later.",true);
   }
-  else say.textContent=(r.status===0?"Could not reach the Haus.":"That did not go through.")+" Your words"+(reqShot?" and your picture":"")+" are still here. Try again in a moment.";
+  else tell(say,(r.status===0?"Could not reach the Haus.":"That did not go through.")+" Your words"+(reqShot?" and your picture":"")+" are still here. Try again in a moment.",true);
   reqSending=false; sendPaint();
 };
 /* A request cannot be changed once sent, so a correction is a new request that opens with the earlier one quoted. */
@@ -3457,7 +3463,7 @@ function passKnown(ids){
 function passListDraw(){
   const mine=new Set(Object.values(PASS)), can=!!PASS.approver, ul=$("passList");            /* only a first-tier device manages the list */
   ul.hidden=$("passListName").hidden=!passRowsSeen.length;
-  ul.innerHTML=passRowsSeen.map(d=>d.gone?`<li class="gone" tabindex="-1"><span class="rw"><b>${esc(d.name)}</b><small>Removed. It can no longer approve.</small></span></li>`:`<li data-id="${esc(d.id)}"><span class="rw"><b>${esc(d.name)}${mine.has(d.id)?" (this device)":""}</b><small>${d.role==="owner"?"Gives the final yes on a change":"Full access: approves drafts, gives the final yes, manages devices"} · since ${new Date(d.since).toLocaleDateString([], {month:"short",day:"numeric"})}</small></span>${can?`<button class="btn" type="button" data-rm="1" aria-expanded="false"><span>Remove</span><span class="vh"> ${esc(d.name)}</span></button>`:""}<p class="rmsay" role="status"></p>${can?`<button class="btn rmgo" type="button" data-rmgo="1" hidden>Remove<span class="vh"> ${esc(d.name)}</span> with Face ID</button>`:""}</li>`).join("");
+  ul.innerHTML=passRowsSeen.map(d=>d.gone?`<li class="gone" tabindex="-1"><span class="rw"><b>${esc(d.name)}</b><small>Removed. It can no longer approve.</small></span></li>`:`<li data-id="${esc(d.id)}"><span class="rw"><b>${esc(d.name)}${mine.has(d.id)?" (this device)":""}</b><small>${d.role==="owner"?"Gives the final yes on a change":"Full access: approves drafts, gives the final yes, manages devices"} · since ${new Date(d.since).toLocaleDateString([], {month:"short",day:"numeric"})}</small></span>${can?`<button class="btn" type="button" data-rm="1" aria-expanded="false"><span>Remove</span><span class="vh"> ${esc(d.name)}</span></button>`:""}${can?`<p class="rmq" role="status"></p><p class="rmsay said" role="status"></p><button class="btn rmgo" type="button" data-rmgo="1" hidden><span>Remove<span class="vh"> ${esc(d.name)}</span> with Face ID</span></button>`:""}</li>`).join("");
 }
 async function passListPaint(){
   if(!RELAY||!ownerKey) return;
@@ -3484,7 +3490,7 @@ async function pushPaint(){
   $("pushAskSay").textContent=s==="home"?"To get a notification when there is an answer for you, add this page to your Home Screen and open it from there.":"Get a notification when there is a question for you, or news.";
 }
 async function pushSet(want){
-  const b=$("pushBtn"); b.disabled=$("pushAskGo").disabled=true; $("pushSay").textContent=""; let ok=true;
+  const b=$("pushBtn"); b.disabled=$("pushAskGo").disabled=true; tell($("pushSay"),""); let ok=true;
   try{
     if(!want){ const sub=await soon(pushSub(),5000); if(sub){ await fetch(`${RELAY}/push/unsubscribe`,{method:"POST",headers:relayHead(),body:JSON.stringify({endpoint:sub.endpoint})}).catch(()=>{}); await sub.unsubscribe(); } }
     else{
@@ -3498,11 +3504,11 @@ async function pushSet(want){
     }
   }catch(e){ ok=false; }
   $("pushAskGo").disabled=false; await pushPaint();
-  if(!ok){ const t=want?"Could not turn that on. Try again.":"Could not turn that off. Try again."; if(!$("setBox").open) toast(t); else if(!b.disabled) $("pushSay").textContent=t; }      /* said under the switch when that is where she tapped; a switch that is now blocked already says why */
+  if(!ok){ const t=want?"Could not turn that on. Try again.":"Could not turn that off. Try again."; if(!$("setBox").open) toast(t); else if(!b.disabled) tell($("pushSay"),t,true); }      /* said under the switch when that is where she tapped; a switch that is now blocked already says why */
   return ok;
 }
 $("pushBtn").onclick=()=>pushSet($("pushBtn").getAttribute("aria-checked")!=="true");
-$("pushAskGo").onclick=async()=>{ $("reqFootSay").textContent=""; $("reqFootSay").textContent=(await pushSet(true))?"Notifications are on.":"Could not turn that on. Try again."; };      /* said in the sheet, where she tapped */
+$("pushAskGo").onclick=async()=>{ tell($("reqFootSay"),""); const ok=await pushSet(true); tell($("reqFootSay"),ok?"Notifications are on.":"Could not turn that on. Try again.",!ok); };      /* said in the sheet, where she tapped */
 $("pushAskNo").onclick=()=>{ try{localStorage.setItem("haus-push-later","1")}catch(e){} $("pushAsk").hidden=true; };
 /* The relay is told which passkey this phone enrolled, if any, so each notification can go to the phones it is meant for. */
 const passMine=()=>PASS.approver||PASS.owner||"", pushSay=sub=>({...sub.toJSON(),pass:passMine()});
@@ -3520,7 +3526,7 @@ if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("messa
 document.querySelectorAll("dialog").forEach(d=>{
   /* a sheet opened by touch should not draw a focus ring around its close button; a keyboard keeps its starting point */
   const show=d.showModal.bind(d); d.showModal=()=>{ show(); const a=document.activeElement; if(a&&a!==d&&d.contains(a)&&matchMedia("(pointer:coarse)").matches) a.blur(); };
-  const x=document.createElement("button"); x.type="button"; x.className="dlgx"; x.setAttribute("aria-label","Close");
+  const x=document.createElement("button"); x.type="button"; x.className="ibtn dlgx"; x.setAttribute("aria-label","Close");
   x.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'; x.onclick=e=>{ e.stopPropagation(); d.close(); }; d.prepend(x);
   const out=e=>{ const r=d.getBoundingClientRect(); return e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom); };
   let down=false; d.addEventListener("pointerdown",e=>{ down=out(e); });        /* a drag that began inside (selecting text) never closes it */
@@ -3557,17 +3563,17 @@ $("sFeedW").addEventListener("click",()=>{ range="all"; sumFeedAll=true; paintRa
 /* the round arrow at the top of Requests and Settings: load the newest page and come back to the same sheet */
 document.querySelectorAll(".sheetref").forEach(b=>b.addEventListener("click",async()=>{ b.disabled=true; b.classList.add("busy"); try{ sessionStorage.setItem(REOPEN,b.dataset.ref); }catch(e){} try{ await fetch(location.href.split("#")[0],{cache:"reload"}); }catch(e){} location.reload(); }));
 $("passList").addEventListener("click",async e=>{
-  const b=e.target.closest("button"), ul=$("passList"); if(!b||ul.dataset.busy) return; const li=b.closest("li"), id=li.dataset.id, d=passRowsSeen.find(x=>x.id===id)||{}, say=li.querySelector(".rmsay");
-  const shut=x=>{ x.classList.remove("asking"); const r=x.querySelector("[data-rm]"); r.firstChild.textContent="Remove"; r.setAttribute("aria-expanded","false"); x.querySelector(".rmgo").hidden=true; x.querySelector(".rmsay").textContent=""; };
+  const b=e.target.closest("button"), ul=$("passList"); if(!b||ul.dataset.busy) return; const li=b.closest("li"), id=li.dataset.id, d=passRowsSeen.find(x=>x.id===id)||{}, say=li.querySelector(".rmsay"), ask=li.querySelector(".rmq");
+  const shut=x=>{ x.classList.remove("asking"); const r=x.querySelector("[data-rm]"); r.firstChild.textContent="Remove"; r.setAttribute("aria-expanded","false"); x.querySelector(".rmgo").hidden=true; x.querySelector(".rmq").textContent=""; tell(x.querySelector(".rmsay"),""); };
   if(b.dataset.rm){
     const open=li.classList.contains("asking"); ul.querySelectorAll("li.asking").forEach(shut); if(open) return;            /* "Keep", where "Remove" was; one question at a time */
     li.classList.add("asking"); b.firstChild.textContent="Keep"; b.setAttribute("aria-expanded","true"); li.querySelector(".rmgo").hidden=false;
-    say.textContent="Remove “"+(d.name||"this device")+"”? "+(Object.values(PASS).includes(id)?"That is this device. It will no longer be able to approve, or to remove devices.":"It will no longer be able to approve."); return;
+    ask.textContent="Remove “"+(d.name||"this device")+"”? "+(Object.values(PASS).includes(id)?"That is this device. It will no longer be able to approve, or to remove devices.":"It will no longer be able to approve."); return;
   }
   if(!b.dataset.rmgo) return;
-  ul.dataset.busy="1"; li.querySelectorAll("button").forEach(x=>{ x.disabled=true; }); say.textContent="Waiting for Face ID.";
+  ul.dataset.busy="1"; li.querySelectorAll("button").forEach(x=>{ x.disabled=true; }); tell(say,"Waiting for Face ID.");
   const bad=await passRemove(id); delete ul.dataset.busy;
-  if(bad){ li.querySelectorAll("button").forEach(x=>{ x.disabled=false; }); say.textContent=bad; return; }            /* the row stays open: she can try again, or keep it */
+  if(bad){ li.querySelectorAll("button").forEach(x=>{ x.disabled=false; }); tell(say,bad,true); return; }            /* the row stays open: she can try again, or keep it */
   d.gone=true; passKnown(Object.fromEntries(passRowsSeen.filter(x=>!x.gone).map(x=>[x.id,1]))); passListDraw();
   const g=[...ul.children][passRowsSeen.indexOf(d)]; if(g) g.focus();
   if(REQS.length) drawRequests(REQS);
@@ -3576,23 +3582,23 @@ $("passAskGo").onclick=()=>$("passBtn").click();
 $("passAskNo").onclick=()=>{ try{localStorage.setItem("haus-pass-later","1")}catch(e){} $("passAsk").hidden=true; };
 $("passAgain").onclick=()=>$("passBtn").click();
 const passStep=n=>{ $("passStep1").hidden=n!==1; $("passStep2").hidden=n!==2; $("passTitle").textContent=n===1?"Set up approvals":"Name this device"; };
-$("passBtn").addEventListener("click",()=>{ passWait=null; $("passCode").value=""; $("passSay").textContent=$("passDone").textContent=""; passStep(1); $("passBox").showModal(); });
+$("passBtn").addEventListener("click",()=>{ passWait=null; $("passCode").value=""; tell($("passSay"),""); $("passDone").textContent=""; passStep(1); $("passBox").showModal(); });
 $("passCode").addEventListener("keydown",e=>{ if(e.key==="Enter") $("passNext").click(); });
 $("setBox").addEventListener("close",()=>{ $("passDone").textContent=""; });
 $("passBox").addEventListener("click",async e=>{
   const b=e.target.closest("button"); if(!b) return; const say=$("passSay");
   if(b.dataset.act==="close"){ $("passBox").close(); return; }
   if(b.id==="passNext"){
-    const code=$("passCode").value.replace(/[\s-]/g,""); if(!/^\d{8}$/.test(code)){ say.textContent="The code is exactly eight digits."; $("passCode").focus(); return; }       /* spaces and dashes are how a code gets read out; anything else is not the code */
-    b.disabled=true; say.textContent="Checking the code."; const bad=await passBegin(code); b.disabled=false;
-    if(bad){ say.textContent=bad; return; }
+    const code=$("passCode").value.replace(/[\s-]/g,""); if(!/^\d{8}$/.test(code)){ tell(say,"The code is exactly eight digits.",true); $("passCode").focus(); return; }       /* spaces and dashes are how a code gets read out; anything else is not the code */
+    b.disabled=true; tell(say,"Checking the code."); const bad=await passBegin(code); b.disabled=false;
+    if(bad){ tell(say,bad,true); return; }
     $("passName").value=(passWait&&passWait.name)||"";                          /* the name suggested with the code; she may change it */
-    say.textContent=""; passStep(2); $("passGo").focus();
+    tell(say,""); passStep(2); $("passGo").focus();
   }else if(b.id==="passGo"){
-    b.disabled=true; say.textContent=passWait&&passWait.made?"Sending.":"Waiting for Face ID."; const bad=await passFinish($("passName").value.trim()); b.disabled=false;       /* nothing is awaited before the passkey call: the tap is still fresh */
-    if(bad){ say.textContent=bad; if(!passWait){ $("passCode").value=""; passStep(1); } return; }       /* a used-up code goes back to the first step, with the reason still showing */
+    b.disabled=true; tell(say,passWait&&passWait.made?"Sending.":"Waiting for Face ID."); const bad=await passFinish($("passName").value.trim()); b.disabled=false;       /* nothing is awaited before the passkey call: the tap is still fresh */
+    if(bad){ tell(say,bad,true); if(!passWait){ $("passCode").value=""; passStep(1); } return; }       /* a used-up code goes back to the first step, with the reason still showing */
     $("passBox").close(); passPaint(); passListPaint(); pushSync(); if(REQS.length) drawRequests(REQS);
-    if($("setBox").open) $("passDone").textContent="This device is set up. It is on the list below."; else toast("This device is set up for approvals.");       /* said in Settings when that is where she started */
+    if($("setBox").open) $("passDone").innerHTML="<b>This device is set up.</b> It is on the list below."; else toast("This device is set up for approvals.");       /* said in Settings when that is where she started */
   }
 });
 ["setList","setAbout"].forEach(id=>$(id).addEventListener("click",e=>{ if(e.target.closest("button")) $("setBox").close(); },true));   /* the sheet steps aside for what it opens; enrollment opens on top of Settings instead, so closing it lands back here */
