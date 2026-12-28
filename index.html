@@ -3051,7 +3051,7 @@ const reqState=r=>{ const g=r.sigs||{}, p=r.proposal, a=askOf(r), on=x=>!!(p&&x&
   if(r.status==="live") return r.kind&&!(r.thread||[]).length?"New on your page":"Live"; if(r.status==="declined") return "Couldn’t make this change";
   if(apprOf(r)||(a&&a.q.draft&&(PASS.owner||PASS.approver))) return "Waiting for your approval";
   if(a) return a.q.draft?"Waiting for final approval":"Waiting for your answer";
-  if(on(g.owner)) return "Approved"; if(on(g.approver)) return "Waiting for final approval"; if(p&&!p.declined) return "Under review";      /* a draft waits for a first approval this device cannot give */
+  if(on(g.owner)) return "Approved"; if(on(g.approver)) return "Waiting for final approval"; if(p&&!p.declined) return PASS.approver&&p.lane==="hers"?"The owner’s to approve":"Under review";      /* a draft waits for a first approval this device cannot give, or (in the owner's own lane) needs none */
   return {considering:"Under review",answered:"Answer received",building:"Being built",ready:"Being built"}[r.status]||(r.kind?"New on your page":"Received"); };
 /* A request may come back with a question: a few words, sometimes two or three choices with a mock picture each.
    She answers once, by picking, writing, or both. The gear shows how many questions are waiting. */
@@ -3106,8 +3106,8 @@ const SIGN_SAY={canceled:"Face ID was canceled or did not finish. Nothing was se
   offline:"Could not reach the Haus. Nothing was sent. Try again.",replaced:"There is a newer draft to review. Nothing was sent.",gone:"This draft is no longer waiting. Nothing was sent.",
   early:"This draft is not ready for your approval yet. Nothing was sent.",device:"This device is not set up for this step. Nothing was sent.",slow:"That took too long, so nothing was sent. Try again.",
   refused:"The Haus did not accept the approval. Nothing was recorded.",unsure:"Could not reach the Haus. Checking whether your approval went through."};
-/* a draft put forward that this device may approve: not yet signed by an approver, not sent back */
-const apprOf=r=>{ const p=r.proposal; return PASS.approver&&p&&!p.declined&&!(r.sigs&&r.sigs.approver&&r.sigs.approver.draft===p.draft)?p:null; };
+/* a draft put forward that this device may approve: not yet signed by an approver, not sent back, and not in the owner's own lane (that one needs no first approval) */
+const apprOf=r=>{ const p=r.proposal; return PASS.approver&&p&&!p.declined&&p.lane!=="hers"&&!(r.sigs&&r.sigs.approver&&r.sigs.approver.draft===p.draft)?p:null; };
 const IC_TICK='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', IC_CHEV='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 const dayOf=t=>new Date(t).toLocaleDateString([], {month:"short",day:"numeric"});
 /* Which draft she has been to see, by request, for this visit to the page. A newer draft on the same request is not "viewed". */
