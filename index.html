@@ -3517,7 +3517,7 @@ async function pushSet(want){
     }
   }catch(e){ ok=false; }
   $("pushAskGo").disabled=false; await pushPaint();
-  if(!ok){ const t=want?"Could not turn that on. Try again.":"Could not turn that off. Try again."; if(!$("setBox").open) toast(t); else if(!b.disabled) tell($("pushSay"),t,true); }      /* said under the switch when that is where she tapped; a switch that is now blocked already says why */
+  if(!ok&&$("setBox").open&&!b.disabled) tell($("pushSay"),want?"Could not turn that on. Try again.":"Could not turn that off. Try again.",true);      /* said under the switch when that is where she tapped (a switch that is now blocked already says why); the invitation in Messages says it itself */
   return ok;
 }
 $("pushBtn").onclick=()=>pushSet($("pushBtn").getAttribute("aria-checked")!=="true");
@@ -3538,7 +3538,7 @@ if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("messa
 /* Every sheet closes the same way: the X in its top right corner, a click or tap outside it, or Escape. */
 document.querySelectorAll("dialog").forEach(d=>{
   /* a sheet opened by touch should not draw a focus ring around its close button; a keyboard keeps its starting point */
-  const show=d.showModal.bind(d); d.showModal=()=>{ show(); const a=document.activeElement; if(a&&a!==d&&d.contains(a)&&matchMedia("(pointer:coarse)").matches) a.blur(); };
+  const show=d.showModal.bind(d); d.showModal=()=>{ show(); d._at=++toast.n; const a=document.activeElement; if(a&&a!==d&&d.contains(a)&&matchMedia("(pointer:coarse)").matches) a.blur(); };
   const x=document.createElement("button"); x.type="button"; x.className="ibtn dlgx"; x.setAttribute("aria-label","Close");
   x.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'; x.onclick=e=>{ e.stopPropagation(); d.close(); }; d.prepend(x);
   const out=e=>{ const r=d.getBoundingClientRect(); return e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom); };
@@ -3664,7 +3664,9 @@ function heardNext(){
 }
 $("heard").addEventListener("click",e=>{ e.preventDefault(); clearTimeout(HEARD.t); HEARD.q.length=0; HEARD.busy=false; $("heard").classList.remove("show");
   if(current()!=="now") location.hash="#now"; setTimeout(()=>scrollTo({top:0,behavior:calm.matches?"auto":"smooth"}),60); });
-function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("show"),2200); }
+/* A sheet is drawn above everything else on the page, so a toast said while one is open goes inside the topmost open sheet; otherwise it would be said underneath it, unseen. */
+toast.n=0;
+function toast(t){ const el=$("toast"), top=[...document.querySelectorAll("dialog[open]")].sort((a,b)=>(b._at||0)-(a._at||0))[0]||document.body; if(el.parentNode!==top) top.appendChild(el); el.textContent=t; el.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("show"),2200); }
 async function shareNow(){
   const url=shareLink(), nm=birdId()&&$("v-bird").dataset.id===birdId()&&$("bSci").textContent?$("bName").textContent:"";
   const data={title:nm?nm+" at PrescottHaus":"PrescottHaus birds", text:nm?nm+", heard at the Haus":"Hear who is singing at the Haus", url};
