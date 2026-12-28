@@ -3485,7 +3485,7 @@ function passListDraw(){
 async function passListPaint(){
   if(!RELAY||!ownerKey) return;
   try{ const r=await fetch(RELAY+"/passkeys",{headers:relayHead()}); if(!r.ok) return; const j=await r.json(); passRowsSeen=j.list||[]; passKnown(j.ids||{}); }catch(e){ return; }
-  passListDraw();
+  if(!$("passList").dataset.busy) passListDraw();      /* a row waiting on Face ID is left as it is; it is drawn again when that ends */
 }
 /* "" once the device is off the list, else the sentence for its row */
 async function passRemove(id){
@@ -3591,8 +3591,9 @@ $("passList").addEventListener("click",async e=>{
   ul.dataset.busy="1"; li.querySelectorAll("button").forEach(x=>{ x.disabled=true; }); tell(say,"Waiting for Face ID.");
   const bad=await passRemove(id); delete ul.dataset.busy;
   if(bad){ li.querySelectorAll("button").forEach(x=>{ x.disabled=false; }); tell(say,bad,true); return; }            /* the row stays open: she can try again, or keep it */
-  d.gone=true; passKnown(Object.fromEntries(passRowsSeen.filter(x=>!x.gone).map(x=>[x.id,1]))); passListDraw();
-  const g=[...ul.children][passRowsSeen.indexOf(d)]; if(g) g.focus();
+  const off=passRowsSeen.find(x=>x.id===id); if(off) off.gone=true;      /* found again by its id: the list may have been fetched afresh while Face ID was up */
+  passKnown(Object.fromEntries(passRowsSeen.filter(x=>!x.gone).map(x=>[x.id,1]))); passListDraw();
+  const g=off&&[...ul.children][passRowsSeen.indexOf(off)]; if(g) g.focus();
   if(REQS.length) drawRequests(REQS);
 });
 $("passAskGo").onclick=()=>$("passBtn").click();
