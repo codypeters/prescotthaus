@@ -244,10 +244,10 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 .shot .pic{display:block;width:100%;aspect-ratio:1/1;padding:0;border:0;border-radius:0;background:var(--rule);color:var(--muted);font:400 12px/1.4 var(--mono);cursor:zoom-in;overflow:hidden}
 .shot .pic img{display:block;width:100%;height:100%;object-fit:cover}
 .shot .pic.hasclip,.shot.is-pub .pic,.shot.is-priv .pic{position:relative}
-/* With her link, a card shows at a glance whether everyone sees the photo: a solid green frame and "Public", or a dashed frame and "Only you". */
+/* With her link, a card shows at a glance whether everyone sees the photo: a solid green frame and "Public", or a dashed frame and "Only you".
+   That label is the one marker. A private photo is shown at full strength: private is a finished state, not one waiting to be published. */
 .shot.is-pub .pic{box-shadow:inset 0 0 0 4px var(--jay)}
 .shot.is-priv .pic{box-shadow:none;outline:2px dashed var(--muted);outline-offset:-2px}
-.shot.is-priv .pic img{opacity:.82}
 .shot.is-pub .pic::before,.shot.is-priv .pic::before{position:absolute;left:8px;top:8px;z-index:1;padding:4px 7px;border-radius:0;font:600 10.5px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase}
 .shot.is-pub .pic::before{content:"Public";background:var(--jay);color:var(--paper)}
 .shot.is-priv .pic::before{content:"Only you";background:rgba(10,20,26,.72);color:#fff}
@@ -256,18 +256,16 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 .shot figcaption{border-bottom:1px solid var(--rule);padding:9px 0 10px}
 .shot .nm{display:block;font:800 15.5px/1.1 var(--display);letter-spacing:-.015em}
 .shot .n{display:block;font:400 12px/1.35 var(--mono);color:var(--muted);margin-top:4px}
-.shot .choose{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
-.shot .choose .pill{color:var(--ink);border-color:var(--ink)}
-.shot .choose .go{background:var(--ink);color:var(--paper)}
-.shot .choose .pill:disabled{opacity:.5;cursor:default}
-.shot .ask{flex:1 0 100%;font:400 12.5px/1.45 var(--mono);color:var(--muted);margin:0}
-/* A tag states something; a button does something. Tags are flat: no outline, square, small capitals with a mark in front. Only buttons are rounded and outlined. */
-.shot .seen{display:block;margin-top:8px;padding:0;border:0;border-radius:0;font:600 10.5px/1.3 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
-.shot .seen::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border:1.5px dashed var(--muted);box-sizing:border-box}
-.shot .seen.pub{color:var(--jay)}
-.shot .seen.pub::before{border:0;background:var(--jay)}
+/* One quiet action on a card. What it did is said under it, in plain text. Deleting, and the question before making a photo public, live in the photo's sheet. */
+.shot .choose{display:flex;margin-top:11px}
+.shot .choose .btn{max-width:100%}
+.shot .said{display:block;font:400 13px/1.4 var(--body);color:var(--muted)}
+.shot .said:not(:empty){margin-top:8px}
 .sec .note.onpage{margin-top:18px}
-#picBox{width:min(94vw,600px);max-height:92vh;border:1px solid var(--ink);border-radius:10px;padding:16px;background:var(--sheet);color:var(--ink)}
+/* The photo's sheet. It hangs from the top of the screen and grows downward, so the picture under its header stays in one place
+   while the controls below it change. Its layout follows one attribute, data-mode: still, play, pause, crop, ask, gone. */
+#picBox{width:calc(100vw - 24px);max-width:600px;max-height:92vh;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));margin:calc(12px + env(safe-area-inset-top)) auto auto;border:1px solid var(--ink);border-radius:10px;padding:16px;background:var(--sheet);color:var(--ink)}
+@media (min-width:700px){#picBox{margin-top:6vh;max-height:88vh}}
 #picBox::backdrop,#passBox::backdrop{background:rgba(10,20,26,.55)}
 #passBox{width:min(94vw,440px);border:1px solid var(--ink);border-radius:10px;padding:16px;background:var(--sheet);color:var(--ink)}
 #passBox h3{font:800 22px/1 var(--display);letter-spacing:-.02em;margin:0 0 10px}
@@ -278,31 +276,91 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 #passBox #passCode::placeholder{letter-spacing:.04em}
 .passacts{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin:16px 0 0}
 #passBox #passSay{min-height:1.4em;margin:12px 0 0;color:var(--ink)}
-#picBox img{display:block;width:100%;max-height:60vh;object-fit:contain;background:var(--rule);margin:0 0 14px;min-height:120px}
-#picBox video{display:block;width:100%;max-height:60vh;background:#000;margin:0;cursor:pointer}
-#picBox .vidwrap{margin:0 0 14px}
-#picBox .vidpic{position:relative}
-#picBox .vidbar{display:block;width:100%;margin:10px 0 0;accent-color:var(--jay);touch-action:none}
-#picBox .vidacts{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:10px 0 0}
-#picBox .vidacts small{font:400 12.5px/1.45 var(--mono);color:var(--muted);flex:1 1 180px}
-#picBox .vidpic{overflow:hidden}
-#picBox .vidframe{position:absolute;box-sizing:border-box;border:2px solid #fff;box-shadow:0 0 0 2000px rgba(10,20,26,.5);pointer-events:none}
-#picBox .vidframe[hidden],#picBox .vidsize[hidden]{display:none}
-#picBox .vidsize{display:flex;align-items:center;gap:10px;margin:10px 0 0;font:400 12.5px/1 var(--mono);color:var(--muted)}
-#picBox .vidsize input{flex:1;accent-color:var(--jay);touch-action:none}
-#picBox .vidpic.picking video{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair;outline:2px solid var(--jay);outline-offset:-2px}
-#picBox .vidpic button{position:absolute;right:8px;bottom:8px;min-height:0;padding:6px 11px;border:0;border-radius:999px;background:rgba(10,20,26,.72);color:#fff;font:400 12px/1.2 var(--mono)}
-#picBox .vidwrap .paused{position:absolute;left:8px;bottom:8px;padding:6px 11px;border-radius:999px;background:rgba(10,20,26,.72);color:#fff;font:400 12px/1.2 var(--mono);pointer-events:none}
-#picBox .picclip{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px}
-#picBox img[hidden],#picBox .picclip[hidden]{display:none}
-#picBox .picclip small{font:400 12.5px/1.45 var(--mono);color:var(--muted)}
-#picBox h3{font:800 24px/1 var(--display);letter-spacing:-.02em;margin:0 0 6px}
+#picBox .pichead{min-height:44px;margin:0 0 12px}
+#picBox h3{font:800 24px/1.05 var(--display);letter-spacing:-.02em;margin:2px 0 0}
+#picBox .picsci{margin:4px 0 0;font:italic 400 14px/1.3 var(--body);color:var(--muted)}      /* the scientific name stays right under the common name */
+#picBox .picwhen{position:relative;margin:4px 0 0;font:400 12.5px/1.5 var(--mono);color:var(--muted)}
+#picBox .picwhen b{display:none;position:absolute;left:0;top:0;font-weight:400}
+#picBox[data-mode="crop"] .picwhen span{visibility:hidden}                                   /* while she crops, the short visibility word stands where the date was: the header keeps its height */
+#picBox[data-mode="crop"] .picwhen b{display:block}
+#picBox .picmain{clear:both}
 #picBox p{margin:0 0 10px;font-size:15px;color:var(--muted)}
-#picBox .picwhen{font:400 12.5px/1.5 var(--mono)}
 #picBox a{color:var(--ink);text-underline-offset:3px}
-#picBox .reqrow{flex-wrap:wrap;margin-bottom:0}
-#picBox .reqrow small{line-height:1.45;flex:1 1 200px}
-#picBox .reqrow span{margin-left:auto}
+#picBox #picImg{display:block;width:100%;max-height:60vh;object-fit:contain;background:var(--rule);margin:0 0 12px;min-height:120px}
+#picBox video{display:block;width:100%;aspect-ratio:16/9;max-height:60vh;background:#000;margin:0;cursor:pointer}
+#picBox .vidwrap{margin:0 0 12px}
+#picBox .vidpic{position:relative;overflow:hidden}
+#picBox #picImg[hidden],#picBox .picclip[hidden],#picBox .picown[hidden],#picBox .picdel[hidden],#picBox .picsci[hidden]{display:none}
+#picBox .picclip{margin:0 0 12px}
+/* what just happened is said in the sheet, beside the thing it happened to */
+#picBox .picnote{margin:0 0 10px;font:400 13.5px/1.45 var(--body);color:var(--muted)}
+#picBox .picnote:empty{margin:0}
+#picBox .picnote b{font-weight:600;color:var(--ink)}
+#picBox .picnote.bad,#picBox .picnote .bad,#picBox .picq .picnote{color:var(--ink)}           /* something that did not work is said in full ink */
+/* The bar under the picture, and the size slider: 44 px to the finger, a 6 px track with the part behind the thumb in green, a 22 px thumb. */
+#picBox input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;padding:0;background:none;cursor:pointer;touch-action:none;--at:0}
+#picBox input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(var(--jay),var(--jay)) 0 0/calc(11px + var(--at)*(100% - 22px)) 100% no-repeat var(--rule)}
+#picBox input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;margin-top:-8px;border:0;border-radius:50%;background:var(--jay)}
+#picBox input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--rule)}
+#picBox input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--jay)}
+#picBox input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--jay)}
+#picBox input[type=range]:focus-visible{outline-offset:-4px;border-radius:8px}
+#picBox input[type=range]:disabled{opacity:.45;cursor:default}
+/* Playing and paused: play or pause, the time, the sound, all under the picture and nothing on it. Paused with her link, two steps of a tenth of a second. */
+#picBox .vidrow{display:flex;align-items:center;gap:8px}
+#picBox .tbtn{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--control);border-radius:50%;background:none;color:var(--ink);cursor:pointer}
+#picBox .tbtn svg{width:22px;height:22px;fill:currentColor}
+#picBox .tbtn svg .ln{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+#picBox .tbtn:disabled{opacity:.45;cursor:default}
+#picBox .vidstep{flex:none;min-width:56px;padding:0 8px;font:600 13px/1 var(--mono)}
+#picBox:not([data-mode="pause"]) .vidstep{display:none}
+#picBox .vidtime{flex:1;text-align:center;font:400 13.5px/1 var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+#picBox .vidtime i{font-style:normal;color:var(--muted)}
+#picBox .vidchoose{min-height:48px;margin-top:8px}
+#picBox .vidnote{min-height:1.45em;margin:8px 0 0}                                           /* the line is kept when empty, so nothing below moves between playing and paused */
+/* Cropping is a mode of its own: the moment is locked, and everything that is not the crop is put away. */
+#picBox .vidcrop,#picBox[data-mode="crop"] .vidplay{display:none}
+#picBox[data-mode="crop"] .vidcrop{display:block}
+#picBox[data-mode="crop"] :is(#picSay,#picClipSay,.picown,#picAsk,.picacts,.picdel){display:none}
+#picBox[data-mode="crop"] .vidwrap{margin:0}
+#picBox .vidmoment{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin:8px 0 0;font:400 13.5px/1 var(--mono);font-variant-numeric:tabular-nums}
+#picBox .vidsize{display:flex;align-items:center;gap:8px;margin:8px 0 0;font:400 13px/1 var(--mono)}
+#picBox .vidsize input{flex:1;min-width:0}
+#picBox .vidhow{display:flex;align-items:center;gap:12px;margin:10px 0 0}
+#picBox .vidprev{flex:none;display:block;width:80px;height:80px;background:var(--rule);box-shadow:0 0 0 1px var(--rule)}
+#picBox .vidhow p{margin:0;font-size:14.5px;line-height:1.4;color:var(--ink)}
+#picBox .vidsave{display:flex;gap:12px;margin:14px 0 0}
+#picBox .vidsave .btn{min-width:104px;min-height:48px}
+#picBox .vidsave .go{flex:1}
+#picBox .vidsave + .picnote{margin:10px 0 0}
+/* The square that will be the photo: a white line with a thin dark keyline either side, so it shows over glare and over shade. */
+#picBox .vidframe{position:absolute;box-sizing:border-box;border:2px solid #fff;box-shadow:0 0 0 1px rgba(5,15,10,.7),inset 0 0 0 1px rgba(5,15,10,.45),0 0 0 2000px rgba(5,15,10,.52);pointer-events:none}
+#picBox .vidframe[hidden]{display:none}
+#picBox .vidpic.picking video{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair}
+/* under the picture: the photo she chose and the way back, who sees it, and deleting on a row of its own */
+#picBox .picown{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;font:400 12.5px/1.4 var(--mono)}
+#picBox .picacts{display:flex;gap:10px;flex-wrap:wrap;margin:2px 0 0}
+#picBox .picacts [data-act="close"]{margin-left:auto}
+#picBox .picdel{margin:20px 0 0;padding:14px 0 0;border-top:1px solid var(--rule)}
+/* A question before something that matters (make public, delete, restore, replace a public photo, discard a crop), always in the
+   same shape: the picture it is about, the bird and the time, one sentence, then the safe answer and the one that does it. */
+#picBox[data-mode="ask"] :is(.pichead,.picmain),#picBox[data-mode="gone"] :is(.pichead,.picmain),#picBox:not([data-mode="ask"],[data-mode="gone"]) .picq{display:none}
+#picBox .picq h3{min-height:44px;margin:2px 0 12px;font-size:22px;line-height:1.1}
+#picBox .picq h3:focus{outline:0}
+#picBox .askpics{clear:both;display:flex;gap:12px;margin:0 0 12px}
+#picBox .askpics:empty{margin:0}
+#picBox .askpics figure{flex:1;min-width:0;max-width:220px;margin:0}
+#picBox .askpics figcaption{margin:0 0 6px;font:600 10.5px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+#picBox .askpics img,#picBox .askpics canvas{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;background:var(--rule)}
+#picBox .askwho b{display:block;font:800 18px/1.15 var(--display);letter-spacing:-.015em;color:var(--ink)}
+#picBox .askwho i{display:block;margin-top:3px;font:italic 400 13.5px/1.3 var(--body)}
+#picBox .askwho span{display:block;margin-top:3px;font:400 12.5px/1.5 var(--mono)}
+#picBox .asksay{font-size:15.5px;line-height:1.45;color:var(--ink)}
+#picBox .asksay:empty,#picBox .askwho:empty{display:none}
+#picBox .askbtns{display:flex;gap:12px;margin:14px 0 0}
+#picBox .askbtns .btn{flex:1;min-height:48px}
+#picBox .askbtns.stack{flex-direction:column}
+#picBox .askbtns.stack .btn{flex:none}
 
 /* today's ledger */
 .ledger{list-style:none;margin:14px 0 0;padding:0;border-top:2px solid var(--ink)}
@@ -383,7 +441,7 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .dlgx{position:sticky;top:0;float:right;z-index:3;display:grid;place-items:center;width:40px;height:40px;margin:-10px -10px 4px 10px;padding:0;border:1px solid var(--rule);border-radius:50%;background:var(--sheet);color:var(--ink);cursor:pointer}
 .dlgx svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .dlgx:hover{border-color:var(--ink)}
-#picBox .dlgx{margin:-6px -6px 6px 10px}
+#picBox .dlgx{width:44px;height:44px;margin:-4px -4px 6px 10px}
 #reqBox h3,#micBox h3,#setBox h3{font:800 24px/1 var(--display);letter-spacing:-.02em;margin:0 0 8px}
 #reqBox h4,#micBox h4,#setBox h4{font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:20px 0 0}
 #reqBox p,#micBox p,#setBox p{margin:0 0 12px;font-size:15px;color:var(--muted)}
@@ -952,13 +1010,26 @@ footer a{color:inherit}
   </div>
   <p id="passSay" role="status"></p>
 </dialog>
-<dialog id="picBox" aria-labelledby="picTitle">
-  <img id="picImg" alt="">
-  <p class="picclip" id="picClip" hidden><button id="picPlay" type="button">Play the visit</button><small id="picClipSay" role="status"></small></p>
-  <h3 id="picTitle"></h3>
-  <p class="picwhen" id="picWhen"></p>
-  <p id="picSay"></p>
-  <div class="reqrow"><small id="picAsk" role="status"></small><span id="picBtns"></span></div>
+<dialog id="picBox" aria-labelledby="picTitle" data-mode="still">
+  <div class="pichead"><h3 id="picTitle"></h3><p class="picsci" id="picSci"></p><p class="picwhen" id="picWhen"></p></div>
+  <div class="picmain">
+    <img id="picImg" alt="">
+    <p class="picclip" id="picClip" hidden><button class="btn" id="picPlay" type="button">Play the visit</button></p>
+    <p class="picnote" id="picClipSay" role="status"></p>
+    <p id="picSay"></p>
+    <p class="picown" id="picOwn" hidden>Your chosen photo<button class="btn" type="button" data-act="restore">Restore original photo</button></p>
+    <p class="picnote" id="picAsk" role="status"></p>
+    <div class="picacts" id="picBtns"></div>
+    <div class="picdel" id="picDel" hidden><button class="btn" type="button" data-act="del">Delete visit</button></div>
+  </div>
+  <div class="picq">
+    <h3 id="picQH" tabindex="-1"></h3>
+    <div class="askpics" id="picQPics"></div>
+    <p class="askwho" id="picQWho"></p>
+    <p class="asksay" id="picQSay"></p>
+    <p class="picnote" id="picQNote" role="status"></p>
+    <div class="askbtns" id="picQBtns"></div>
+  </div>
 </dialog>
 <dialog id="micBox" aria-labelledby="micTitle">
   <h3 id="micTitle">Microphone sensitivity</h3>
@@ -1271,9 +1342,13 @@ function feedPic(id){
 const feedDrop=id=>{ if(FEEDPIC[id]){ FEEDPIC[id].then(u=>URL.revokeObjectURL(u)).catch(()=>{}); delete FEEDPIC[id]; } };
 /* where a photo's picture comes from: a public one by its plain address, a private one through her key */
 const feedUrl=p=>feedOn(p)?Promise.resolve(feedSrc(p)):isOwner()?feedPic(p.id):Promise.reject(0);
-const feedTag=p=>feedOn(p)?'<span class="seen pub">Public</span>':'<span class="seen">Only you see this</span>';
-const feedBtns=p=>feedOn(p)?`<button class="pill" type="button" data-private="${p.id}">Make private</button>`:`<button class="pill go" type="button" data-public="${p.id}">Make public</button><button class="pill" type="button" data-del="${p.id}">Delete</button>`;
-const shotCard=(p,own)=>`<figure class="shot${own?(feedOn(p)?" is-pub":" is-priv"):""}" data-id="${p.id}"><button class="pic${p.clip?" hasclip":""}" type="button" data-big="${p.id}" aria-label="${esc(p.bird)}, larger${p.clip?", with a video clip":""}">${feedOn(p)?`<img alt="${esc(p.bird)} at the feeder" loading="lazy" src="${feedSrc(p)}">`:""}</button><figcaption><b class="nm">${esc(p.bird)}</b><span class="n">${feedWhen(p.ts)}</span><span class="n">named from the photo, ${feedSure(p)}</span>${own?`${feedTag(p)}<div class="choose">${feedBtns(p)}</div>`:""}</figcaption></figure>`;
+/* A card is the photo, the bird and one line: when, and how sure the camera was (that the name comes from the photo is said once, above
+   the cards). Where the heading already gives the day, the line has only the time. With her link the label on the picture says who sees
+   it, a photo she chose herself says so, and there is one quiet action; a card never asks to be published. */
+const shotCard=(p,own,day)=>`<figure class="shot${own?(feedOn(p)?" is-pub":" is-priv"):""}" data-id="${p.id}"><button class="pic${p.clip?" hasclip":""}" type="button" data-big="${p.id}" aria-label="${esc(p.bird)}${own?(feedOn(p)?", public":", only you see it"):""}, larger${p.clip?", with a video clip":""}">${feedOn(p)?`<img alt="${esc(p.bird)} at the feeder" loading="lazy" src="${feedSrc(p)}">`:""}</button><figcaption><b class="nm">${esc(p.bird)}</b><span class="n">${day?clock(p.ts*1000):feedWhen(p.ts)} · ${feedSure(p)}</span>${own?`${p.own?'<span class="n">Your chosen photo</span>':""}<div class="choose"><button class="btn" type="button" data-${feedOn(p)?"private":"public"}="${p.id}">${feedOn(p)?"Make private":"Make public"}</button></div><span class="said" role="status"></span>`:""}</figcaption></figure>`;
+/* what a card's own action did, said on that card and kept there through redraws until the next thing she does */
+let feedSaid=null;
+const feedSay=()=>document.querySelectorAll(".shot .said").forEach(s=>{ const t=feedSaid&&s.closest(".shot").dataset.id===feedSaid.id?feedSaid.t:""; if(s.textContent!==t) s.textContent=t; });
 /* A bird photographed at the feeder and never heard by the microphone joins the Haus list once she makes its photo public:
    showing the photo to everyone is her yes to the name. Seen counts the same as heard (her answer, 2026-12-27): the bird
    takes its place in the list by date or by family like any other. Two things differ because they are facts: it has no songs
@@ -1311,7 +1386,7 @@ function drawFeeder(force){
   /* Each tab shows the feeder photos of its own time: Now has today's, A day has that day's, The tally has those of the chosen range. */
   const now=all.filter(p=>feedDay(p)===phx(0));
   $("feedSec").hidden=!now.length;
-  $("feedShown").innerHTML=(feedAll?now:now.slice(0,first)).map(p=>shotCard(p,own)).join(""); $("feedShown").hidden=!now.length;
+  $("feedShown").innerHTML=(feedAll?now:now.slice(0,first)).map(p=>shotCard(p,own,true)).join(""); $("feedShown").hidden=!now.length;
   $("feedMoreW").hidden=now.length<=first; $("feedMore").textContent=feedAll?"Show fewer":`Show all ${now.length} photos`; $("feedShownNote").hidden=!(own&&now.length);
   feedPrivate($("feedShown"),all); drawFeedViews();
   $("sFeedW").hidden=!(own&&all.length); $("sFeed").textContent=all.length; $("sFeedT").textContent=all.length===1?"feeder photo":"feeder photos";
@@ -1327,163 +1402,296 @@ function drawFeedViews(){
   const own=isOwner(), all=(own?FEED:FEED.filter(feedOn)).slice().sort((a,b)=>b.ts-a.ts), first=own?FEED_FIRST_OWN:FEED_FIRST;
   const D=phx(dayOff), day=all.filter(p=>feedDay(p)===D);
   $("dayFeedSec").hidden=!day.length; $("dayFeedH").textContent=dayOff===0?"At the feeder today":"At the feeder on "+niceDay(D);
-  $("dayFeed").innerHTML=(dayFeedAll?day:day.slice(0,first)).map(p=>shotCard(p,own)).join(""); feedPrivate($("dayFeed"),all);
+  $("dayFeed").innerHTML=(dayFeedAll?day:day.slice(0,first)).map(p=>shotCard(p,own,dayOff===0)).join(""); feedPrivate($("dayFeed"),all);
   $("dayFeedMoreW").hidden=day.length<=first; $("dayFeedMore").textContent=dayFeedAll?"Show fewer":`Show all ${day.length} photos`;
   const from=range==="all"?"":range==="today"?phx(0):phx(-(+range-1)), sum=all.filter(p=>feedDay(p)>=from);
   $("sumFeedSec").hidden=!sum.length; $("sumFeedH").textContent="At the feeder"+(range==="all"?"":range==="today"?" today":`, last ${range} days`);
-  $("sumFeed").innerHTML=(sumFeedAll?sum:sum.slice(0,first)).map(p=>shotCard(p,own)).join(""); feedPrivate($("sumFeed"),all);
-  $("sumFeedMoreW").hidden=sum.length<=first; $("sumFeedMore").textContent=sumFeedAll?"Show fewer":`Show all ${sum.length} photos`;
+  $("sumFeed").innerHTML=(sumFeedAll?sum:sum.slice(0,first)).map(p=>shotCard(p,own,range==="today")).join(""); feedPrivate($("sumFeed"),all);
+  $("sumFeedMoreW").hidden=sum.length<=first; $("sumFeedMore").textContent=sumFeedAll?"Show fewer":`Show all ${sum.length} photos`; feedSay();
 }
-/* what: "public" shows it to everyone, "private" takes it back to her link alone and keeps it, "delete" removes it for good */
-async function feedDecide(id,what,btn){
-  if(!RELAY||!isOwner()||!feedId(id)||!["public","private","delete"].includes(what)) return false; if(!FEED.some(x=>x.id===id)) return false;
-  if(btn) btn.disabled=true;
+/* what: "public" shows it to everyone, "private" takes it back to her link alone and keeps it, "delete" removes it for good (on the
+   relay the photo, the first photo kept behind one she chose, and the clip all go). True when the relay said yes; the caller says so on the page. */
+const feedBusy=new Set();
+async function feedDecide(id,what){
+  if(!RELAY||!isOwner()||!feedId(id)||!["public","private","delete"].includes(what)||feedBusy.has(id)||!FEED.some(x=>x.id===id)) return false;
+  feedBusy.add(id);
   try{
     const r=await fetch(`${RELAY}/feeder/${id}`,{method:"PUT",headers:relayHead(),body:JSON.stringify(what==="public"?{show:true}:what==="private"?{show:false,keep:true}:{show:false})}); if(!r.ok) throw 0;
     const j=await r.json(); if(!Array.isArray(j.photos)) throw 0; FEED=feedClean(j.photos);
-  }catch(e){ if(btn) btn.disabled=false; toast("That did not go through. Try again in a moment."); return false; }
+  }catch(e){ return false; } finally{ feedBusy.delete(id); }
   if(what==="delete") feedDrop(id);
-  drawFeeder(true); toast(what==="public"?"Public now. Everyone who opens the page sees it.":what==="private"?"Private again. Only your link shows it.":"Deleted. The photo is gone for good.");
+  drawFeeder(true); return true;
+}
+/* her own picture for a visit, a JPEG cut from its clip; or with none, back to the first photo, which the relay kept */
+async function feedPhoto(id,jpeg){
+  if(!RELAY||!isOwner()||!feedId(id)||feedBusy.has(id)) return false;
+  feedBusy.add(id);
+  try{
+    const r=await fetch(`${RELAY}/feeder/${id}/photo`,jpeg?{method:"PUT",headers:relayHead(),body:JSON.stringify({jpeg})}:{method:"DELETE",headers:relayHead()}), j=await r.json().catch(()=>({}));
+    if(!r.ok||!Array.isArray(j.photos)) throw 0; FEED=feedClean(j.photos);
+  }catch(e){ return false; } finally{ feedBusy.delete(id); }
+  feedDrop(id); drawFeeder(true); return true;
+}
+const FEED_FAIL="That did not go through. Try again in a moment.";
+/* Making a photo private from its card is one tap: it only takes away, and it can be undone. The card says what happened. */
+async function feedHide(id,btn){
+  btn.disabled=true; btn.textContent="Making private…"; feedSaid=null; feedSay();
+  const ok=await feedDecide(id,"private");
+  feedSaid={id,t:ok?"Private again. Only your link shows it.":FEED_FAIL}; feedSay();
+  if(!ok&&btn.isConnected){ btn.disabled=false; btn.textContent="Make private"; }
+}
+/* The photo's sheet is in one state at a time, kept on #picBox as data-mode: "still" the photo, "play" and "pause" its clip, "crop"
+   choosing the square, "ask" a question before something that matters, "gone" after a delete. The layout hangs on that one word. */
+const picMode=m=>m===undefined?$("picBox").dataset.mode:($("picBox").dataset.mode=m);
+function picButtons(said){
+  const p=FEED.find(x=>x.id===picId), own=isOwner()&&!!p, on=own&&feedOn(p), h=p&&feedHaus(p), k=String((p&&p.sci)||"").toLowerCase();
+  /* What the Haus list has of this bird. A heard bird is there by the microphone; a bird only seen is there once a photo of it is public. */
+  if(p) $("picSay").innerHTML=`Named from the photo, ${feedSure(p)}. `+(h?`<a href="#bird-${h.id}">${esc(h.commonName)} is on the Haus list</a>, put there by the microphone.`:!lifeReady?"":FEED.some(x=>feedOn(x)&&String(x.sci||"").toLowerCase()===k)?"On the Haus list as a bird seen at the feeder.":"Not on the Haus list so far: the microphone has not heard it, and no photo of it is public.");
+  $("picAsk").innerHTML=said||(!own?"":on?"Public. Everyone who opens the page sees this photo.":"Only your link shows this photo.");
+  $("picBtns").innerHTML=(own?`<button class="btn" type="button" data-act="${on?"private":"public"}">${on?"Make private":"Make public"}</button>`:"")+`<button class="btn" type="button" data-act="close">Close</button>`;
+  $("picOwn").hidden=!(own&&p.own); $("picOwn").querySelector("button").disabled=false; $("picDel").hidden=!own||on;   /* only a private photo can be deleted, as before */
+  const vis=$("picWhen").querySelector("b"); if(vis) vis.textContent=!own?"":on?"Public":"Only you";
+}
+const picBusy=on=>$("picBox").querySelectorAll('.picacts button:not([data-act="close"]),.picown button,.picdel button,.vidchoose').forEach(b=>b.disabled=on);
+/* the still as it is now, for a question about it */
+function picStill(p){ const im=new Image(); im.alt=p.bird+" at the feeder"; feedUrl(p).then(u=>{ im.src=u; }).catch(()=>{}); return im; }
+/* After a save or a restore the sheet goes back to the photo, so she sees the result, and says what happened beside it. */
+function picFresh(said){
+  const id=picId, p=FEED.find(x=>x.id===id); if(!p||!$("picBox").open) return;
+  clipOff(); picMode("still"); $("picClip").hidden=!p.clip; picButtons(); $("picClipSay").textContent=said; $("picBox").scrollTop=0;
+  feedUrl(p).then(u=>{ if(picId===id) $("picImg").src=u; }).catch(()=>{});
+}
+/* One shape for every question the sheet asks: the picture it is about, the bird and the time, one sentence, the safe answer and
+   the one that does it. Two guards against a double tap saying yes: the yes never sits where the opening tap landed (the safe answer
+   goes under the thumb when it can), and for 0.7 s after the question appears, and at that spot for good, a tap on the yes does nothing. */
+let picQ=null;
+function picQuestion(o){
+  const p=FEED.find(x=>x.id===picId); if(!p) return;
+  if(clip) clip.pause();
+  picQ={...o,at:Date.now(),busy:false,top:$("picBox").scrollTop};
+  $("picQH").textContent=o.q;
+  $("picQPics").replaceChildren(...(o.pics||[]).map(x=>{ const f=document.createElement("figure"); if(x.cap){ const c=document.createElement("figcaption"); c.textContent=x.cap; f.append(c); } f.append(x.el); return f; }));
+  $("picQWho").innerHTML=`<b>${esc(p.bird)}</b>${p.sci?`<i>${esc(p.sci)}</i>`:""}<span>${feedWhen(p.ts)}</span>`;
+  $("picQSay").textContent=o.say; $("picQNote").textContent="";
+  const safe=`<button class="btn" type="button" data-q="no">${o.safe}</button>`, go=`<button class="btn ${o.cls===undefined?"go":o.cls}" type="button" data-q="yes">${o.go}</button>`;
+  $("picQBtns").className="askbtns"+(o.stack?" stack":""); $("picQBtns").innerHTML=o.stack?go+safe:safe+go;
+  picMode("ask"); $("picBox").scrollTop=0; picClear(o.from);
+  if(!matchMedia("(pointer:coarse)").matches) $("picQBtns").querySelector('[data-q="no"]').focus(); else $("picQH").focus({preventScroll:true});
+}
+function picClear(from){
+  const row=$("picQBtns"), safe=row.querySelector('[data-q="no"]'), go=row.querySelector('[data-q="yes"]'), box=$("picBox"); row.style.marginTop="";
+  if(!from||!go) return;
+  const hit=()=>{ const r=go.getBoundingClientRect(); return r.left<from.right&&r.right>from.left&&r.top<from.bottom&&r.bottom>from.top; };
+  const base=parseFloat(getComputedStyle(row).marginTop)||0, room=Math.max(0,(parseFloat(getComputedStyle(box).maxHeight)||innerHeight-24)-box.getBoundingClientRect().height);   /* how far the sheet can still grow */
+  const down=Math.min(room,from.top-safe.getBoundingClientRect().top), one=$("picQPics").children.length===1&&$("picQPics").firstChild;
+  if(down>0){
+    const more=one?Math.min(down,$("picQPics").clientWidth-one.offsetWidth):0; if(more>0) one.style.maxWidth=(one.offsetWidth+more)+"px";      /* a lone picture takes the room first */
+    row.style.marginTop=(base+down-Math.max(0,more))+"px"; if(hit()){ row.style.marginTop=""; if(one) one.style.maxWidth=""; }
+  }
+  if(hit()) row.style.marginTop=(base+from.bottom-go.getBoundingClientRect().top+12)+"px";
+}
+async function picAnswer(yes,e){
+  const q=picQ; if(!q||q.busy) return;
+  const back=()=>{ picQ=null; picMode(clip?clip.mode():"still"); $("picBox").scrollTop=q.top; };        /* the sheet as she left it */
+  if(!yes){ back(); if(q.back) q.back(); return; }
+  const f=q.from; if(Date.now()-q.at<700||(f&&e.detail&&e.clientX>=f.left&&e.clientX<=f.right&&e.clientY>=f.top&&e.clientY<=f.bottom)) return;
+  if(!q.run){ back(); q.done(); return; }
+  const btns=[...$("picQBtns").querySelectorAll("button")], go=btns.find(b=>b.dataset.q==="yes");
+  q.busy=true; btns.forEach(b=>b.disabled=true); go.textContent=q.busy_; $("picQNote").textContent="";
+  const ok=await q.run();
+  if(picQ!==q) return;                                                           /* the sheet was closed meanwhile; the cards already show what happened */
+  q.busy=false;
+  if(ok){ back(); q.done(); }
+  else{ btns.forEach(b=>b.disabled=false); go.textContent=q.go; $("picQNote").textContent=q.fail||FEED_FAIL; }
+}
+/* Making a visit public asks first, because the clip goes public with its photo and a bird only seen here joins the Haus list. */
+function picPublic(from){
+  const p=FEED.find(x=>x.id===picId); if(!p||feedOn(p)) return;
+  const k=String(p.sci||"").toLowerCase(), joins=lifeReady&&k&&!feedHaus(p)&&!FEED.some(x=>x.id!==p.id&&feedOn(x)&&String(x.sci||"").toLowerCase()===k);
+  picQuestion({q:"Make this visit public?",pics:[{el:picStill(p)}],from,safe:"Keep private",go:"Make public",busy_:"Making public…",
+    say:"Anyone who opens the page will be able to see this photo"+(p.clip?" and play the video clip.":".")+(joins?` The ${p.bird} will join the Haus list as a bird seen at the feeder.`:""),
+    run:()=>feedDecide(p.id,"public"),done:()=>picButtons("<b>Public now.</b> Anyone who opens the page can see this visit."),back:picButtons});
+}
+function picDelete(from){
+  const p=FEED.find(x=>x.id===picId); if(!p||feedOn(p)) return;
+  picQuestion({q:"Delete this visit?",pics:[{el:picStill(p)}],from,stack:true,safe:"Keep this visit",go:"Delete permanently",cls:"danger",busy_:"Deleting…",
+    say:"This will permanently delete the photo"+(p.clip?" and its video clip.":"."),
+    run:()=>feedDecide(p.id,"delete"),done:()=>{                                  /* the visit is gone, so the sheet has only this left to say */
+      clipOff(); $("picQH").textContent="Deleted"; $("picQPics").replaceChildren(); $("picQSay").textContent="";
+      $("picQBtns").className="askbtns"; $("picQBtns").style.marginTop=""; $("picQBtns").innerHTML=`<button class="btn" type="button" data-act="close">Close</button>`;
+      picMode("gone"); $("picQNote").textContent="The photo"+(p.clip?" and its video clip are":" is")+" gone for good."; }});
+}
+function picRestore(from){
+  const p=FEED.find(x=>x.id===picId); if(!p||!p.own) return;
+  picQuestion({q:"Restore the first photo from this visit?",pics:[{el:picStill(p),cap:"Your chosen photo"}],from,safe:"Keep this photo",go:"Restore original",busy_:"Restoring…",
+    say:"This will replace your chosen photo with the first one. "+(feedOn(p)?"Everyone who opens the page will see the first photo again.":"Only your link shows this visit."),
+    run:()=>feedPhoto(p.id,null),done:()=>picFresh("The first photo is back.")});
+}
+/* The sheet's own way to close. A crop she has placed and not saved is asked about once before it is thrown away, whichever way she closes. */
+let picShut=null;
+function picHold(){
+  if(picMode()!=="crop"||!clip||!clip.dirty()) return false;
+  picQuestion({q:"Discard this crop?",pics:[{el:clip.cut(),cap:"Not saved"}],safe:"Keep editing",go:"Discard",cls:"",say:"The photo you were choosing has not been saved.",done:()=>picShut(),back:()=>clip&&clip.show()});
   return true;
 }
-let picAskAt=0;      /* when "Delete it" appeared: a second tap landing in the same place right away is not a yes */
-function picButtons(ask){
-  if(ask) picAskAt=Date.now();
-  const p=FEED.find(x=>x.id===picId), own=isOwner()&&!!p;
-  $("picAsk").textContent=ask?"Deleting cannot be undone. The photo is gone for good.":!own?"":feedOn(p)?"Public. Everyone who opens the page sees this photo.":"Only your link shows this photo.";
-  $("picBtns").innerHTML=ask?`<button class="pill" type="button" data-act="back">Not yet</button><button class="pill" type="button" data-act="delyes">Delete it</button>`
-    :(!own?"":feedOn(p)?`<button class="pill" type="button" data-act="private">Make private</button>`:`<button class="pill" type="button" data-act="public">Make public</button><button class="pill" type="button" data-act="del">Delete</button>`)+`<button class="pill" type="button" data-act="close">Close</button>`;
-}
 /* The visit's video clip, when there is one. It goes wherever its photo goes: a shown photo's clip plays for everyone; a private
-   one only with her link, through a short pass from the relay (a video player cannot send her key). Nothing loads before the tap. */
+   one only with her link, through a short pass from the relay (a video player cannot send her key). */
 const CLIPSND="haus-clip-sound";
-function clipOff(){ const w=$("picBox").querySelector(".vidwrap"), v=w&&w.querySelector("video"); if(v){ v.pause(); v.removeAttribute("src"); v.load(); } if(w) w.remove(); $("picImg").hidden=false; }
+const clipClock=(t,tenths)=>{ t=tenths?Math.floor(t*10+.001)/10:Math.round(t); const m=Math.floor(t/60), s=t-m*60; return m+":"+(s<10?"0":"")+(tenths?s.toFixed(1):s); };   /* 0:04.5 with tenths, 0:10 without */
+const CLIPICON={play:'<path d="M8.5 5.2v13.6L19.5 12z"/>',pause:'<path d="M7 5.5h3.4v13H7zM13.6 5.5H17v13h-3.4z"/>',
+  off:'<path d="M3.5 9.4h3.4l4.6-3.7v12.6l-4.6-3.7H3.5z"/><path class="ln" d="M15.3 9.3l5.4 5.4M20.7 9.3l-5.4 5.4"/>',on:'<path d="M3.5 9.4h3.4l4.6-3.7v12.6l-4.6-3.7H3.5z"/><path class="ln" d="M15 9.2a4 4 0 010 5.6M17.6 6.6a7.6 7.6 0 010 10.8"/>',
+  less:'<path class="ln" d="M6 12h12"/>',more:'<path class="ln" d="M6 12h12M12 6v12"/>'};
+const clipIcon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${CLIPICON[k]}</svg>`;
+let clip=null;       /* the open clip's handles for the rest of the sheet: stop it, which mode it is in, whether a crop is unsaved */
+function clipOff(){ const w=$("picBox").querySelector(".vidwrap"), v=w&&w.querySelector("video"); clip=null; if(v){ v.pause(); v.removeAttribute("src"); v.load(); } if(w) w.remove(); $("picImg").hidden=false; if(/^(play|pause|crop)$/.test(picMode())) picMode("still"); }
 async function clipPlay(){
-  const id=picId, p=FEED.find(x=>x.id===id), say=$("picClipSay"), btn=$("picPlay"); if(!p||!p.clip) return;
-  btn.disabled=true; say.textContent="";
-  let src=null;
-  try{
-    if(feedOn(p)) src=`${RELAY}/feeder/${p.id}/clip.mp4`;
-    else if(isOwner()){ const r=await fetch(`${RELAY}/feeder/${p.id}/clip/ticket`,{method:"POST",headers:relayHead()}), j=await r.json().catch(()=>({})); if(r.ok&&typeof j.url==="string"&&j.url.startsWith(RELAY+"/feeder/")) src=j.url; }
-  }catch(e){}
-  btn.disabled=false;
-  if(picId!==id||!$("picBox").open) return;
-  if(!src){ say.textContent="The clip is not available just now."; return; }
-  clipOff();
-  /* No player controls laid over the picture: a ten-second clip is half gone before they fade. It plays at once and repeats;
-     a tap on the picture pauses it, and one small button turns the sound on or off. */
-  const w=document.createElement("div"); w.className="vidwrap";
-  const v=document.createElement("video"); v.playsInline=true; v.loop=true; v.preload="auto"; v.setAttribute("playsinline",""); v.setAttribute("aria-label",p.bird+" at the feeder, video. Tap to pause or play.");
-  const snd=document.createElement("button"); snd.type="button"; const mark=()=>{ snd.textContent=v.muted?"Sound off":"Sound on"; snd.setAttribute("aria-pressed",String(!v.muted)); };
-  const tag=document.createElement("span"); tag.className="paused"; tag.textContent="Paused"; tag.hidden=true;
-  snd.addEventListener("click",e=>{ e.stopPropagation(); v.muted=!v.muted; mark(); try{localStorage.setItem(CLIPSND,v.muted?"off":"on")}catch(err){} });   /* the choice is remembered on this device */
-  let picking=false;
-  const flip=()=>{ if(picking) return; if(v.paused) v.play().catch(()=>{}); else v.pause(); };
-  v.tabIndex=0; v.addEventListener("click",flip); v.addEventListener("keydown",e=>{ if(e.key===" "||e.key==="Enter"){ e.preventDefault(); flip(); } });
-  v.addEventListener("pause",()=>{ tag.textContent="Paused"; tag.hidden=false; }); v.addEventListener("play",()=>{ tag.hidden=true; });
-  v.addEventListener("error",()=>{ if(picId===id){ clipOff(); $("picClip").hidden=false; say.textContent="The clip is not available just now."; } });
-  const still=feedOn(p)?feedSrc(p):$("picImg").getAttribute("src"); if(still) v.poster=still;      /* the photo holds the place until the clip starts */
-  /* The bar sits under the picture, never over it. Dragging it stops the clip on that moment. */
-  const pic=document.createElement("div"); pic.className="vidpic"; pic.append(v,snd,tag);
-  const bar=document.createElement("input"); bar.type="range"; bar.className="vidbar"; bar.min=0; bar.max=1000; bar.value=0; bar.setAttribute("aria-label","Move through the clip");
-  let drag=false; const at=()=>{ if(!drag&&v.duration>0) bar.value=Math.round(v.currentTime/v.duration*1000); };
-  v.addEventListener("timeupdate",at); v.addEventListener("seeked",at);
-  bar.addEventListener("input",()=>{ drag=true; v.pause(); if(v.duration>0) v.currentTime=bar.value/1000*v.duration; });
-  bar.addEventListener("change",()=>{ drag=false; });
-  w.append(pic,bar);
-  /* With her link: stop on a moment, tap the bird, and that close-up becomes the visit's photo from then on. The first photo is
-     kept by the relay, so she can go back. The picture is cut on her phone; visitors never get these buttons. */
-  if(isOwner()){
-    v.crossOrigin="anonymous";                                                   /* needed to copy a frame out of the clip */
-    const acts=document.createElement("div"); acts.className="vidacts";
-    const use=document.createElement("button"); use.type="button"; use.className="pill";
-    const save=document.createElement("button"); save.type="button"; save.className="pill go"; save.textContent="Save this photo"; save.hidden=true;
-    const back=document.createElement("button"); back.type="button"; back.className="pill"; back.textContent="Go back to the first photo"; back.hidden=!p.own;
-    const note=document.createElement("small"); note.setAttribute("role","status");
-    const frame=document.createElement("div"); frame.className="vidframe"; frame.hidden=true; pic.append(frame);   /* the square that will be the photo, drawn on the picture */
-    const sizeRow=document.createElement("label"); sizeRow.className="vidsize"; sizeRow.hidden=true; sizeRow.append("Size ");
-    const size=document.createElement("input"); size.type="range"; size.step=1; sizeRow.append(size); w.append(sizeRow);
-    let sel=null;
-    const stop=()=>{ picking=false; sel=null; frame.hidden=true; save.hidden=true; sizeRow.hidden=true; pic.classList.remove("picking"); use.textContent="Use this moment as the photo"; };
-    stop(); use.hidden=true;
-    v.addEventListener("pause",()=>{ use.hidden=false; });                       /* only a stopped picture can be chosen exactly */
-    v.addEventListener("play",()=>{ if(picking){ stop(); note.textContent=""; } use.hidden=true; });
-    use.addEventListener("click",()=>{ if(picking){ stop(); note.textContent=""; return; } if(!v.paused) return; picking=true; pic.classList.add("picking"); use.textContent="Never mind"; note.textContent="Tap the bird, or drag across it. Then move and size the square."; });
-    /* Drag across the bird to draw the square, as on a spectrogram; a plain tap puts a square of the usual size there. Each new
-       drag or tap replaces it, and nothing is saved until she says so. The photo is square because the cards are. */
-    let from=null;
+  const id=picId, p=FEED.find(x=>x.id===id), say=$("picClipSay"), own=isOwner(); if(!p||!p.clip||!$("picBox").open) return;
+  clipOff(); say.textContent="";
+  const el=(tag,cls,html)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(html) e.innerHTML=html; if(tag==="button") e.type="button"; return e; };
+  /* The player is put up at once, with the photo holding the place until the clip starts. It plays at once and repeats. Nothing is laid
+     over the picture: the bar, play or pause, the time and the sound sit under it, and a tap on the picture still pauses and plays. */
+  const w=el("div","vidwrap"), pic=el("div","vidpic"), v=el("video"), me={};
+  v.playsInline=true; v.loop=true; v.preload="auto"; v.setAttribute("playsinline",""); v.setAttribute("aria-label",p.bird+" at the feeder, video. Tap to pause or play."); v.tabIndex=0;
+  if(own) v.crossOrigin="anonymous";                                               /* needed to copy a frame out of the clip */
+  feedUrl(p).then(u=>{ if(clip===me&&!v.poster) v.poster=u; }).catch(()=>{});
+  const bar=el("input","vidbar"); bar.type="range"; bar.min=0; bar.max=1000; bar.value=0; bar.setAttribute("aria-label","Move through the clip");
+  const pp=el("button","tbtn"), back=el("button","btn vidstep","\u22120.1"), fwd=el("button","btn vidstep","+0.1"), time=el("span","vidtime"), snd=el("button","tbtn"), row=el("div","vidrow");
+  back.setAttribute("aria-label","Back a tenth of a second"); fwd.setAttribute("aria-label","Forward a tenth of a second"); snd.setAttribute("aria-label","Sound");
+  const use=el("button","btn wide vidchoose"), note=el("p","picnote vidnote"), play=el("div","vidplay"); note.setAttribute("role","status");
+  row.append(pp,...(own?[back]:[]),time,...(own?[fwd]:[]),snd); play.append(bar,row,...(own?[use]:[]),note); pic.append(v); w.append(pic,play);
+  let picking=false, drag=false, want=null, waiting=true, raf=0, shown="";      /* want: where a step or the bar has asked the clip to go; waiting: before its first start */
+  const dur=()=>v.duration>0&&isFinite(v.duration)?v.duration:0, stopped=()=>v.paused&&!waiting;
+  const paint=()=>{ const d=dur(), t=want!=null?want:v.currentTime, f=drag?bar.value/1000:d?t/d:0;
+    if(!drag) bar.value=Math.round(f*1000); bar.style.setProperty("--at",f); bar.setAttribute("aria-valuetext",d?`${t.toFixed(1)} seconds of ${Math.round(d)} seconds`:"Loading the clip");
+    const s=clipClock(t,true)+(d&&!(own&&stopped())?` <i>/ ${clipClock(d,false)}</i>`:""); if(s!==shown) time.innerHTML=shown=s; };
+  const tick=()=>{ paint(); raf=v.paused||clip!==me?0:requestAnimationFrame(tick); };
+  /* the sheet's mode, the play button and her button's words follow the clip itself */
+  const sync=()=>{ if(clip!==me) return; if(/^(still|play|pause)$/.test(picMode())) picMode(stopped()?"pause":"play");
+    pp.innerHTML=clipIcon(stopped()?"play":"pause"); pp.setAttribute("aria-label",stopped()?"Play":"Pause"); use.textContent=stopped()?"Choose this moment":"Choose a photo"; paint(); };
+  const flip=()=>{ if(picking) return; if(v.paused){ note.textContent=""; v.play().catch(()=>{}); } else v.pause(); };
+  /* Stop on one moment. The time asked for is remembered until the clip has got there, so quick taps on a step add up. */
+  const seek=t=>{ const d=dur(); if(!d||picking) return; waiting=false; v.pause(); want=Math.max(0,Math.min(d-.01,t)); v.currentTime=want; sync(); };
+  const settle=()=>new Promise(res=>{ const evs=["seeked","canplay","loadeddata"], on=()=>{ if(clip!==me||(!v.seeking&&v.readyState>=2)){ evs.forEach(ev=>v.removeEventListener(ev,on)); want=null; res(); } }; evs.forEach(ev=>v.addEventListener(ev,on)); on(); });   /* the picture on screen is the moment asked for */
+  pp.addEventListener("click",flip); v.addEventListener("click",flip); v.addEventListener("keydown",e=>{ if(e.key===" "||e.key==="Enter"){ e.preventDefault(); flip(); } });
+  back.addEventListener("click",()=>seek((want!=null?want:v.currentTime)-.1)); fwd.addEventListener("click",()=>seek((want!=null?want:v.currentTime)+.1));
+  /* Dragging the bar stops the clip on that moment. From the keyboard an arrow is a tenth of a second and a page key is one second. */
+  bar.addEventListener("input",()=>{ drag=true; seek(bar.value/1000*dur()); }); bar.addEventListener("change",()=>{ drag=false; paint(); });
+  bar.addEventListener("keydown",e=>{ const k={ArrowLeft:-.1,ArrowDown:-.1,ArrowRight:.1,ArrowUp:.1,PageDown:-1,PageUp:1}[e.key]; if(k){ e.preventDefault(); seek((want!=null?want:v.currentTime)+k); } });
+  const mark=()=>{ snd.innerHTML=clipIcon(v.muted?"off":"on"); snd.setAttribute("aria-pressed",String(!v.muted)); snd.title=v.muted?"Sound is off":"Sound is on"; };
+  snd.addEventListener("click",()=>{ v.muted=!v.muted; mark(); try{localStorage.setItem(CLIPSND,v.muted?"off":"on")}catch(err){} });   /* the choice is remembered on this device */
+  v.addEventListener("play",()=>{ waiting=false; sync(); if(!raf) tick(); }); v.addEventListener("pause",sync);
+  v.addEventListener("seeked",()=>{ if(!v.seeking) want=null; }); ["timeupdate","seeking","seeked","loadedmetadata","durationchange"].forEach(ev=>v.addEventListener(ev,paint));
+  v.addEventListener("loadedmetadata",()=>{ if(v.videoWidth) v.style.aspectRatio=v.videoWidth+" / "+v.videoHeight; });
+  v.addEventListener("error",()=>{ if(clip===me&&v.getAttribute("src")){ clipOff(); $("picClip").hidden=false; say.textContent="The clip is not available just now."; } });
+  Object.assign(me,{pause:()=>{ waiting=false; v.pause(); sync(); },mode:()=>picking?"crop":stopped()?"pause":"play",dirty:()=>false,show:()=>{}});
+  /* With her link: "Choose a photo" stops the clip, "Choose this moment" opens the crop on the stopped picture, and the square she
+     places there becomes the visit's photo when she saves. The first photo is kept by the relay, so she can go back. The picture is
+     cut on her phone; visitors never get these controls. */
+  if(own){
+    const cur=()=>FEED.find(x=>x.id===id)||p;
+    const frame=el("div","vidframe"); frame.hidden=true; pic.append(frame);      /* the square that will be the photo, drawn on the picture */
+    const at=el("span"), chg=el("button","btn","Change moment"), mrow=el("div","vidmoment"); mrow.append(at,chg);
+    const size=el("input"), less=el("button","tbtn",clipIcon("less")), more=el("button","tbtn",clipIcon("more")), word=el("span","","Size"), srow=el("div","vidsize");
+    size.type="range"; size.step=1; size.setAttribute("aria-label","Size of the square"); less.setAttribute("aria-label","Smaller square"); more.setAttribute("aria-label","Larger square"); word.setAttribute("aria-hidden","true"); srow.append(word,less,size,more);
+    const prev=el("canvas","vidprev"), how=el("p"), hrow=el("div","vidhow"); prev.width=prev.height=240; prev.setAttribute("role","img"); prev.setAttribute("aria-label","How the photo will look"); how.setAttribute("role","status"); hrow.append(prev,how);
+    const cancel=el("button","btn","Cancel"), save=el("button","btn go"), brow=el("div","vidsave"), said=el("p","picnote"), crop=el("div","vidcrop"); said.setAttribute("role","status"); brow.append(cancel,save);
+    crop.append(mrow,srow,hrow,brow,said); w.append(crop);
+    let sel=null, from=null, grab=null, busy=false;
     const geo=()=>{ const box=v.getBoundingClientRect(), k=Math.min(box.width/v.videoWidth,box.height/v.videoHeight); return {box,k,ox:(box.width-v.videoWidth*k)/2,oy:(box.height-v.videoHeight*k)/2}; };
     const cl=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
-    const at=e=>{ const g=geo(); return {x:cl((e.clientX-g.box.left-g.ox)/g.k,0,v.videoWidth),y:cl((e.clientY-g.box.top-g.oy)/g.k,0,v.videoHeight)}; };
-    const show=()=>{ const g=geo(); frame.style.left=(g.ox+sel.x*g.k)+"px"; frame.style.top=(g.oy+sel.y*g.k)+"px"; frame.style.width=frame.style.height=(sel.side*g.k)+"px"; frame.hidden=false; };
-    const least=()=>Math.round(Math.min(v.videoWidth,v.videoHeight)*.15);
-    /* Once there is a square: a drag that starts inside it moves it, the slider under the picture makes it larger or smaller
-       around its middle, and a drag that starts outside draws a new one. */
-    let grab=null;
-    const big=()=>Math.min(v.videoWidth,v.videoHeight), fit=()=>{ sel.side=Math.round(cl(sel.side,least(),big())); sel.x=Math.round(cl(sel.x,0,v.videoWidth-sel.side)); sel.y=Math.round(cl(sel.y,0,v.videoHeight-sel.side)); };
-    const ready=()=>{ size.max=big(); size.min=least(); size.value=sel.side; sizeRow.hidden=false; save.hidden=false; note.textContent="Drag the square to move it. The slider changes its size."; };
-    v.addEventListener("pointerdown",e=>{ if(!picking||!v.videoWidth) return; e.preventDefault(); const q=at(e);
+    const pt=e=>{ const g=geo(); return {x:cl((e.clientX-g.box.left-g.ox)/g.k,0,v.videoWidth),y:cl((e.clientY-g.box.top-g.oy)/g.k,0,v.videoHeight)}; };
+    const least=()=>Math.round(Math.min(v.videoWidth,v.videoHeight)*.15), big=()=>Math.min(v.videoWidth,v.videoHeight);
+    const fit=()=>{ sel.side=Math.round(cl(sel.side,least(),big())); sel.x=Math.round(cl(sel.x,0,v.videoWidth-sel.side)); sel.y=Math.round(cl(sel.y,0,v.videoHeight-sel.side)); };
+    /* Everything that shows the square is drawn from it in one place: the frame on the picture, the size control, and the small
+       picture of exactly what Save will cut. Until there is a square, the size control and Save wait. */
+    const show=()=>{
+      const on=picking&&!!sel&&v.videoWidth>0, g=on&&geo(), words=sel?"Drag the square to move it. Use Size to zoom in or out.":"Tap the bird to place the square.";
+      frame.hidden=!on; if(on){ frame.style.left=(g.ox+sel.x*g.k)+"px"; frame.style.top=(g.oy+sel.y*g.k)+"px"; frame.style.width=frame.style.height=(sel.side*g.k)+"px"; }
+      size.disabled=save.disabled=!sel||busy; cancel.disabled=chg.disabled=busy;
+      if(sel&&v.videoWidth){ size.min=least(); size.max=big(); size.value=sel.side; size.style.setProperty("--at",(sel.side-least())/Math.max(1,big()-least())); }
+      less.disabled=!sel||busy||sel.side<=least(); more.disabled=!sel||busy||sel.side>=big();
+      const c=prev.getContext("2d"); c.clearRect(0,0,240,240); if(sel) try{ c.drawImage(v,sel.x,sel.y,sel.side,sel.side,0,0,240,240); }catch(err){}
+      if(how.textContent!==words) how.textContent=words;
+    };
+    const rest=()=>feedOn(cur())?"Everyone who opens the page will see the new photo.":"";
+    const enter=()=>{ picking=true; pic.classList.add("picking"); at.textContent=clipClock(v.currentTime,true); save.textContent=feedOn(cur())?"Update public photo":"Save photo"; said.className="picnote"; said.textContent=rest(); note.textContent=""; picMode("crop"); show(); };
+    const leave=keep=>{ picking=false; pic.classList.remove("picking"); if(!keep) sel=null; from=grab=null; picMode("pause"); show(); sync(); use.focus({preventScroll:true}); };
+    use.addEventListener("click",async()=>{
+      if(!stopped()){ me.pause(); note.textContent="Move to the moment you want, then choose it."; return; }
+      use.disabled=true; if(v.seeking||v.readyState<2) note.textContent="Finding that moment…";      /* on a slow connection the picture may not be there yet */
+      await settle(); use.disabled=false; if(clip!==me||picMode()!=="pause"||!v.videoWidth) return; enter();
+    });
+    chg.addEventListener("click",()=>leave(true));                               /* back to the bar; the square is kept for the next moment she tries */
+    cancel.addEventListener("click",()=>leave(false));
+    /* A tap puts a square of the usual size on the bird; a drag across the bird draws one. Once there is a square, a drag that starts
+       inside it moves it, the size control makes it larger or smaller around its middle, and a drag that starts outside draws a new one.
+       Nothing is saved until she says so. The photo is square because the cards are. */
+    v.addEventListener("pointerdown",e=>{ if(!picking||busy||!v.videoWidth) return; e.preventDefault(); const q=pt(e);
       if(sel&&q.x>=sel.x&&q.x<=sel.x+sel.side&&q.y>=sel.y&&q.y<=sel.y+sel.side){ grab={dx:q.x-sel.x,dy:q.y-sel.y}; from=null; } else { from=q; grab=null; }
       try{ v.setPointerCapture(e.pointerId); }catch(err){} });
     v.addEventListener("pointermove",e=>{
-      if(!picking) return; const to=at(e);
+      if(!picking||busy) return; const to=pt(e);
       if(grab){ sel.x=to.x-grab.dx; sel.y=to.y-grab.dy; fit(); show(); return; }
       if(!from) return; const dx=to.x-from.x, dy=to.y-from.y; if(Math.max(Math.abs(dx),Math.abs(dy))<least()) return;
       let side=Math.max(Math.abs(dx),Math.abs(dy)); side=Math.round(Math.min(side,dx<0?from.x:v.videoWidth-from.x,dy<0?from.y:v.videoHeight-from.y));   /* as far as the picture's edges allow */
       sel={x:Math.round(dx<0?from.x-side:from.x),y:Math.round(dy<0?from.y-side:from.y),side}; show();
     });
-    const up=e=>{
-      if(!picking) return; if(grab){ grab=null; return; } if(!from) return;
-      const to=at(e), moved=Math.max(Math.abs(to.x-from.x),Math.abs(to.y-from.y))>=least();
-      if(!moved){ const side=Math.round(big()*.7); sel={x:from.x-side/2,y:from.y-side/2,side}; fit(); show(); }
-      from=null; if(sel&&sel.side>=least()) ready();
-    };
-    v.addEventListener("pointerup",up); v.addEventListener("pointercancel",()=>{ from=null; grab=null; });
-    size.addEventListener("input",()=>{ if(!sel) return; const cx=sel.x+sel.side/2, cy=sel.y+sel.side/2; sel.side=+size.value; sel.x=cx-sel.side/2; sel.y=cy-sel.side/2; fit(); show(); });
+    v.addEventListener("pointerup",e=>{
+      if(!picking||busy) return; if(grab){ grab=null; return; } if(!from) return;
+      const to=pt(e), moved=Math.max(Math.abs(to.x-from.x),Math.abs(to.y-from.y))>=least();
+      if(!moved){ const side=Math.round(big()*.7); sel={x:from.x-side/2,y:from.y-side/2,side}; }
+      from=null; if(sel){ fit(); show(); }
+    });
+    v.addEventListener("pointercancel",()=>{ from=null; grab=null; });
+    const resize=side=>{ if(!sel||busy) return; const cx=sel.x+sel.side/2, cy=sel.y+sel.side/2; sel.side=side; sel.x=cx-sel.side/2; sel.y=cy-sel.side/2; fit(); show(); };
+    const nudge=()=>Math.max(1,Math.round((big()-least())/20));
+    size.addEventListener("input",()=>resize(+size.value)); less.addEventListener("click",()=>sel&&resize(sel.side-nudge())); more.addEventListener("click",()=>sel&&resize(sel.side+nudge()));
+    /* the chosen square of the stopped picture, as a canvas (for showing) and as the JPEG that is sent */
+    const cut=()=>{ const {x,y,side}=sel, c=document.createElement("canvas"); c.width=c.height=Math.min(720,side); c.getContext("2d").drawImage(v,x,y,side,side,0,0,c.width,c.height);
+      let url="", q=.86; do{ url=c.toDataURL("image/jpeg",q); q-=.12; }while(url.length>500000&&q>.3); return {c,jpeg:url.slice(url.indexOf(",")+1)}; };
+    const CUT_FAIL="The photo could not be saved. Your crop is still here. Try again.";
     save.addEventListener("click",async()=>{
-      if(!sel) return; const {x,y,side}=sel;
-      save.disabled=use.disabled=true; note.textContent="Saving the photo.";
-      try{
-        const c=document.createElement("canvas"); c.width=c.height=Math.min(720,side); c.getContext("2d").drawImage(v,x,y,side,side,0,0,c.width,c.height);
-        let url="", q=.86; do{ url=c.toDataURL("image/jpeg",q); q-=.12; }while(url.length>500000&&q>.3);
-        const r=await fetch(`${RELAY}/feeder/${id}/photo`,{method:"PUT",headers:relayHead(),body:JSON.stringify({jpeg:url.slice(url.indexOf(",")+1)})}), j=await r.json().catch(()=>({}));
-        if(!r.ok||!Array.isArray(j.photos)) throw 0;
-        FEED=feedClean(j.photos); feedDrop(id); drawFeeder(true); toast("That is the photo now.");
-        if(picId===id&&$("picBox").open){ clipOff(); $("picClip").hidden=false; $("picClipSay").textContent="This is the photo now."; const np=FEED.find(z=>z.id===id); if(np) feedUrl(np).then(u=>{ if(picId===id) $("picImg").src=u; }).catch(()=>{}); }   /* back to the photo, so she sees the result */
-        return;
-      }catch(err){ note.textContent="That did not go through. Try again in a moment."; }
-      save.disabled=use.disabled=false;
+      if(!sel||busy) return; await settle(); if(clip!==me||!sel) return;
+      let shot; try{ shot=cut(); }catch(err){ said.className="picnote bad"; said.textContent=CUT_FAIL; return; }
+      /* A private photo saves at once. A public one changes what every visitor sees, so the one she has is shown beside the new one first. */
+      if(feedOn(cur())){ picQuestion({q:"Replace the public photo?",pics:[{el:picStill(cur()),cap:"Current"},{el:shot.c,cap:"New"}],from:save.getBoundingClientRect(),safe:"Keep editing",go:"Update photo",busy_:"Updating…",fail:CUT_FAIL,
+        say:"This will replace the public photo. The video stays the same.",run:()=>feedPhoto(id,shot.jpeg),done:()=>picFresh("Photo updated. Everyone who opens the page sees the new one."),back:show}); return; }
+      busy=true; show(); save.textContent="Saving…"; said.className="picnote"; said.textContent="";
+      const ok=await feedPhoto(id,shot.jpeg);
+      if(clip!==me) return;
+      if(ok){ picFresh("Photo saved."); return; }
+      busy=false; show(); save.textContent="Save photo"; said.className="picnote bad"; said.textContent=CUT_FAIL;
     });
-    back.addEventListener("click",async()=>{
-      back.disabled=true; note.textContent="";
-      try{
-        const r=await fetch(`${RELAY}/feeder/${id}/photo`,{method:"DELETE",headers:relayHead()}), j=await r.json().catch(()=>({}));
-        if(!r.ok||!Array.isArray(j.photos)) throw 0;
-        FEED=feedClean(j.photos); feedDrop(id); drawFeeder(true); toast("The first photo is back.");
-        if(picId===id&&$("picBox").open){ clipOff(); $("picClip").hidden=false; $("picClipSay").textContent="The first photo is back."; const np=FEED.find(z=>z.id===id); if(np) feedUrl(np).then(u=>{ if(picId===id) $("picImg").src=u; }).catch(()=>{}); }
-        return;
-      }catch(err){ note.textContent="That did not go through. Try again in a moment."; }
-      back.disabled=false;
-    });
-    acts.append(use,save,back,note); w.append(acts);
+    Object.assign(me,{dirty:()=>picking&&!!sel&&!busy,show,cut:()=>cut().c});
   }
-  v.src=src; $("picImg").hidden=true; $("picImg").before(w); $("picClip").hidden=true;
+  clip=me; $("picImg").hidden=true; $("picImg").before(w); $("picClip").hidden=true; mark(); sync();
+  let src=null;
+  try{
+    if(feedOn(p)) src=`${RELAY}/feeder/${p.id}/clip.mp4`;
+    else if(own){ const r=await fetch(`${RELAY}/feeder/${p.id}/clip/ticket`,{method:"POST",headers:relayHead()}), j=await r.json().catch(()=>({})); if(r.ok&&typeof j.url==="string"&&j.url.startsWith(RELAY+"/feeder/")) src=j.url; }
+  }catch(e){}
+  if(clip!==me) return;
+  if(!src){ clipOff(); $("picClip").hidden=false; say.textContent="The clip is not available just now."; return; }
+  v.src=src;
   /* A page cannot see a phone's silent switch. So the sound follows what was last chosen on this device: silent until someone turns
-     it on, then on for every clip until it is turned off. If the phone refuses sound that no tap started, the clip plays silent. */
-  let want=false; try{ want=localStorage.getItem(CLIPSND)==="on"; }catch(err){}
-  const quiet=()=>{ v.muted=true; mark(); v.play().catch(()=>{ tag.textContent="Tap to play"; tag.hidden=false; }); };
-  if(want){ v.muted=false; mark(); v.play().catch(quiet); } else quiet();
+     it on, then on for every clip until it is turned off. If the phone refuses sound that no tap started, the clip plays silent; if it
+     refuses to start at all, the play button is there. A question already on the sheet is not played under. */
+  let loud=false; try{ loud=localStorage.getItem(CLIPSND)==="on"; }catch(err){}
+  const refused=()=>{ if(!waiting) return; waiting=false; sync(); note.textContent="Tap play to start the clip."; };
+  const quiet=()=>{ if(!waiting) return; v.muted=true; mark(); v.play().catch(refused); };
+  if(picMode()==="ask"){ v.muted=!loud; mark(); waiting=false; sync(); }
+  else if(loud){ v.muted=false; mark(); v.play().catch(quiet); } else quiet();
 }
-function openPic(id){
-  const p=FEED.find(x=>x.id===id); if(!p) return; picId=id;
-  clipOff(); $("picClip").hidden=!p.clip; $("picClipSay").textContent=""; $("picPlay").disabled=false;
-  if(p.clip) setTimeout(()=>{ if(picId===id&&$("picBox").open) clipPlay(); },0);        /* one tap: a photo with a clip opens already playing */
-  const img=$("picImg"), h=feedHaus(p); img.removeAttribute("src"); img.alt=p.bird+" at the feeder";
+function openPic(id,from){
+  const p=FEED.find(x=>x.id===id); if(!p) return; picId=id; picQ=null; if(feedSaid){ feedSaid=null; feedSay(); }
+  clipOff(); picMode("still"); $("picClip").hidden=!p.clip; $("picClipSay").textContent="";
+  const img=$("picImg"); img.removeAttribute("src"); img.alt=p.bird+" at the feeder";
   feedUrl(p).then(u=>{ if(picId===id) img.src=u; }).catch(()=>{});
-  $("picTitle").textContent=p.bird;
-  $("picWhen").innerHTML=(p.sci?`<i>${esc(p.sci)}</i> · `:"")+feedWhen(p.ts)+(p.cam?` · ${esc(p.cam)} camera`:"");
-  $("picSay").innerHTML=`Named from the photo, ${feedSure(p)}. `+(h?`<a href="#bird-${h.id}">${esc(h.commonName)} is on the Haus list</a>, put there by the microphone.`:"Not on the Haus list so far. A photo adds nothing there; only the microphone does.");
-  picButtons(false); if(!$("picBox").open) $("picBox").showModal();
+  $("picTitle").textContent=p.bird; $("picSci").textContent=p.sci||""; $("picSci").hidden=!p.sci;
+  $("picWhen").innerHTML=`<span>${feedWhen(p.ts)}${p.cam?` · ${esc(p.cam)} camera`:""}</span><b></b>`;
+  picButtons(); if(!$("picBox").open) $("picBox").showModal(); $("picBox").scrollTop=0;
+  if(from) picPublic(from);                                                      /* "Make public" on a card opens the sheet on its question */
+  else if(p.clip) clipPlay();                                                    /* one tap: a photo with a clip opens already playing */
 }
 const art=n=>/^[aeiou]/i.test(n)?"an":"a", pctLikely=p=>p<.01?"under 1%":Math.round(p*100)+"%";
 let doubtKey=null, DOUBTS=[];
@@ -2985,21 +3193,26 @@ document.querySelectorAll("dialog").forEach(d=>{
   if(b.id==="sumFeedMore"){ sumFeedAll=!sumFeedAll; drawFeedViews(); return; }
   if(b.id==="dayFeedMore"){ dayFeedAll=!dayFeedAll; drawFeedViews(); return; }
   if(d.big) openPic(d.big);
-  else if(d.public) feedDecide(d.public,"public",b);
-  else if(d.private) feedDecide(d.private,"private",b);
-  else if(d.del){ picAskAt=Date.now(); b.parentNode.innerHTML=`<p class="ask">Deleting cannot be undone. The photo is gone for good.</p><button class="pill" type="button" data-delno="1">Not yet</button><button class="pill" type="button" data-delyes="${d.del}">Delete it</button>`; }   /* "Not yet" lands where the finger was, and a second tap right away is not a yes: the same guard as in the photo sheet */
-  else if(d.delyes){ if(Date.now()-picAskAt<700) return; feedDecide(d.delyes,"delete",b); }
-  else if(d.delno) drawFeeder(true);
+  else if(d.public) openPic(d.public,b.getBoundingClientRect());      /* the question is asked in the photo's sheet, with the photo in front of her */
+  else if(d.private) feedHide(d.private,b);
 }));
 $("picBox").addEventListener("click",async e=>{
   if(e.target.closest("a")){ $("picBox").close(); return; }
-  const b=e.target.closest("button"); if(!b) return; const act=b.dataset.act;
+  const b=e.target.closest("button"); if(!b) return; const act=b.dataset.act, from=b.getBoundingClientRect();
   if(b.id==="picPlay"){ clipPlay(); return; }
-  if(act==="close") $("picBox").close(); else if(act==="del") picButtons(true); else if(act==="back") picButtons(false);
-  else if(act==="delyes"){ if(Date.now()-picAskAt<700) return; if(await feedDecide(picId,"delete",b)) $("picBox").close(); }
-  else if(act==="public"||act==="private"){ if(await feedDecide(picId,act,b)) picButtons(false); }
+  if(b.dataset.q){ picAnswer(b.dataset.q==="yes",e); return; }
+  if(act==="close") $("picBox").close(); else if(act==="public") picPublic(from); else if(act==="del") picDelete(from); else if(act==="restore") picRestore(from);
+  else if(act==="private"){                                           /* one tap: it only takes away, and "Make public" is right there afterward */
+    const id=picId; picBusy(true); b.textContent="Making private…"; $("picAsk").textContent="";
+    const ok=await feedDecide(id,"private"); if(picId!==id||!$("picBox").open) return;
+    picBusy(false); picButtons(ok?"<b>Private again.</b> Only your link shows it.":`<span class="bad">${FEED_FAIL}</span>`);
+  }
 });
-$("picBox").addEventListener("close",clipOff);   /* closing the photo stops its clip and its sound */
+{ const box=$("picBox"); picShut=box.close.bind(box);
+  box.close=()=>{ if(picQ&&Date.now()-picQ.at<700) return; if(!picHold()) picShut(); };   /* the X, a tap outside and every other close go through this; the second tap of a double tap that asked a question does not close the sheet under it */
+  box.addEventListener("cancel",e=>{ if(picHold()) e.preventDefault(); });   /* and so does Escape */
+  box.addEventListener("close",()=>{ clipOff(); picQ=null; picMode("still"); });   /* closing the photo stops its clip and its sound */
+  addEventListener("resize",()=>{ if(clip) clip.show(); }); }           /* the square stays on the same part of the picture when the screen turns */
 $("sFeedW").addEventListener("click",()=>{ range="all"; sumFeedAll=true; paintRange(); if(current()==="summary") route(true); setTimeout(()=>{ if(!$("sumFeedSec").hidden) $("sumFeedSec").scrollIntoView({block:"start"}); },400); });   /* the count is of every photo, so it leads to all of them */   /* after the tab change has put the page back at its top */
 /* the round arrow at the top of Requests and Settings: load the newest page and come back to the same sheet */
 document.querySelectorAll(".sheetref").forEach(b=>b.addEventListener("click",async()=>{ b.disabled=true; b.classList.add("busy"); try{ sessionStorage.setItem(REOPEN,b.dataset.ref); }catch(e){} try{ await fetch(location.href.split("#")[0],{cache:"reload"}); }catch(e){} location.reload(); }));
