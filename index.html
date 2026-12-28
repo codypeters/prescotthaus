@@ -771,8 +771,10 @@ footer a{color:inherit}
 .takes-grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 /* a bird's own page */
 .backrow{margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
-.mastr{display:flex;align-items:center;gap:8px;min-width:0}
-.mastr .status{min-width:0}
+.mastr{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 100%}      /* the status keeps the left; refresh, share and messages stay docked at the right edge */
+.mastr .status{min-width:0;flex:1 1 auto}
+.mastr .status span{flex:1 1 auto;white-space:pre-line}                        /* two short lines: what is going on, then what comes next */
+.mastr .status svg{box-sizing:border-box;width:44px;height:44px;padding:13px;border:1px solid var(--control);border-radius:50%}
 .mastr .share{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;background:none;border:1px solid var(--control);border-radius:999px;padding:8px 13px;font:600 14px/1.3 var(--body);color:var(--muted);cursor:pointer}
 .mastr .share:hover{color:var(--ink)}
 .share svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -1208,7 +1210,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.94";
+const VERSION="2026-12-27.95";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -2685,7 +2687,7 @@ async function load(){
   }catch(e){
     stale=true; retry=setTimeout(load,8000);
     try{st=JSON.parse(localStorage.getItem(CACHE))}catch(_){}
-    if(!st){unsureDone(); $("status").classList.remove("on"); $("statusText").textContent="Checking in with the station. One moment."; return;}
+    if(!st){unsureDone(); $("status").classList.remove("on"); statusSay("Checking in with the station. One moment."); return;}
   }
   CRIT={}; [...(st.life||[]),...(st.today||[]),...st.detections.nodes].forEach(t=>noteCrit(t.species));
   SCI=Object.fromEntries((st.life||[]).map(t=>[t.species.id,t.species.scientificName||""]));
@@ -2711,13 +2713,13 @@ async function load(){
   const lastAt=(dets[0]||{}).timestamp||st.latestDetectionAt;
   const age=st.latestDetectionAt?(Date.now()-new Date(st.latestDetectionAt))/36e5:null, night=isNight();
   $("status").classList.toggle("on",age!==null&&age<0.75);
-  $("statusText").textContent=
+  statusSay(
     age===null?"Listening":
     age<0.75?"Last song "+ago(lastAt):
     night?"The birds are asleep. Back at dawn.":
     age<4?"Quiet just now. Last song "+ago(lastAt):
-    "The station may be offline. Last song "+ago(lastAt);
-  if(stale){$("status").classList.remove("on"); $("statusText").textContent="Last song "+ago(lastAt)+". Checking for newer ones.";}
+    "The station may be offline. Last song "+ago(lastAt));
+  if(stale){$("status").classList.remove("on"); statusSay("Last song "+ago(lastAt)+". Checking for newer ones.");}
   countTo($("sToday"),today.reduce((a,t)=>a+t.count,0));
   countTo($("sSpecies"),today.length);
   countTo($("sLife"),life.length);
@@ -3682,6 +3684,8 @@ $("heard").addEventListener("click",e=>{ e.preventDefault(); clearTimeout(HEARD.
   if(current()!=="now") location.hash="#now"; setTimeout(()=>scrollTo({top:0,behavior:calm.matches?"auto":"smooth"}),60); });
 /* A sheet is drawn above everything else on the page, so a toast said while one is open goes inside the topmost open sheet; otherwise it would be said underneath it, unseen. */
 toast.n=0;
+/* The masthead status: a second sentence goes on its own line, without its closing period. */
+function statusSay(t){ const i=t.indexOf(". "); $("statusText").textContent=i<0?t:t.slice(0,i+1)+"\n"+t.slice(i+2).replace(/\.$/,""); }
 function toast(t){ const el=$("toast"), top=[...document.querySelectorAll("dialog[open]")].sort((a,b)=>(b._at||0)-(a._at||0))[0]||document.body; if(el.parentNode!==top) top.appendChild(el); el.textContent=t; el.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("show"),2200); }
 async function shareNow(){
   const url=shareLink(), nm=birdId()&&$("v-bird").dataset.id===birdId()&&$("bSci").textContent?$("bName").textContent:"";
