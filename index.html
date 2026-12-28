@@ -3119,10 +3119,11 @@ function draftLeave(req,draft){
 }
 const draftBtn=(r,draft,todo)=>(SEEN[r.id]&&SEEN[r.id]!==draft?`<p class="apnote">This draft has changed since you looked. Please review the new version.</p>`:"")+
   `<p class="askdraft"><button class="btn" type="button" data-draft="${esc(draft)}">See the draft</button>${SEEN[r.id]===draft?`<span class="viewed">${IC_TICK}Draft viewed</span>`:""}<small>It opens a private copy of the page with the change in it. Come back here to ${todo}.</small></p>`;
-/* The first review, on a device with full access. Her request is the title; the checks fold away unless the relay marks them as warnings. */
+/* The first review, on a device with full access. Her request is the title. What the checks said is open whenever there is anything
+   to read (a flag, or the second pass's words), so she never approves without it having been on the sheet; it is folded only when there is nothing. */
 const apprCard=r=>{ const p=apprOf(r), n=(p.flags||[]).length, id="w"+r.id+"a";
   return ["a|"+r.id+"|"+p.draft,`<section class="ask1 appr" data-appr="${esc(r.id)}"><h5>Draft to review</h5>${r.text?`<p class="askt">${esc(r.text)}</p>`:""}<p class="asks">${esc(p.summary||"A change is ready.")}</p>`+draftBtn(r,p.draft,"decide")+
-  `<details${p.warn?" open":""}><summary>${p.warn?plural(n||1,"thing")+" to check":"Review details"}<small>${p.warn?"":n?plural(n,"flag"):"no flags"}</small>${IC_CHEV}</summary>`+
+  `<details${p.warn||n||p.second?" open":""}><summary>${p.warn?plural(n||1,"thing")+" to check":"Review details"}<small>${p.warn?"":n?plural(n,"flag"):"no flags"}</small>${IC_CHEV}</summary>`+
   (n?`<ul class="apflags">${p.flags.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>`:`<p class="apnote">The script check raised no flags.</p>`)+(p.second?`<p class="apnote">${esc(p.second)}</p>`:"")+`</details>`+
   `<div class="apwhy" hidden><label class="asklab" for="${id}">Why send it back?</label><textarea id="${id}" rows="3" maxlength="400"></textarea></div><p class="cardsay said" role="status"></p>`+
   `<div class="acts"><button class="btn" type="button" data-ap="no">Send back</button><button class="btn" type="button" data-ap="yes">Approve draft</button></div>`+
