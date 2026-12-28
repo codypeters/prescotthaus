@@ -1840,8 +1840,9 @@ function drawResolved(){
   $("resolved").innerHTML=list.map(([id,v])=>`<li class="resrow${mine?" mine":""}"><button type="button" class="dbt" data-takes="${takesKey("res"+id,{id:String(v.sp),commonName:v.name},{words:"so far",multi:true,first:id})}" aria-expanded="false"><span class="dwho"><span class="dname">${esc(v.name)}</span><span class="dlike"><span>${shortDay(v.ts)} · ${clockS(v.ts)}</span> <span>· ${Math.round(v.c*100)}% sure</span></span></span></button><span class="resv ${v.v}">${v.v==="yes"?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Agreed':v.v==="maybe"?"Can’t tell":v.asName?esc(v.asName)+" instead":v.nb?"Not a bird":"Disagreed"}</span>${mine?`<button type="button" class="btn" data-undo="${esc(id)}">Undo</button>`:""}${say(id,v)?`<p class="resnote" role="status">${say(id,v)}</p>`:""}</li>`).join("");
 }
 function verdictChanged(before){
+  const moved=agreedKey()!==before; if(moved) VSETTLE=UNSURE;      /* until the lists are worked out again, a receipt does not say where the bird stands */
   saveVerd(); if(takes){ takes.el.querySelectorAll(".take").forEach(b=>{const v=VERD[b.dataset.id]; if(v) b.dataset.v=v.v; else delete b.dataset.v;}); paintVerdict(); }
-  if(agreedKey()!==before){ doubtKey=null; VSETTLE=UNSURE; load(); } else drawDoubt(true);      /* until the lists are worked out again, a receipt does not say where the bird stands */
+  if(moved){ doubtKey=null; load(); } else drawDoubt(true);
 }
 /* A save or an undo has landed, or failed: the receipt under that recording, and its row in Resolved, say which. */
 function verdictSaid(id){
