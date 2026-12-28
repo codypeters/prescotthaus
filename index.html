@@ -143,7 +143,8 @@ button{font:inherit;color:inherit}
 
 /* species by hour grid */
 .gridwrap{overflow-x:auto;margin:0 -20px;padding:0 20px 6px}
-table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mono);font-variant-numeric:tabular-nums}
+table.grid{margin-left:-22px;border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mono);font-variant-numeric:tabular-nums}
+/* the table starts at the screen's edge, so each bird's name (which carries 20px of its own padding) lines up with the heading above before any sideways scroll, as it does after */
 .grid th{font-weight:400;color:var(--muted);padding:0}
 .grid thead th{height:22px;vertical-align:bottom;padding-bottom:4px}
 .grid tbody th{position:sticky;left:-20px;z-index:1;background:var(--paper);text-align:left;font:600 13.5px/1.15 var(--body);color:var(--ink);padding:0 10px 0 20px;min-width:128px;max-width:150px}
@@ -1210,7 +1211,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.97";
+const VERSION="2026-12-27.98";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
