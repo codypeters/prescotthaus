@@ -105,15 +105,17 @@ button{font:inherit;color:inherit}
 .facts span{color:var(--muted)}
 .facts b{font-weight:600;text-align:right}
 .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:18px 0 0}
-.pill{font:600 12.5px/1 var(--mono);letter-spacing:.04em;color:var(--muted);background:none;border:1px solid var(--control);border-radius:999px;padding:10px 14px;cursor:pointer;min-height:40px}
-/* a filter or a choice on the page's own views (the date range, the order of the Haus list, a song list's sorting, how recordings play): the capsule in the body font, 44 px high */
-.controls .pill,.takes-sort .pill,.soundpill{min-height:44px;padding:0 14px;font:600 14px/1.2 var(--body);letter-spacing:0;color:var(--ink)}
+/* a filter or a small choice (the order of the Haus list, a song list's sorting and time of day, how recordings play): one capsule, in the body font, 44 px high */
+.pill{min-height:44px;padding:0 14px;font:600 14px/1.2 var(--body);color:var(--ink);background:none;border:1px solid var(--control);border-radius:999px;cursor:pointer}
 .pill[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .pill:disabled{opacity:.35;cursor:default}
-/* the date range is one control in four parts, so "All time" is never left alone on a second row; on a very narrow screen it folds two by two */
-.controls[data-range]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;max-width:440px;padding:3px;border:1px solid var(--control);border-radius:12px;background:var(--sheet)}
-.controls[data-range] .pill{min-width:0;padding:0 4px;border:0;border-radius:9px}
-@media (max-width:339px){.controls[data-range]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* One of a few, all in sight: a segmented control (the date range on Summary and Patterns, Colors in Settings). Equal parts in one
+   frame, the chosen part filled. The date range is four parts on one row, so "All time" is never left alone on a second; on a very narrow screen it folds two by two. */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;margin:10px 0 0;padding:3px;border:1px solid var(--control);border-radius:12px;background:var(--paper)}
+.seg button{min-width:0;min-height:44px;padding:0 4px;border:0;border-radius:9px;background:none;color:var(--muted);font:600 14px/1.15 var(--body);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.seg[data-range]{max-width:440px;margin-top:18px}
+@media (max-width:339px){.seg[data-range]{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Three button shapes, one job each. .pill (above) is a filter or a small choice. .btn is an action: outlined by default,
    .btn.go is the one filled action of a sheet or card, .btn.danger only deletes for good. Status is plain text, never a button shape. */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--control);border-radius:10px;background:none;color:var(--ink);font:600 15px/1.2 var(--body);letter-spacing:0;text-decoration:none;cursor:pointer}
@@ -290,7 +292,6 @@ table.grid{border-collapse:separate;border-spacing:2px;font:400 11px/1 var(--mon
 #picBox video{display:block;width:100%;aspect-ratio:16/9;max-height:60vh;background:#000;margin:0;cursor:pointer}
 #picBox .vidwrap{margin:0 0 12px}
 #picBox .vidpic{position:relative;overflow:hidden}
-#picBox #picImg[hidden],#picBox .picclip[hidden],#picBox .picown[hidden],#picBox .picdel[hidden],#picBox .picsci[hidden]{display:none}
 #picBox .picclip{margin:0 0 12px}
 /* what just happened is said in the sheet, beside the thing it happened to */
 #picBox .picnote{margin:0 0 10px;font:400 13.5px/1.45 var(--body);color:var(--muted)}
@@ -440,7 +441,6 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .verdict .vopts .all{grid-column:1/-1}
 .verdict .vopts .all ~ .alt{margin-top:4px}
 .verdict .vacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.verdict .pill{color:var(--ink);border-color:var(--ink)}
 .verdict.quiet,.take .verdict.quiet{display:block;margin:2px 0 0;padding:0;border:0;background:none}
 .also{margin:7px 2px 0;font:400 13.5px/1.5 var(--body);color:var(--ink)}
 .also b{font:600 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--jay);margin-right:8px}
@@ -477,7 +477,7 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 #setBox p.setnote:not(:empty){margin:6px 0 0}
 #setBox p.setnote.said{color:var(--ink)}                  /* what just happened, as against what a setting means */
 /* One control type per kind of setting. A ruled row is the base: a switch at its end for on or off, a check for one choice of a few,
-   a chevron when it opens something. The three color modes are one segmented control. Names 600 15, explanations 400 14, both in the body font. */
+   a chevron when it opens something. The three color modes are one segmented control (.seg, beside .pill). Names 600 15, explanations 400 14, both in the body font. */
 .setrows{margin:10px 0 0}
 .setrow{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:12px 0;border:0;border-top:1px solid var(--rule);background:none;color:var(--ink);font:600 15px/1.3 var(--body);text-align:left;cursor:pointer}
 .setrow .rw{flex:1;min-width:0}
@@ -485,7 +485,7 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .setrow small{display:block;margin-top:2px;font:400 14px/1.4 var(--body);color:var(--muted)}
 .setrow .end{flex:none;display:flex;align-items:center;gap:10px;color:var(--muted);font:400 14px/1 var(--body)}
 .setrow .end svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.setrow[hidden]{display:none}.setrow.still{cursor:default}
+.setrow.still{cursor:default}
 .setrow:disabled{cursor:default}.setrow:disabled .end{opacity:.45}                  /* the reason stays readable; only the control dims */
 .setrow .sw{position:relative;width:46px;height:28px;border-radius:999px;background:var(--control);transition:background .15s}
 .setrow .sw::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--sheet);transition:left .15s}
@@ -494,9 +494,6 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .setrow .end svg.chk{width:22px;height:22px;stroke:var(--jay);stroke-width:2.4}
 .setrow input:not(:checked)~.end svg{visibility:hidden}
 .setrow:has(input:focus-visible){outline:3px solid var(--jay);outline-offset:3px}
-#setBox .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin:10px 0 0;padding:3px;border:1px solid var(--control);border-radius:12px;background:var(--paper)}
-#setBox .seg button{min-width:0;min-height:44px;padding:0 4px;border:0;border-radius:9px;background:none;color:var(--muted);font:600 14px/1.15 var(--body);cursor:pointer}
-#setBox .seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 /* Settings in three groups: what changes on this phone, what changes at the Haus, and about the page. A rule parts the groups;
    a setting with choices under it has its name in the body font. A group with nothing in it yet shows no heading. */
 #setBox h4{margin-top:26px;padding-top:20px;border-top:1px solid var(--rule)}
@@ -586,7 +583,7 @@ dialog{overscroll-behavior:contain}
 .passlist{list-style:none;margin:10px 0 0;padding:0}
 .passlist li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px;padding:12px 0;border-top:1px solid var(--rule)}
 .passlist li>.rw{flex:1 1 0;min-width:0}
-.passlist .btn{min-width:92px}.passlist .btn[hidden]{display:none}        /* "Keep" is as wide as "Remove" and sits exactly where it was */
+.passlist .btn{min-width:92px}        /* "Keep" is as wide as "Remove" and sits exactly where it was */
 #setBox .passlist .rmsay{flex:1 0 100%;margin:0;font:400 15px/1.4 var(--body);color:var(--ink)}
 #setBox .passlist .rmsay:not(:empty){margin:12px 0 0}
 .passlist .rmgo{margin:12px 0 4px}
@@ -943,7 +940,7 @@ footer a{color:inherit}
   <p class="note">The feeder camera names birds from their photos. A bird seen here counts on the Haus list beside the ones the microphone hears.</p>
   <p class="note onpage" id="feedShownNote" hidden>Every photo starts out seen only on your link. Make one public and everyone who opens the page sees it, and its bird counts as seen. You can make it private again whenever you like.</p>
   <div class="shots" id="feedShown"></div>
-  <p class="feedmore" id="feedMoreW" hidden><button class="pill" id="feedMore" type="button"></button></p>
+  <p class="feedmore" id="feedMoreW" hidden><button class="btn" id="feedMore" type="button"></button></p>
 </section>
 
 <section class="sec">
@@ -1022,16 +1019,16 @@ footer a{color:inherit}
     <button class="btn" id="dayNext" type="button" aria-label="Next day">Later</button>
   </div>
   <ul class="facts" id="dayFacts"></ul>
-  <div class="chart feedview" id="dayFeedSec" hidden><h4 id="dayFeedH">At the feeder</h4><p class="caption">Named from their photos by the feeder camera.</p><div class="shots" id="dayFeed"></div><p class="feedmore" id="dayFeedMoreW" hidden><button class="pill" id="dayFeedMore" type="button"></button></p></div>
+  <div class="chart feedview" id="dayFeedSec" hidden><h4 id="dayFeedH">At the feeder</h4><p class="caption">Named from their photos by the feeder camera.</p><div class="shots" id="dayFeed"></div><p class="feedmore" id="dayFeedMoreW" hidden><button class="btn" id="dayFeedMore" type="button"></button></p></div>
   <div class="chart"><h4>Songs by bird and hour</h4><div id="dayGrid"></div></div>
 </div>
 
 <div class="view" id="v-summary" hidden>
   <h2 class="title">The tally so far</h2>
   <p class="lede">Who sings the most, and how busy each day has been. Tap a bird’s name to hear its songs.</p>
-  <div class="controls" data-range role="group" aria-label="Date range"></div>
+  <div class="seg" data-range role="group" aria-label="Date range"></div>
   <ul class="facts" id="sumFacts"></ul>
-  <div class="chart feedview" id="sumFeedSec" hidden><h4 id="sumFeedH">At the feeder</h4><p class="caption">Named from their photos by the feeder camera.</p><div class="shots" id="sumFeed"></div><p class="feedmore" id="sumFeedMoreW" hidden><button class="pill" id="sumFeedMore" type="button"></button></p></div>
+  <div class="chart feedview" id="sumFeedSec" hidden><h4 id="sumFeedH">At the feeder</h4><p class="caption">Named from their photos by the feeder camera.</p><div class="shots" id="sumFeed"></div><p class="feedmore" id="sumFeedMoreW" hidden><button class="btn" id="sumFeedMore" type="button"></button></p></div>
   <div class="chart"><h4>Songs by bird</h4><ol class="rank" id="sumRank"></ol></div>
   <div class="chart" id="sumTreeBox" hidden><h4>How they are related</h4><p class="caption" id="sumTreeHint" hidden>Swipe sideways to see the whole tree.</p><div class="ptree-scroll" id="sumTreeScroll"><div class="ptree" id="sumTree"></div></div><p class="caption" id="sumTreeNote"></p></div>
   <div class="chart"><h4>Songs each day, last two weeks</h4><div id="sumDays"></div></div>
@@ -1041,7 +1038,7 @@ footer a{color:inherit}
 <div class="view" id="v-patterns" hidden>
   <h2 class="title">When the <em>Haus</em> sings</h2>
   <p class="lede">The hours of the day, added up. Most birds are loudest just after sunrise, which birders call the dawn chorus. Tap a bird’s name in the grid to hear its songs.</p>
-  <div class="controls" data-range role="group" aria-label="Date range"></div>
+  <div class="seg" data-range role="group" aria-label="Date range"></div>
   <div class="chart"><h4>Songs by hour of the day</h4><div id="patHours"></div><p class="caption" id="patNote"></p></div>
   <div class="chart"><h4>Each bird's hours</h4><div id="patGrid"></div></div>
 </div>
@@ -1322,8 +1319,8 @@ function alsoSearch(bar){
   const box=bar.querySelector(".alsores"), inp=bar.querySelector(".alsoq"), d=takes&&takes.spec._det; if(!box||!inp||!d) return;
   const q=inp.value.trim().toLowerCase(), have=new Set([String(takes.id),...alsoOf(d.id).map(o=>String(o.id))]); clearTimeout(alsoT);
   const show=(list,done)=>{ const l=list.filter(o=>!have.has(String(o.id))).slice(0,6);
-    box.innerHTML=l.map(o=>`<button type="button" class="pill" data-v="add" data-sp="${esc(o.id)}" data-name="${esc(o.commonName)}">${esc(o.commonName)}</button>`).join("")
-      +(have.has("0")?"":`<button type="button" class="pill" data-v="add" data-sp="0" data-name="${esc(NOTBIRD.name)}">Not a bird (insect, critter…)</button>`)
+    box.innerHTML=l.map(o=>`<button type="button" class="btn" data-v="add" data-sp="${esc(o.id)}" data-name="${esc(o.commonName)}">${esc(o.commonName)}</button>`).join("")
+      +(have.has("0")?"":`<button type="button" class="btn" data-v="add" data-sp="0" data-name="${esc(NOTBIRD.name)}">Not a bird (insect, critter…)</button>`)
       +(q.length>=3&&done&&!l.length?`<small>No bird found by that name.</small>`:""); };
   const local=LIFE_SP.filter(o=>!q||o.commonName.toLowerCase().includes(q)); show(local,false);
   if(q.length>=3) alsoT=setTimeout(async()=>{
@@ -2529,7 +2526,7 @@ async function fetchTakes(tk,more){
 }
 function drawTakes(tk){
   const part=tk.tod&&TOD.find(x=>x[0]===tk.tod), some=part?Math.max(tk.todN||0,tk.nodes.length):tk.total;
-  const el=tk.el, left=some-tk.nodes.length, dated=tk.multi&&tk.sort==="clear", pill=(label,on)=>{const p=document.createElement("button"); p.type="button"; p.className="pill"; p.textContent=label; if(on!==undefined)p.setAttribute("aria-pressed",String(on)); return p;};
+  const el=tk.el, left=some-tk.nodes.length, dated=tk.multi&&tk.sort==="clear", pill=(label,on)=>{const p=document.createElement("button"); p.type="button"; p.className=typeof on==="string"?on:"pill"; p.textContent=label; if(typeof on==="boolean")p.setAttribute("aria-pressed",String(on)); return p;};      /* a capsule that is on or off, or (given a class) an action button */
   const top=el.querySelector(".takes-top"), body=el.querySelector(".takes-body"), extra=el.querySelector(".takes-extra");
   el.insertBefore(el.querySelector(".twinbox"),extra); el.insertBefore(el.querySelector(".verdict"),extra);      /* they sit under a song in the list: lift them out before it is redrawn */
   const held=top.contains(document.activeElement)?document.activeElement.textContent:"";      /* a choice redraws the list: the focus goes back to the button that made it */
@@ -2539,7 +2536,7 @@ function drawTakes(tk){
   head.innerHTML=`<p>${tk.total} ${tk.named?esc(tk.name)+" ":""}${w}${tk.total===1?"":"s"} ${esc(tk.words)}. ${tk.total===1?"Tap the picture to hear it, or drag across it to hear just that part":"Tap a picture to hear that "+w+", or drag across one to hear just that part"}.</p>`; el.classList.toggle("solo",tk.total===1);
   if(part){ const r=todRange(tk);                                                /* with a part of the day chosen, say how many of them fall in it, and which hours it means */
     head.firstChild.textContent=`${some||"None"} of the ${tk.total} ${tk.named?tk.name+" ":""}${w}s ${tk.words} ${some===1?"was":"were"} ${part[2]}, ${clockM(r.from)} to ${clockM(r.to)}.${some?` Tap a picture to hear that ${w}, or drag across one to hear just that part.`:""}`; }
-  const x=pill("Close"); x.className="btn"; x.onclick=e=>{e.stopPropagation(); closeTakes()}; head.appendChild(x);      /* an action, so it stands apart from the choices: at the right of the opening line */
+  const x=pill("Close","btn"); x.onclick=e=>{e.stopPropagation(); closeTakes()}; head.appendChild(x);      /* an action, so it stands apart from the choices: at the right of the opening line */
   const sort=document.createElement("div"); sort.className="takes-sort";
   if(tk.total>1) [["new","Newest"],["clear","Clearest"]].forEach(([k,label])=>{
     const p=pill(label,tk.sort===k);
@@ -2572,7 +2569,7 @@ function drawTakes(tk){
   const open=(tk.first&&tk.nodes.find(n=>n.id===tk.first))||(tk.vbar&&tk.nodes.find(n=>!VERD[n.id]))||tk.nodes[0];                /* with her link, start on the first song still to judge */
   if(!tk.spec._det&&open) showSpec(tk.spec,open,specCap(open,tk.multi)); else placeJudge();
   if(tk.cursor&&(left>0||part)){
-    const m=pill(left>0?`Show ${Math.min(TAKES,left)} more (${left} left)`:"Show more"); m.className="btn takes-more";
+    const m=pill(left>0?`Show ${Math.min(TAKES,left)} more (${left} left)`:"Show more","btn takes-more");
     m.onclick=()=>{m.disabled=true; fetchTakes(tk,true)}; body.appendChild(m);
   }
 }
@@ -3612,10 +3609,10 @@ function route(byHand){
   if(SHOW[v]) SHOW[v]().catch(()=>{});
 }
 document.querySelectorAll("[data-range]").forEach(box=>{
-  box.innerHTML=[["today","Today"],["7","7 days"],["30","30 days"],["all","All time"]].map(([k,l])=>`<button class="pill" type="button" data-k="${k}">${l}</button>`).join("");
+  box.innerHTML=[["today","Today"],["7","7 days"],["30","30 days"],["all","All time"]].map(([k,l])=>`<button type="button" data-k="${k}">${l}</button>`).join("");
   box.addEventListener("click",e=>{const k=e.target.dataset.k;if(!k)return;range=k;paintRange();route(true)});
 });
-function paintRange(){document.querySelectorAll("[data-range] .pill").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===range))}
+function paintRange(){document.querySelectorAll("[data-range] button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===range))}
 paintRange();
 $("dayPrev").onclick=()=>{dayOff--;grow=true;showDay()}; $("dayNext").onclick=()=>{if(dayOff<0){dayOff++;grow=true;showDay()}};
 /* coming back from a bird's page returns to where she was in the list */
