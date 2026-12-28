@@ -215,6 +215,10 @@ table.grid{margin-left:-22px;border-collapse:separate;border-spacing:2px;font:40
 .ptree .ps b{display:block;font:700 15.5px/1.2 var(--display);letter-spacing:-.01em}
 .ptree .ps i{display:block;font:italic 400 13px/1.25 var(--body);color:var(--muted)}
 .ptree .ps:hover b{color:var(--jay)}
+.ptree .ps[data-pic]{cursor:pointer}
+.ptree .ps .how{display:inline-flex;gap:4px;margin-left:7px;vertical-align:-2px}     /* how the Haus knows the bird: bars for heard, an eye for seen */
+.ptree .ps .how svg,.pkey .how svg{position:static;width:14px;height:14px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:auto}
+.pkey .how{display:inline-flex;gap:4px;vertical-align:-2px;margin-right:5px}
 .plate .sc{display:block;font:italic 400 12.5px/1.2 var(--body);color:var(--muted);margin-top:3px}
 .entry .sub i{font:italic 400 13.5px/1.3 var(--body)}
 .doubt .dsci{font-style:italic}
@@ -1221,7 +1225,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.99";
+const VERSION="2026-12-27.100";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1468,6 +1472,15 @@ let lifeReady=false, LIFE_N=0;
 function seenOnly(){ const got=new Map(); if(!lifeReady) return [];
   for(const p of FEED){ const k=String(p.sci||"").toLowerCase(); if(!k||!p.bird||!feedOn(p)||feedHaus(p)||got.has(k)) continue; got.set(k,p); }
   return [...got.values()]; }
+/* Seen counts the same as heard (the owner's ruling), so every count of "different birds" adds the birds seen but not heard:
+   one per species in a PUBLIC feeder photo taken from Phoenix day `from` to day `to`, leaving out any species in `heard`
+   (a list of {id, commonName, scientificName}; matched by scientific name, or by common name where a list carries no scientific one). */
+function seenExtra(from,to,heard){ const had=new Set(); for(const h of heard||[]){ if(!h) continue; const sc=h.scientificName||SCI[h.id]; if(sc) had.add(sc.toLowerCase()); if(h.commonName) had.add(h.commonName.toLowerCase()); }
+  const got=new Map(); for(const p of FEED){ const k=String(p.sci||"").toLowerCase(); if(!k||!p.bird||!feedOn(p)||got.has(k)||had.has(k)||had.has(String(p.bird).toLowerCase())) continue;
+    const d=feedDay(p); if(d<from||d>to) continue; got.set(k,p); }
+  return [...got.values()]; }
+const seenSci=(from="0000",to="9999")=>new Set(FEED.filter(p=>{ if(!feedOn(p)||!p.sci||!p.bird) return false; const d=feedDay(p); return d>=from&&d<=to; }).map(p=>p.sci.toLowerCase()));
+let TREE_SEEN=null;      /* the birds with a public photo in the stretch the tree is drawn for */
 function drawSeen(order){
   const lg=$("life"); if(!lg||!lifeReady) return; lg.querySelectorAll(".plate.seen").forEach(x=>x.remove());
   const list=seenOnly();
@@ -1487,7 +1500,7 @@ function drawSeen(order){
     $("lifeNote").textContent=`${LIFE_N+list.length} species found here so far${list.length?`, ${list.length} of them seen only at the feeder`:""}. Tap a photo for the bird’s own page, or its name to hear its songs.${list.length?" A bird seen only at the feeder has no songs to hear: its photo opens larger.":""}`; }
   if(order){ orderLife(); applyFind(); }
 }
-document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("#life .plate.seen [data-pic],#life .seenlink"); if(b) openPic(b.dataset.pic); });
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("#life .plate.seen [data-pic],#life .seenlink,#sumTree .ps[data-pic]"); if(b) openPic(b.dataset.pic); });
 function drawFeeder(force){
   drawSeen(true);
   const own=isOwner(), all=(own?FEED:FEED.filter(feedOn)).slice().sort((a,b)=>b.ts-a.ts), first=own?FEED_FIRST_OWN:FEED_FIRST;
@@ -1983,9 +1996,11 @@ async function drawTree(top,mine){
   const root=T&&T.tree&&prune(T.tree); if(!root||root.s){ wrap.hidden=true; treeLast=null; return; }
   const leaves=[]; (function walk(n){ if(n.s) leaves.push(n); else n.c.forEach(walk); })(root);
   const placed=new Set(leaves.map(l=>l.t.species.scientificName)), left=top.filter(t=>!placed.has(t.species.scientificName)).map(t=>t.species.commonName);
+  const pub=TREE_SEEN||seenSci(), HEARD_I='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4"/></svg>', SEEN_I='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>';
   const low=t=>/^(New|Old) World|^(African|American|Eurasian|Asian)\b/.test(t)?t:t.charAt(0).toLowerCase()+t.slice(1), CLADE_EN={Galloanserae:"landfowl and waterfowl together",Neognathae:"all birds here"}; let html="";
   leaves.forEach((l,i)=>{ const n=N[l.s]||{}; l.fam=l.f||n.family||null; l.ord=l.o||n.order||null; l.famEn=(T.fam&&T.fam[l.fam])||n.familyEn||"";
-    html+=`<a class="ps" data-i="${i}" href="#bird-${esc(l.t.species.id)}"><b>${esc(l.t.species.commonName)}</b><i>${esc(l.t.species.scientificName)}</i></a>`; });
+    const so=l.t.seen, also=!so&&pub.has(String(l.t.species.scientificName||"").toLowerCase()), how=(so?"":HEARD_I)+(so||also?SEEN_I:"");
+    html+=`<a class="ps" data-i="${i}" ${so?`role="button" tabindex="0" data-pic="${esc(so.id)}"`:`href="#bird-${esc(l.t.species.id)}"`}><b>${esc(l.t.species.commonName)}<span class="how" aria-label="${so?"seen at the feeder":also?"heard and seen":"heard"}">${how}</span></b><i>${esc(l.t.species.scientificName)}</i></a>`; });
   /* name each branch by the group it stands for: the order and family shared by every bird beyond it and by no bird outside it */
   const key=[], seen=new Set(), say=(sci,en)=>{ if(!seen.has(sci)){ seen.add(sci); key.push([sci,en]); } };
   (function tag(n,pf,po){ const ls=[]; (function w(x){ if(x.s) ls.push(x); else x.c.forEach(w); })(n);
@@ -1996,7 +2011,7 @@ async function drawTree(top,mine){
   let doubt=0; (function cnt(n){ if(n.s) return; n.c.forEach(c=>{ if(!c.s&&c.u) doubt++; cnt(c); }); })(root);
   box.innerHTML=`<svg aria-hidden="true"></svg><div class="prows">${html}</div>`; wrap.hidden=false; treeLast={root,leaves};
   $("sumTreeNote").innerHTML=`Birds whose branches meet further to the right are closer relatives; birds joined only at the far left are the most distant. Each named branch is an order (ending in -formes) or a family (ending in -idae), and every bird beyond it belongs to that group. The branching follows the <a href="https://tree.opentreeoflife.org/" target="_blank" rel="noopener">Open Tree of Life</a>${T.synth?" (synthesis "+esc(T.synth)+")":""}, which combines ${T.studies||"many"} published studies. It shows the order of the splits, not how long ago they happened.`+(doubt?` A dashed branch is a grouping that more of those published trees dispute than support, so read it as the current best estimate; the deep splits among the bird orders are still being worked out.`:"")+(left.length?` Not placed in the tree: ${esc(left.join(", "))}.`:"")
-    +`<span class="pkey">${key.filter(k=>k[1]).map(k=>`<span><b>${esc(k[0])}</b> ${esc(k[1])}</span>`).join("")}</span>`;
+    +`<span class="pkey"><span><span class="how">${HEARD_I}</span>heard by the microphone</span><span><span class="how">${SEEN_I}</span>seen at the feeder</span>${key.filter(k=>k[1]).map(k=>`<span><b>${esc(k[0])}</b> ${esc(k[1])}</span>`).join("")}</span>`;
   SP_TREE(); 
 }
 /* A draft opens where its change is: the relay puts the tab in the address's hash and the element in ?at=. Only in a draft, which the relay serves. */
@@ -2732,7 +2747,7 @@ async function load(){
     "The station may be offline. Last song "+ago(lastAt));
   if(stale){$("status").classList.remove("on"); statusSay("Last song "+ago(lastAt)+". Checking for newer ones.");}
   countTo($("sToday"),today.reduce((a,t)=>a+t.count,0));
-  countTo($("sSpecies"),today.length);
+  countTo($("sSpecies"),today.length+seenExtra(phx(0),phx(0),today.map(t=>t.species)).length);
   countTo($("sLife"),life.length);
 
   const d=dets[0];
@@ -2903,7 +2918,7 @@ async function showDay(){
   if(mine!==seq)return; await unsureReady; dropUnsure(st); dropVetoed(st,d=>d===D);
   const rows=byHour(st.t), sun=sunHours(D), early=[...rows].sort((a,b)=>a.first-b.first)[0];
   const perHour=Array(24).fill(0); rows.forEach(r=>r.hours.forEach((c,h)=>perHour[h]+=c)); const busy=perHour.indexOf(Math.max(...perHour));
-  $("dayFacts").innerHTML=rows.length?`<li><span>Songs</span><b>${st.c.detections}</b></li><li><span>Different birds</span><b>${st.c.species}</b></li>
+  $("dayFacts").innerHTML=rows.length?`<li><span>Songs</span><b>${st.c.detections}</b></li><li><span>Different birds</span><b>${st.c.species+seenExtra(D,D,(st.t||[]).map(x=>x.species)).length}</b></li>
     <li><span>First to sing</span><b>${esc(early.name)}, about ${hourName(Math.floor(early.first))}</b></li><li><span>Busiest hour</span><b>${hourName(busy)}</b></li>`:"";
   grid($("dayGrid"),rows,sun,{prefix:"day",period:`${span(D,D)}`,words:dayOff===0?"today":"on "+niceDay(D)});
   grow=false;
@@ -2922,14 +2937,16 @@ async function showSummary(){
   days.forEach((d,i)=>{const n=(st.vetoDays||{})[d]; if(n) st["d"+i]={...st["d"+i],detections:Math.max(0,st["d"+i].detections-n)};});   /* songs she marked wrong leave the daily totals as well */
   const rows=byHour(st.t), perHour=Array(24).fill(0); rows.forEach(r=>r.hours.forEach((c,h)=>perHour[h]+=c));
   const busy=perHour.indexOf(Math.max(...perHour)), top=st.top[0], early=[...rows].sort((a,b)=>a.first-b.first)[0];
-  $("sumFacts").innerHTML=st.c.detections?`<li><span>Songs ${rangeWords()}</span><b>${st.c.detections}</b></li><li><span>Different birds</span><b>${st.c.species}</b></li>
+  const seenFrom=range==="all"?"0000":range==="today"?phx(0):phx(-(+range-1)); TREE_SEEN=seenSci(seenFrom,phx(0));
+  const seenIn=seenExtra(seenFrom,phx(0),[...st.top.map(t=>t.species),...(st.t||[]).map(x=>x.species)]);   /* seen in this stretch, not heard in it */
+  $("sumFacts").innerHTML=st.c.detections?`<li><span>Songs ${rangeWords()}</span><b>${st.c.detections}</b></li><li><span>Different birds</span><b>${st.c.species+seenIn.length}</b></li>
     <li><span>Chattiest</span><b>${esc(top.species.commonName)}, ${plural(top.count,"song")}</b></li><li><span>Busiest hour</span><b>${hourName(busy)}</b></li>
     <li><span>Earliest riser</span><b>${esc(early.name)}, about ${hourName(Math.floor(early.first))}</b></li>`:"";
   const max=Math.max(1,...st.top.map(t=>t.count));
   $("sumRank").classList.toggle("grow",grow);
   $("sumRank").innerHTML=st.top.length?st.top.map((t,n)=>`<li style="--i:${n}"><a class="ph" href="#bird-${esc(t.species.id)}" aria-label="Open the ${esc(t.species.commonName)} page"><img loading="lazy" src="${esc(t.species.thumbnailUrl||t.species.imageUrl)}" alt=""></a>
     <button type="button" class="nm" data-takes="${takesKey("sum",t.species,{period:p,words:rangeWords(),multi:range!=="today"})}" data-count="${t.count}" aria-expanded="false">${esc(t.species.commonName)}</button><span class="v">${t.count}</span><span class="track"><i style="width:${100*t.count/max}%"></i></span></li>`).join(""):'<li class="empty" style="display:block">No songs in this stretch yet.</li>';
-  drawTree(st.top,mine).catch(()=>{ $("sumTreeBox").hidden=true; });
+  drawTree([...st.top,...seenIn.map(p=>({seen:p,species:{id:"seen-"+p.id,commonName:p.bird,scientificName:p.sci}}))],mine).catch(()=>{ $("sumTreeBox").hidden=true; });
   const tick=(d,i)=>i%2===1?"":new Date(d+"T12:00:00").toLocaleDateString([], {month:"numeric",day:"numeric"});
   reattachTakes();
   columns($("sumDays"),days.map((d,i)=>({v:st["d"+i].detections,tick:tick(d,i),tip:`${niceDay(d)} · ${plural(st["d"+i].detections,"song")}`})),{label:"Songs each day"});
