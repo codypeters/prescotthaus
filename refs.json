@@ -1,5 +1,5 @@
 {
- "built": "2026-12-29T18:57:25Z",
+ "built": "2026-12-30T18:34:47Z",
  "source": "xeno-canto",
  "species": {
   "1": {
@@ -3322,6 +3322,116 @@
     ]
    }
   },
+  "247": {
+   "name": "Eastern Bluebird",
+   "sci": "Sialia sialis",
+   "types": {
+    "song": [
+     {
+      "id": "XC1374",
+      "url": "https://xeno-canto.org/1374/download",
+      "len": 10,
+      "q": "A",
+      "type": "song",
+      "rec": "Robin Carter",
+      "loc": "Aiken Gopher Tortoise HP, SC, United States",
+      "lic": "CC BY-NC-ND 2.5",
+      "page": "https://xeno-canto.org/1374",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/LNBKSKKLXO/1374/grey-medium.png"
+     },
+     {
+      "id": "XC570566",
+      "url": "https://xeno-canto.org/570566/download",
+      "len": 24,
+      "q": "A",
+      "type": "song",
+      "rec": "Russ Wigh",
+      "loc": "Skidaway Island, Chatham County, GA USA, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/570566",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/YBJUQSUJFZ/570566/grey-medium.png"
+     },
+     {
+      "id": "XC481623",
+      "url": "https://xeno-canto.org/481623/download",
+      "len": 24,
+      "q": "A",
+      "type": "call, song",
+      "rec": "Russ Wigh",
+      "loc": "Skidaway Island, Chatham County, GA USA, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/481623",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/YBJUQSUJFZ/481623/grey-medium.png"
+     }
+    ],
+    "call": [
+     {
+      "id": "XC150395",
+      "url": "https://xeno-canto.org/150395/download",
+      "len": 4,
+      "q": "A",
+      "type": "call",
+      "rec": "Todd Wilson",
+      "loc": "Mequon Nature Preserve, Mequon, WI, United States",
+      "lic": "CC BY-NC-SA 3.0",
+      "page": "https://xeno-canto.org/150395",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/HNJLXSFHYB/150395/grey-medium.png"
+     },
+     {
+      "id": "XC301392",
+      "url": "https://xeno-canto.org/301392/download",
+      "len": 27,
+      "q": "A",
+      "type": "call",
+      "rec": "Antonio Xeira",
+      "loc": "Michigan, Kensington Metropark, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/301392",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/PJVICFDZGZ/301392/grey-medium.png"
+     },
+     {
+      "id": "XC599325",
+      "url": "https://xeno-canto.org/599325/download",
+      "len": 24,
+      "q": "A",
+      "type": "call",
+      "rec": "Christopher McPherson",
+      "loc": "HBHS Hollis, Hillsborough County, New Hampshire, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/599325",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/HNIFQCMOLA/599325/grey-medium.png"
+     }
+    ],
+    "alarm": [
+     {
+      "id": "XC481975",
+      "url": "https://xeno-canto.org/481975/download",
+      "len": 29,
+      "q": "A",
+      "type": "alarm call",
+      "rec": "Russ Wigh",
+      "loc": "Skidaway Island, Chatham County, GA USA, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/481975",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/YBJUQSUJFZ/481975/grey-medium.png"
+     }
+    ],
+    "flight": [
+     {
+      "id": "XC337448",
+      "url": "https://xeno-canto.org/337448/download",
+      "len": 14,
+      "q": "B",
+      "type": "flight call",
+      "rec": "Richard E. Webster",
+      "loc": "Mesa El Campanero, Yécora, Sonora, Mexico",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/337448",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/KZYUWIRZVH/337448/grey-medium.png"
+     }
+    ]
+   }
+  },
   "251": {
    "name": "Evening Grosbeak",
    "sci": "Coccothraustes vespertinus",
@@ -4238,6 +4348,178 @@
     ]
    }
   },
+  "374": {
+   "name": "Mourning Dove",
+   "sci": "Zenaida macroura",
+   "types": {
+    "song": [
+     {
+      "id": "XC153654",
+      "url": "https://xeno-canto.org/153654/download",
+      "len": 15,
+      "q": "A",
+      "type": "song",
+      "rec": "Paul Marvin",
+      "loc": "Mt Mansfield, Vermont, United States",
+      "lic": "CC BY-NC-SA 3.0",
+      "page": "https://xeno-canto.org/153654",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/RFTXRYBVBX/153654/grey-medium.png"
+     },
+     {
+      "id": "XC179721",
+      "url": "https://xeno-canto.org/179721/download",
+      "len": 28,
+      "q": "A",
+      "type": "song",
+      "rec": "Martin St-Michel",
+      "loc": "Frelighsburg, Brome-Missisquoi, Québec, Canada",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/179721",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/WOPIRNCCSX/179721/grey-medium.png"
+     },
+     {
+      "id": "XC382741",
+      "url": "https://xeno-canto.org/382741/download",
+      "len": 6,
+      "q": "A",
+      "type": "song",
+      "rec": "Thomas Beverly",
+      "loc": "Texas (near  Fort Davis), Jeff Davis County, Texas, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/382741",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/KBXIXBVWOE/382741/grey-medium.png"
+     }
+    ],
+    "call": [
+     {
+      "id": "XC379741",
+      "url": "https://xeno-canto.org/379741/download",
+      "len": 22,
+      "q": "B",
+      "type": "call",
+      "rec": "Barry Edmonston",
+      "loc": "Ciego de Ávila, Cuba",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/379741",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/FHQVLXJQKW/379741/grey-medium.png"
+     },
+     {
+      "id": "XC130936",
+      "url": "https://xeno-canto.org/130936/download",
+      "len": 3,
+      "q": "B",
+      "type": "call",
+      "rec": "Mike Nelson",
+      "loc": "Kissimmee Prairie Preserve, Okeechobee, Florida, United States",
+      "lic": "CC BY-NC-SA 3.0",
+      "page": "https://xeno-canto.org/130936",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/PWDLINYMKL/130936/grey-medium.png"
+     },
+     {
+      "id": "XC130937",
+      "url": "https://xeno-canto.org/130937/download",
+      "len": 18,
+      "q": "B",
+      "type": "call",
+      "rec": "Mike Nelson",
+      "loc": "Honeymoon Island State Park, Dunedin, Pinellas, Florida, United States",
+      "lic": "CC BY-NC-SA 3.0",
+      "page": "https://xeno-canto.org/130937",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/PWDLINYMKL/130937/grey-medium.png"
+     }
+    ],
+    "alarm": [
+     {
+      "id": "XC730163",
+      "url": "https://xeno-canto.org/730163/download",
+      "len": 5,
+      "q": "B",
+      "type": "alarm call",
+      "rec": "Alán Palacios",
+      "loc": "Isla Clarion, Mexico",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/730163",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/QLIQOZZWBD/730163/grey-medium.png"
+     }
+    ],
+    "flight": [
+     {
+      "id": "XC1013493",
+      "url": "https://xeno-canto.org/1013493/download",
+      "len": 9,
+      "q": "A",
+      "type": "flight call, wingbeats",
+      "rec": "Stanislas Wroza",
+      "loc": "Charlevoix (near  Saint-Joseph-de-la-Rive), Capitale-Nationale, Québec, Canada",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/1013493",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/SDPCHKOHRH/1013493/grey-medium.png"
+     },
+     {
+      "id": "XC179637",
+      "url": "https://xeno-canto.org/179637/download",
+      "len": 8,
+      "q": "B",
+      "type": "flight call",
+      "rec": "Martin St-Michel",
+      "loc": "Pigeon Hill, Brome-Missisquoi, Québec, Canada",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/179637",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/WOPIRNCCSX/179637/grey-medium.png"
+     },
+     {
+      "id": "XC1012720",
+      "url": "https://xeno-canto.org/1012720/download",
+      "len": 8,
+      "q": "B",
+      "type": "flight call, wingbeats",
+      "rec": "Stanislas Wroza",
+      "loc": "Stationnement du Parc écomaritime de l'Anse-du-Port (near  Nicolet), Centre-du-Québec, Québec, Canada",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/1012720",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/SDPCHKOHRH/1012720/grey-medium.png"
+     }
+    ],
+    "other": [
+     {
+      "id": "XC35100",
+      "url": "https://xeno-canto.org/35100/download",
+      "len": 9,
+      "q": "A",
+      "type": "wing sound",
+      "rec": "Andrew Spencer",
+      "loc": "near Rocksprings, Edwards Co., Texas, United States",
+      "lic": "CC BY-NC-ND 2.5",
+      "page": "https://xeno-canto.org/35100",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/CDTGHVBGZP/35100/grey-medium.png"
+     },
+     {
+      "id": "XC349471",
+      "url": "https://xeno-canto.org/349471/download",
+      "len": 15,
+      "q": "A",
+      "type": "wing noise",
+      "rec": "Thomas Magarian",
+      "loc": "Cut Bank, Glacier County, Montana, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/349471",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/GVVNEJJEGA/349471/grey-medium.png"
+     },
+     {
+      "id": "XC476933",
+      "url": "https://xeno-canto.org/476933/download",
+      "len": 9,
+      "q": "A",
+      "type": "wings",
+      "rec": "David Darrell-Lambert",
+      "loc": "Pelee (near  Leamington), Essex County, Ontario, Canada",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/476933",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/AYKHDFBYIH/476933/grey-medium.png"
+     }
+    ]
+   }
+  },
   "397": {
    "name": "Barn Swallow",
    "sci": "Hirundo rustica",
@@ -4716,6 +4998,140 @@
     ]
    }
   },
+  "408": {
+   "name": "American Goldfinch",
+   "sci": "Spinus tristis",
+   "types": {
+    "song": [
+     {
+      "id": "XC382506",
+      "url": "https://xeno-canto.org/382506/download",
+      "len": 18,
+      "q": "A",
+      "type": "song",
+      "rec": "Nick Komar",
+      "loc": "Fort Collins, Larimer County, Colorado, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/382506",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/ODAYZINCOA/382506/grey-medium.png"
+     },
+     {
+      "id": "XC315299",
+      "url": "https://xeno-canto.org/315299/download",
+      "len": 27,
+      "q": "A",
+      "type": "song",
+      "rec": "Antonio Xeira",
+      "loc": "Silverbrook, Rochester Hills, Oakland County, Michigan, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/315299",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/PJVICFDZGZ/315299/grey-medium.png"
+     },
+     {
+      "id": "XC420842",
+      "url": "https://xeno-canto.org/420842/download",
+      "len": 20,
+      "q": "A",
+      "type": "song",
+      "rec": "Meena Haribal",
+      "loc": "Hector, Schuyler County, New York, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/420842",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/RBYDYNRSJV/420842/grey-medium.png"
+     }
+    ],
+    "call": [
+     {
+      "id": "XC34765",
+      "url": "https://xeno-canto.org/34765/download",
+      "len": 26,
+      "q": "A",
+      "type": "call",
+      "rec": "Andrew Spencer",
+      "loc": "Two Buttes SWA, Baca Co., Colorado, United States",
+      "lic": "CC BY-NC-ND 2.5",
+      "page": "https://xeno-canto.org/34765",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/CDTGHVBGZP/34765/grey-medium.png"
+     },
+     {
+      "id": "XC582571",
+      "url": "https://xeno-canto.org/582571/download",
+      "len": 20,
+      "q": "A",
+      "type": "call",
+      "rec": "James Link",
+      "loc": "Quilcene, Jefferson County, Washington, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/582571",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/FGJKZJMEKX/582571/grey-medium.png"
+     },
+     {
+      "id": "XC1056062",
+      "url": "https://xeno-canto.org/1056062/download",
+      "len": 5,
+      "q": "A",
+      "type": "call",
+      "rec": "Denis Dujardin",
+      "loc": "Prosper, Coos County, Oregon, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/1056062",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/SMUORWOKLJ/1056062/grey-medium.png"
+     }
+    ],
+    "alarm": [
+     {
+      "id": "XC87136",
+      "url": "https://xeno-canto.org/87136/download",
+      "len": 3,
+      "q": "B",
+      "type": "alarm call, 'bay-bee' alarm calls",
+      "rec": "Paul Driver",
+      "loc": "Elkins Park, PA, United States",
+      "lic": "CC BY-NC-ND 2.5",
+      "page": "https://xeno-canto.org/87136",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/FSCGENVPXK/87136/grey-medium.png"
+     }
+    ],
+    "flight": [
+     {
+      "id": "XC582147",
+      "url": "https://xeno-canto.org/582147/download",
+      "len": 11,
+      "q": "A",
+      "type": "begging call, flight call",
+      "rec": "Paul Marvin",
+      "loc": "Tijuana River Valley Regional Park Community Garden, San Diego County, California, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/582147",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/RFTXRYBVBX/582147/grey-medium.png"
+     },
+     {
+      "id": "XC1012551",
+      "url": "https://xeno-canto.org/1012551/download",
+      "len": 11,
+      "q": "A",
+      "type": "flight call",
+      "rec": "Stanislas Wroza",
+      "loc": "La Vallée-du-Richelieu Regional County Municipality (near  Mont-Saint-Hilaire), Montérégie, Quebec, Canada",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/1012551",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/SDPCHKOHRH/1012551/grey-medium.png"
+     },
+     {
+      "id": "XC971137",
+      "url": "https://xeno-canto.org/971137/download",
+      "len": 3,
+      "q": "B",
+      "type": "flight call",
+      "rec": "Richard E. Webster",
+      "loc": "San Bernardino National Wildlife Refuge, Cochise County, Arizona, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/971137",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/KZYUWIRZVH/971137/grey-medium.png"
+     }
+    ]
+   }
+  },
   "453": {
    "name": "Black-crowned Night-Heron",
    "sci": "Nycticorax nycticorax",
@@ -5142,6 +5558,126 @@
     ]
    }
   },
+  "501": {
+   "name": "White-winged Dove",
+   "sci": "Zenaida asiatica",
+   "types": {
+    "song": [
+     {
+      "id": "XC14196",
+      "url": "https://xeno-canto.org/14196/download",
+      "len": 25,
+      "q": "A",
+      "type": "song",
+      "rec": "Chris Parrish",
+      "loc": "Burro Creek, 58 mi NW Wickenburg, Arizona, United States",
+      "lic": "CC BY-NC-ND 2.5",
+      "page": "https://xeno-canto.org/14196",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/IHIOGGZVQA/14196/grey-medium.png"
+     },
+     {
+      "id": "XC1000260",
+      "url": "https://xeno-canto.org/1000260/download",
+      "len": 7,
+      "q": "A",
+      "type": "dawn song",
+      "rec": "David Tattersley",
+      "loc": "Hereford, Cochise County, Arizona, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/1000260",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/MLFEJSNPJS/1000260/grey-medium.png"
+     },
+     {
+      "id": "XC303672",
+      "url": "https://xeno-canto.org/303672/download",
+      "len": 3,
+      "q": "A",
+      "type": "song",
+      "rec": "Jarrod Swackhamer",
+      "loc": "Silver City, Grant County, New Mexico, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/303672",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/WUKEUEONAI/303672/grey-medium.png"
+     }
+    ],
+    "call": [
+     {
+      "id": "XC1010599",
+      "url": "https://xeno-canto.org/1010599/download",
+      "len": 7,
+      "q": "A",
+      "type": "call",
+      "rec": "Scott Crabtree",
+      "loc": "Sabino Canyon National Recreation Area, Pima County, Arizona, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/1010599",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/ZQJCLMBULK/1010599/grey-medium.png"
+     },
+     {
+      "id": "XC192164",
+      "url": "https://xeno-canto.org/192164/download",
+      "len": 15,
+      "q": "A",
+      "type": "call",
+      "rec": "Samuel Jones",
+      "loc": "Cusuco National Park, Honduras",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/192164",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/BDKVVQTZVD/192164/grey-medium.png"
+     },
+     {
+      "id": "XC940714",
+      "url": "https://xeno-canto.org/940714/download",
+      "len": 15,
+      "q": "B",
+      "type": "call, wing claps of competition",
+      "rec": "Richard E. Webster",
+      "loc": "Leslie Canyon National Wildlife Refuge, Cochise County, Arizona, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/940714",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/KZYUWIRZVH/940714/grey-medium.png"
+     }
+    ],
+    "other": [
+     {
+      "id": "XC1157432",
+      "url": "https://xeno-canto.org/1157432/download",
+      "len": 12,
+      "q": "A",
+      "type": "wing sound",
+      "rec": "Pat Goltz",
+      "loc": "Tucson, Pima County, Arizona, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/1157432",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/OGFMUKPKTG/1157432/grey-medium.png"
+     },
+     {
+      "id": "XC375805",
+      "url": "https://xeno-canto.org/375805/download",
+      "len": 10,
+      "q": "A",
+      "type": "flapping of wings",
+      "rec": "Albert Lastukhin",
+      "loc": "Chomes, Puntarenas, Costa Rica",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/375805",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/LELYWQKUZX/375805/grey-medium.png"
+     },
+     {
+      "id": "XC375806",
+      "url": "https://xeno-canto.org/375806/download",
+      "len": 9,
+      "q": "A",
+      "type": "flapping of wings",
+      "rec": "Albert Lastukhin",
+      "loc": "Chomes, Puntarenas, Costa Rica",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/375806",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/LELYWQKUZX/375806/grey-medium.png"
+     }
+    ]
+   }
+  },
   "508": {
    "name": "Gilded Flicker",
    "sci": "Colaptes chrysoides",
@@ -5526,6 +6062,178 @@
       "lic": "CC BY-NC-SA 4.0",
       "page": "https://xeno-canto.org/544580",
       "sono": "https://xeno-canto.org/sounds/spectrograms/BUGKVZBWKF/544580/grey-medium.png"
+     }
+    ]
+   }
+  },
+  "639": {
+   "name": "Lesser Goldfinch",
+   "sci": "Spinus psaltria",
+   "types": {
+    "song": [
+     {
+      "id": "XC220444",
+      "url": "https://xeno-canto.org/220444/download",
+      "len": 21,
+      "q": "A",
+      "type": "song",
+      "rec": "Peter Boesman",
+      "loc": "Madera Canyon area, AZ, United States",
+      "lic": "CC BY-NC-ND 4.0",
+      "page": "https://xeno-canto.org/220444",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/OOECIWCSWV/220444/grey-medium.png"
+     },
+     {
+      "id": "XC220445",
+      "url": "https://xeno-canto.org/220445/download",
+      "len": 27,
+      "q": "A",
+      "type": "song",
+      "rec": "Peter Boesman",
+      "loc": "Patagonia Lake State Park, AZ, United States",
+      "lic": "CC BY-NC-ND 4.0",
+      "page": "https://xeno-canto.org/220445",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/OOECIWCSWV/220445/grey-medium.png"
+     },
+     {
+      "id": "XC297493",
+      "url": "https://xeno-canto.org/297493/download",
+      "len": 23,
+      "q": "A",
+      "type": "song",
+      "rec": "Ross Gallardy",
+      "loc": "Madera Canyon, Santa Cruz Co., Arizona, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/297493",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/FNIOJOZADD/297493/grey-medium.png"
+     }
+    ],
+    "call": [
+     {
+      "id": "XC306948",
+      "url": "https://xeno-canto.org/306948/download",
+      "len": 17,
+      "q": "A",
+      "type": "call",
+      "rec": "Scott Olmstead",
+      "loc": "Montosa Canyon, Santa Cruz County, Arizona, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/306948",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/DABODLPUPA/306948/grey-medium.png"
+     },
+     {
+      "id": "XC352735",
+      "url": "https://xeno-canto.org/352735/download",
+      "len": 15,
+      "q": "A",
+      "type": "call",
+      "rec": "Frank Lambert",
+      "loc": "Camino La Petaca, Concordia, Sinaloa, Mexico",
+      "lic": "CC BY-NC-ND 4.0",
+      "page": "https://xeno-canto.org/352735",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/YTUXOCTUEM/352735/grey-medium.png"
+     },
+     {
+      "id": "XC352737",
+      "url": "https://xeno-canto.org/352737/download",
+      "len": 6,
+      "q": "A",
+      "type": "call",
+      "rec": "Frank Lambert",
+      "loc": "Camino La Petaca, Concordia, Sinaloa, Mexico",
+      "lic": "CC BY-NC-ND 4.0",
+      "page": "https://xeno-canto.org/352737",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/YTUXOCTUEM/352737/grey-medium.png"
+     }
+    ],
+    "alarm": [
+     {
+      "id": "XC824214",
+      "url": "https://xeno-canto.org/824214/download",
+      "len": 11,
+      "q": "A",
+      "type": "alarm call",
+      "rec": "Rosa Elena Albornoz",
+      "loc": "Bolívar Park (near  Caracas), Sucre, Miranda, Venezuela",
+      "lic": "CC0 1.0",
+      "page": "https://xeno-canto.org/824214",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/GPBUDZFHVP/824214/grey-medium.png"
+     }
+    ],
+    "flight": [
+     {
+      "id": "XC72940",
+      "url": "https://xeno-canto.org/72940/download",
+      "len": 3,
+      "q": "A",
+      "type": "flight call",
+      "rec": "Ryan P. O&#039;Donnell",
+      "loc": "Logan, Cache County, Utah, United States",
+      "lic": "CC BY-NC-ND 2.5",
+      "page": "https://xeno-canto.org/72940",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/SDXVTLDNGJ/72940/grey-medium.png"
+     },
+     {
+      "id": "XC576359",
+      "url": "https://xeno-canto.org/576359/download",
+      "len": 6,
+      "q": "B",
+      "type": "flight call",
+      "rec": "Manuel Grosselet",
+      "loc": "MX -  Oaxaca - SAn Agustin Etla viejo camino a San Pablo, Mexico",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/576359",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/ILUHRFXDNU/576359/grey-medium.png"
+     },
+     {
+      "id": "XC658817",
+      "url": "https://xeno-canto.org/658817/download",
+      "len": 8,
+      "q": "B",
+      "type": "flight call",
+      "rec": "Manuel Grosselet",
+      "loc": "Reyes Etla, Reyes Etla, Oaxaca, Mexico",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/658817",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/ILUHRFXDNU/658817/grey-medium.png"
+     }
+    ],
+    "other": [
+     {
+      "id": "XC279566",
+      "url": "https://xeno-canto.org/279566/download",
+      "len": 13,
+      "q": "A",
+      "type": "begging call",
+      "rec": "Nick Komar",
+      "loc": "Reef Townsite Campground, Carr Canyon, Cochise Co., Arizona, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/279566",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/ODAYZINCOA/279566/grey-medium.png"
+     },
+     {
+      "id": "XC755164",
+      "url": "https://xeno-canto.org/755164/download",
+      "len": 26,
+      "q": "A",
+      "type": "begging call",
+      "rec": "Manuel Grosselet",
+      "loc": "Iztapalapa (near  Ciudad de México), Ciudad de México, Mexico",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/755164",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/ILUHRFXDNU/755164/grey-medium.png"
+     },
+     {
+      "id": "XC598115",
+      "url": "https://xeno-canto.org/598115/download",
+      "len": 5,
+      "q": "A",
+      "type": "begging call",
+      "rec": "Richard E. Webster",
+      "loc": "Portal, Arizona, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/598115",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/KZYUWIRZVH/598115/grey-medium.png"
      }
     ]
    }
@@ -6370,6 +7078,164 @@
     ]
    }
   },
+  "869": {
+   "name": "Northern Saw-whet Owl",
+   "sci": "Aegolius acadicus",
+   "types": {
+    "song": [
+     {
+      "id": "XC11639",
+      "url": "https://xeno-canto.org/11639/download",
+      "len": 26,
+      "q": "A",
+      "type": "song",
+      "rec": "Nathan Pieplow",
+      "loc": "Sawhill Ponds, Boulder County, Colorado, United States",
+      "lic": "CC BY-NC-ND 2.5",
+      "page": "https://xeno-canto.org/11639",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/EKKJJJRDJY/11639/grey-medium.png"
+     },
+     {
+      "id": "XC72073",
+      "url": "https://xeno-canto.org/72073/download",
+      "len": 24,
+      "q": "A",
+      "type": "song",
+      "rec": "Richard E Webster",
+      "loc": "La Corona Arriba, Sierra San Pedro Martir, Baja California, Mexico",
+      "lic": "CC BY-NC-ND 2.5",
+      "page": "https://xeno-canto.org/72073",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/KZYUWIRZVH/72073/grey-medium.png"
+     },
+     {
+      "id": "XC225310",
+      "url": "https://xeno-canto.org/225310/download",
+      "len": 7,
+      "q": "A",
+      "type": "song",
+      "rec": "Ted Floyd",
+      "loc": "Medano-Zapata Ranch, Colorado, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/225310",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/KADPGEQPZI/225310/grey-medium.png"
+     }
+    ],
+    "call": [
+     {
+      "id": "XC338149",
+      "url": "https://xeno-canto.org/338149/download",
+      "len": 5,
+      "q": "A",
+      "type": "call",
+      "rec": "Lance A. M. Benner",
+      "loc": "Road 7N23, east of Sawmill Campground, Los Angeles County, California, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/338149",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/MDZVOPUOXU/338149/grey-medium.png"
+     },
+     {
+      "id": "XC702863",
+      "url": "https://xeno-canto.org/702863/download",
+      "len": 10,
+      "q": "A",
+      "type": "call",
+      "rec": "Jeff Stewart",
+      "loc": "Cavan-Monaghan (near  Millbrook), Peterborough County, Ontario, Canada",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/702863",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/URGFVYYSWH/702863/grey-medium.png"
+     },
+     {
+      "id": "XC1191303",
+      "url": "https://xeno-canto.org/1191303/download",
+      "len": 23,
+      "q": "A",
+      "type": "call",
+      "rec": "Luciano Siviter Carranza",
+      "loc": "Lomas de Mesa Cuata, Guanajuato, Guanajuato, Mexico",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/1191303",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/UNEYROEXVB/1191303/grey-medium.png"
+     }
+    ],
+    "alarm": [
+     {
+      "id": "XC293039",
+      "url": "https://xeno-canto.org/293039/download",
+      "len": 22,
+      "q": "A",
+      "type": "alarm call",
+      "rec": "Lance A. M. Benner",
+      "loc": "Red Box Gap, San Gabriel Mountains, Los Angeles County, California, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/293039",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/MDZVOPUOXU/293039/grey-medium.png"
+     },
+     {
+      "id": "XC298087",
+      "url": "https://xeno-canto.org/298087/download",
+      "len": 12,
+      "q": "A",
+      "type": "alarm call",
+      "rec": "Lance A. M. Benner",
+      "loc": "Bronson Canyon, Griffith Park, Los Angeles, Los Angeles County, California, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/298087",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/MDZVOPUOXU/298087/grey-medium.png"
+     },
+     {
+      "id": "XC113802",
+      "url": "https://xeno-canto.org/113802/download",
+      "len": 13,
+      "q": "A",
+      "type": "alarm call",
+      "rec": "Lance A. M. Benner",
+      "loc": "Angeles Crest Highway, mile 44.4, San Gabriel Mountains, Los Angeles County, CA, United States",
+      "lic": "CC BY-NC-SA 3.0",
+      "page": "https://xeno-canto.org/113802",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/MDZVOPUOXU/113802/grey-medium.png"
+     }
+    ],
+    "other": [
+     {
+      "id": "XC178325",
+      "url": "https://xeno-canto.org/178325/download",
+      "len": 26,
+      "q": "B",
+      "type": "begging call",
+      "rec": "Phoenix Birder",
+      "loc": "Mount Ord, Maricopa County, Arizona, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/178325",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/UKNISVRBBF/178325/grey-medium.png"
+     },
+     {
+      "id": "XC104824",
+      "url": "https://xeno-canto.org/104824/download",
+      "len": 21,
+      "q": "B",
+      "type": "begging call",
+      "rec": "Lance A. M. Benner",
+      "loc": "Buckhorn Campground, San Gabriel Mountains, Los Angeles County, California, United States",
+      "lic": "CC BY-NC-ND 2.5",
+      "page": "https://xeno-canto.org/104824",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/MDZVOPUOXU/104824/grey-medium.png"
+     },
+     {
+      "id": "XC143583",
+      "url": "https://xeno-canto.org/143583/download",
+      "len": 21,
+      "q": "B",
+      "type": "begging call",
+      "rec": "Lance A. M. Benner",
+      "loc": "Cloud Burst Summit, San Gabriel Mountains, Los Angeles County, California, United States",
+      "lic": "CC BY-NC-SA 3.0",
+      "page": "https://xeno-canto.org/143583",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/MDZVOPUOXU/143583/grey-medium.png"
+     }
+    ]
+   }
+  },
   "965": {
    "name": "Western Bluebird",
    "sci": "Sialia mexicana",
@@ -7034,6 +7900,88 @@
       "lic": "CC BY-NC-SA 4.0",
       "page": "https://xeno-canto.org/517749",
       "sono": "https://xeno-canto.org/sounds/spectrograms/FHQVLXJQKW/517749/grey-medium.png"
+     }
+    ]
+   }
+  },
+  "1189": {
+   "name": "Gray Flycatcher",
+   "sci": "Empidonax wrightii",
+   "types": {
+    "song": [
+     {
+      "id": "XC79575",
+      "url": "https://xeno-canto.org/79575/download",
+      "len": 19,
+      "q": "A",
+      "type": "song",
+      "rec": "Ryan P. O&#039;Donnell",
+      "loc": "Beaver Dam Slope, Washington County, Utah, United States",
+      "lic": "CC BY-NC-ND 2.5",
+      "page": "https://xeno-canto.org/79575",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/SDXVTLDNGJ/79575/grey-medium.png"
+     },
+     {
+      "id": "XC168982",
+      "url": "https://xeno-canto.org/168982/download",
+      "len": 28,
+      "q": "A",
+      "type": "call, song",
+      "rec": "Andrew Spencer",
+      "loc": "Bower Draw, Dinosaur National Monument, Moffat Co., Colorado, United States",
+      "lic": "CC BY-NC-SA 3.0",
+      "page": "https://xeno-canto.org/168982",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/CDTGHVBGZP/168982/grey-medium.png"
+     },
+     {
+      "id": "XC168988",
+      "url": "https://xeno-canto.org/168988/download",
+      "len": 10,
+      "q": "A",
+      "type": "call, song",
+      "rec": "Andrew Spencer",
+      "loc": "Bower Draw, Dinosaur National Monument, Moffat Co., Colorado, United States",
+      "lic": "CC BY-NC-SA 3.0",
+      "page": "https://xeno-canto.org/168988",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/CDTGHVBGZP/168988/grey-medium.png"
+     }
+    ],
+    "call": [
+     {
+      "id": "XC297510",
+      "url": "https://xeno-canto.org/297510/download",
+      "len": 19,
+      "q": "A",
+      "type": "call",
+      "rec": "Ross Gallardy",
+      "loc": "Patagonia Lake State Park, AZ, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/297510",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/FNIOJOZADD/297510/grey-medium.png"
+     },
+     {
+      "id": "XC14088",
+      "url": "https://xeno-canto.org/14088/download",
+      "len": 25,
+      "q": "A",
+      "type": "call",
+      "rec": "Chris Parrish",
+      "loc": "White Mountains, California, United States",
+      "lic": "CC BY-NC-ND 2.5",
+      "page": "https://xeno-canto.org/14088",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/IHIOGGZVQA/14088/grey-medium.png"
+     },
+     {
+      "id": "XC34779",
+      "url": "https://xeno-canto.org/34779/download",
+      "len": 17,
+      "q": "A",
+      "type": "call",
+      "rec": "Andrew Spencer",
+      "loc": "Guadalupe Canyon, Hidalgo Co., New Mexico, United States",
+      "lic": "CC BY-NC-ND 2.5",
+      "page": "https://xeno-canto.org/34779",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/CDTGHVBGZP/34779/grey-medium.png"
      }
     ]
    }
