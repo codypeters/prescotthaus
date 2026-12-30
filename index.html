@@ -1258,7 +1258,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-29.108";
+const VERSION="2026-12-29.109";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -3404,11 +3404,14 @@ async function cardStale(id,slot,msg){
 let reqSeen=0, newsSeen={}; try{ reqSeen=+localStorage.getItem("haus-req-seen")||0; newsSeen=JSON.parse(localStorage.getItem("haus-req-seen-ids")||"{}")||{}; }catch(e){}
 const newsNew=r=>(r.status==="live"||r.status==="declined")&&r.updated>reqSeen&&r.updated>Date.now()-14*864e5, newsOf=r=>newsNew(r)&&newsSeen[r.id]!==r.updated;
 function paintAsks(){
-  const q=REQS.filter(r=>askOf(r)&&!theirs(r)).length+REQS.filter(apprOf).length, news=REQS.filter(newsOf).length, n=q+news, dot=!q&&news>0;      /* only news: a plain dot, no number */
-  const say=(q?` ${q} waiting for you.`:"")+(news?` ${plural(news,"new update")}.`:"");
-  $("gearDot").hidden=!n; $("gearDot").textContent=dot?"":n||""; $("gearDot").classList.toggle("dot",dot);
+  const q=REQS.filter(r=>askOf(r)&&!theirs(r)).length+REQS.filter(apprOf).length, news=REQS.filter(newsOf).length, n=q+news;
+  /* On a first-tier device, something waiting for the owner shows as the same plain dot as news does: nothing for this device to do,
+     but it can answer for her if needed. A number still means something is waiting for this device. */
+  const hers=REQS.filter(r=>askOf(r)&&theirs(r)).length, any=n+hers, dot=!q&&any>0;
+  const say=(q?` ${q} waiting for you.`:"")+(news?` ${plural(news,"new update")}.`:"")+(hers?` ${hers} waiting for the owner.`:"");
+  $("gearDot").hidden=!any; $("gearDot").textContent=dot?"":n||""; $("gearDot").classList.toggle("dot",dot);
   $("gear").setAttribute("aria-label","Your messages and settings."+say);
-  document.querySelectorAll(".tabn").forEach(i=>{ i.hidden=!n; i.textContent=dot?"":n||""; i.classList.toggle("dot",dot); n?i.parentNode.setAttribute("aria-label","Messages."+say):i.parentNode.removeAttribute("aria-label"); });
+  document.querySelectorAll(".tabn").forEach(i=>{ i.hidden=!any; i.textContent=dot?"":n||""; i.classList.toggle("dot",dot); any?i.parentNode.setAttribute("aria-label","Messages."+say):i.parentNode.removeAttribute("aria-label"); });
   /* the Home Screen icon carries the same number, where the phone allows it */
   try{ if(ownerOn&&!document.hidden&&"setAppBadge" in navigator) (n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{}); }catch(e){}      /* only while she is looking: a page in the background must not wipe what a notification just set */
 }
