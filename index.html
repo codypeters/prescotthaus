@@ -686,7 +686,7 @@ button.nm[aria-expanded="true"],.rowbtn[aria-expanded="true"]{color:var(--jay)}
 .line time{font:400 13px/1 var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
 .line .who{font:600 16px/1.25 var(--body)}
 .line .pct{font:400 12.5px/1 var(--mono);color:var(--muted)}
-.line .kind{font:400 12px/1 var(--mono);color:var(--muted);margin-left:4px}
+.line .kind,.shot .kind{font:400 12px/1 var(--mono);color:var(--muted);margin-left:4px}
 .ref [hidden],.album[hidden]{display:none}
 .line.playing .who{color:var(--jay)}
 .line.playing time::after{content:"  playing"}
@@ -721,6 +721,14 @@ button.nm[aria-expanded="true"],.rowbtn[aria-expanded="true"]{color:var(--jay)}
 .plate.playing .nm{color:var(--jay)}
 .plate.seen .cover{width:100%;border:0;padding:0;cursor:pointer}
 .plate .mini.seenm{cursor:default}
+/* the Haus list has two sides: Birds, and Other visitors (animals that are not birds, seen at the feeder or heard by the microphone) */
+#v-list #lifeSide{margin-top:16px}
+#othNote{color:var(--muted);font-size:15.5px;max-width:60ch;margin:16px 0 0}
+#othNote a,.also a{color:inherit}
+.feedview .also{margin-top:14px}
+.shot .kind{letter-spacing:0;white-space:nowrap}
+.plate.is-priv .cover{position:relative;outline:2px dashed var(--muted);outline-offset:-2px}
+.plate.is-priv .cover::before{content:"Only you";position:absolute;left:8px;top:8px;padding:4px 7px;font:600 10.5px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;background:rgba(10,20,26,.72);color:#fff}
 .plate .seenlink{display:flex;align-items:center;gap:6px;width:100%;min-height:44px;margin:0;padding:8px 0;border:0;background:none;color:var(--muted);font:400 13px/1.3 var(--body);text-align:left;cursor:pointer}
 .plate .seenlink svg{width:15px;height:15px;flex:none;fill:none;stroke:var(--jay);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .plate .mini.seenm .eye{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--rule);border-radius:50%;color:var(--jay)}
@@ -984,6 +992,7 @@ footer a{color:inherit}
   <p class="note onpage" id="feedShownNote" hidden>Every photo starts out seen only on your link. Make one public and everyone who opens the page sees it, and its bird counts as seen. You can make it private again whenever you like.</p>
   <div class="shots" id="feedShown"></div>
   <p class="feedmore" id="feedMoreW" hidden><button class="btn wide" id="feedMore" type="button" aria-expanded="false"></button></p>
+  <p class="note also" id="feedAlso" hidden></p>
 </section>
 
 <section class="sec">
@@ -1005,15 +1014,17 @@ footer a{color:inherit}
 <div class="view" id="v-list" hidden>
   <h2 class="title">The <em>Haus</em> list</h2>
   <p class="lede" id="lifeNote">Every species found here, heard by the microphone or seen at the feeder.</p>
+  <div class="controls" id="lifeSide" role="group" aria-label="Birds or other visitors"><button class="pill" type="button" data-side="birds" aria-pressed="true">Birds</button><button class="pill" type="button" data-side="others" aria-pressed="false">Other visitors</button></div>
+  <div id="lifeBirds">
   <div class="find"><input type="search" id="find" placeholder="Search" aria-label="Search the Haus list by name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><p class="note" id="findNote" aria-live="polite" hidden></p></div>
   <div class="controls" id="lifeSort" role="group" aria-label="Order of the Haus list"><button class="pill" type="button" data-k="count" aria-pressed="true">Most heard</button><button class="pill" type="button" data-k="new" aria-pressed="false">Newest</button><button class="pill" type="button" data-k="last" aria-pressed="false">Last heard</button><button class="pill" type="button" data-k="family" aria-pressed="false">Family order</button></div>
   <p id="sortNote" aria-live="polite" hidden></p>
   <div class="album" id="life"></div>
-  <section class="sec" id="critSec">
-    <h3>Other critters</h3>
-    <p class="note" id="critNote">Mammals, frogs, toads and insects the microphone has named. They are not birds, so they are kept here.</p>
+  </div>
+  <div id="lifeOthers" hidden>
+    <p id="othNote">Animals that are not birds, seen at the feeder or heard by the microphone.</p>
     <div class="album" id="crit" hidden></div>
-  </section>
+  </div>
 </div>
 
 <div class="view" id="v-unsure" hidden>
@@ -1062,7 +1073,7 @@ footer a{color:inherit}
     <button class="btn" id="dayNext" type="button" aria-label="Later day">Later</button>
   </div>
   <ul class="facts" id="dayFacts"></ul>
-  <div class="chart feedview" id="dayFeedSec" hidden><h4 id="dayFeedH">At the feeder</h4><p class="caption">Named from their photos by the feeder camera.</p><div class="shots" id="dayFeed"></div><p class="feedmore" id="dayFeedMoreW" hidden><button class="btn wide" id="dayFeedMore" type="button" aria-expanded="false"></button></p></div>
+  <div class="chart feedview" id="dayFeedSec" hidden><h4 id="dayFeedH">At the feeder</h4><p class="caption">Named from their photos by the feeder camera.</p><div class="shots" id="dayFeed"></div><p class="feedmore" id="dayFeedMoreW" hidden><button class="btn wide" id="dayFeedMore" type="button" aria-expanded="false"></button></p><p class="caption also" id="dayFeedAlso" hidden></p></div>
   <div class="chart"><h4>Songs by bird and hour</h4><div id="dayGrid"></div></div>
 </div>
 
@@ -1071,7 +1082,7 @@ footer a{color:inherit}
   <p class="lede">Who sings the most, and how busy each day has been. Tap a bird’s name to hear its songs.</p>
   <div class="seg" data-range role="group" aria-label="Date range"></div>
   <ul class="facts" id="sumFacts"></ul>
-  <div class="chart feedview" id="sumFeedSec" hidden><h4 id="sumFeedH">At the feeder</h4><p class="caption">Named from their photos by the feeder camera.</p><div class="shots" id="sumFeed"></div><p class="feedmore" id="sumFeedMoreW" hidden><button class="btn wide" id="sumFeedMore" type="button" aria-expanded="false"></button></p></div>
+  <div class="chart feedview" id="sumFeedSec" hidden><h4 id="sumFeedH">At the feeder</h4><p class="caption">Named from their photos by the feeder camera.</p><div class="shots" id="sumFeed"></div><p class="feedmore" id="sumFeedMoreW" hidden><button class="btn wide" id="sumFeedMore" type="button" aria-expanded="false"></button></p><p class="caption also" id="sumFeedAlso" hidden></p></div>
   <div class="chart"><h4>Songs by bird</h4><ol class="rank" id="sumRank"></ol></div>
   <div class="chart" id="sumTreeBox" hidden><h4>How they are related</h4><p class="caption" id="sumTreeHint" hidden>Swipe sideways to see the whole tree.</p><div class="ptree-scroll" id="sumTreeScroll"><div class="ptree" id="sumTree"></div></div><p class="caption" id="sumTreeNote"></p></div>
   <div class="chart"><h4>Songs each day, last two weeks</h4><div id="sumDays"></div></div>
@@ -1247,7 +1258,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-29.106";
+const VERSION="2026-12-29.107";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1475,13 +1486,19 @@ let FEED=[], feedKey=null, picId=null, feedAll=false; const FEED_FIRST=4, FEED_F
 const feedClean=l=>l.filter(p=>p&&feedId(p.id)&&typeof p.bird==="string"&&p.bird&&p.ts>0), feedOn=p=>(p.st||"y")==="y";
 const feedWhen=ts=>{ const d=new Date(ts*1000); return d.toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})+", "+clock(d); };
 const feedSrc=p=>`${RELAY}/feeder/${p.id}.jpg${+p.v?`?v=${+p.v}`:""}`, feedSure=p=>`${Math.round(p.c)}% sure`;
-const feedHaus=p=>{ const s=String(p.sci||"").toLowerCase(); return s?LIFE_SP.find(o=>String(o.scientificName||SCI[o.id]||"").toLowerCase()===s):null; };   /* the same species, by its exact scientific name */
+/* The feeder camera also names wild animals that are not birds. Such a photo carries kind (mammal, reptile, insect, other); a bird's photo
+   carries none. The relay hands them over only when asked (?kinds=1), so every read of the photo list asks. A photo with a kind is
+   never a bird: every count, list and mark of birds goes through isBirdPic, and those animals have their own side of the Haus list. */
+const FEED_Q="?kinds=1", PIC_KINDS=["mammal","reptile","insect","amphibian","other"];
+const picKind=p=>{ const k=String((p&&p.kind)||"").trim().toLowerCase(); return !k||k==="bird"?"":PIC_KINDS.includes(k)?k:"other"; };
+const isBirdPic=p=>!picKind(p), kindTag=k=>k==="other"?"not a bird":k, kindSays=k=>k==="other"?"Not a bird.":`${art(k)==="an"?"An":"A"} ${k}, not a bird.`;
+const feedHaus=p=>{ const s=isBirdPic(p)?String(p.sci||"").toLowerCase():""; return s?LIFE_SP.find(o=>String(o.scientificName||SCI[o.id]||"").toLowerCase()===s):null; };   /* the same species, by its exact scientific name */
 /* Our own photos. When a bird the microphone hears has also been photographed at the feeder, those photos lead, newest
    first: the latest-visitor picture and the bird's own page open on them, with the usual photos after. Everyone gets
    the ones she has made public; her own link gets her private ones as well. */
 let heroSp=null;
 const OURS_MOST=12;   /* how many of our own photos lead a bird's gallery, newest first, so the usual photos still get a turn */
-const feedOursAll=sp=>{ const s=String((sp&&(sp.scientificName||SCI[sp.id]))||"").toLowerCase(), own=isOwner(); return s?FEED.filter(p=>(own||feedOn(p))&&String(p.sci||"").toLowerCase()===s).sort((a,b)=>b.ts-a.ts):[]; };
+const feedOursAll=sp=>{ const s=String((sp&&(sp.scientificName||SCI[sp.id]))||"").toLowerCase(), own=isOwner(); return s?FEED.filter(p=>(own||feedOn(p))&&isBirdPic(p)!==isCrit(sp.id)&&String(p.sci||"").toLowerCase()===s).sort((a,b)=>b.ts-a.ts):[]; };
 const feedOurs=sp=>feedOursAll(sp)[0]||null;
 /* Which of our photos lead a bird's gallery, as one word: who they are, who sees them, and which picture each has now. A gallery
    drawn under another word is drawn again, so a photo she saved, restored, hid, showed or deleted is never left standing in one. */
@@ -1499,7 +1516,7 @@ function heroPics(sp,want){
 async function feederSync(){
   if(!RELAY) return;
   try{
-    const r=await fetch(`${RELAY}/feeder`,ownerKey?{headers:{"X-Haus-Key":ownerKey}}:{}); if(!r.ok) return;
+    const r=await fetch(`${RELAY}/feeder${FEED_Q}`,ownerKey?{headers:{"X-Haus-Key":ownerKey}}:{}); if(!r.ok) return;
     const j=await r.json(); if(!Array.isArray(j.photos)) return;
     FEED=feedClean(j.photos); drawFeeder();
   }catch(e){}
@@ -1515,7 +1532,7 @@ const feedUrl=p=>feedOn(p)?Promise.resolve(feedSrc(p)):isOwner()?feedPic(p.id):P
 /* A card is the photo, the bird and one line: when, and how sure the camera was (that the name comes from the photo is said once, above
    the cards). Where the heading already gives the day, the line has only the time. With her link the label on the picture says who sees
    it, a photo she chose herself says so, and there is one quiet action; a card never asks to be published. */
-const shotCard=(p,own,day)=>`<figure class="shot${own?(feedOn(p)?" is-pub":" is-priv"):""}" data-id="${p.id}"><button class="pic${p.clip?" hasclip":""}" type="button" data-big="${p.id}" aria-label="${esc(p.bird)}${own?(feedOn(p)?", public":", only you see it"):""}, larger${p.clip?", with a video clip":""}">${feedOn(p)?`<img alt="${esc(p.bird)} at the feeder" loading="lazy" src="${feedSrc(p)}">`:""}</button><figcaption><b class="nm">${esc(p.bird)}</b><span class="n">${day?clock(p.ts*1000):feedWhen(p.ts)} · ${feedSure(p)}</span>${own?`${p.own?'<span class="n says">Your chosen photo</span>':""}<div class="choose"><button class="btn" type="button" data-${feedOn(p)?"private":"public"}="${p.id}">${feedOn(p)?"Make private":"Make public"}</button></div><span class="said" role="status"></span>`:""}</figcaption></figure>`;
+const shotCard=(p,own,day)=>`<figure class="shot${own?(feedOn(p)?" is-pub":" is-priv"):""}" data-id="${p.id}"><button class="pic${p.clip?" hasclip":""}" type="button" data-big="${p.id}" aria-label="${esc(p.bird)}${own?(feedOn(p)?", public":", only you see it"):""}, larger${p.clip?", with a video clip":""}">${feedOn(p)?`<img alt="${esc(p.bird)} at the feeder" loading="lazy" src="${feedSrc(p)}">`:""}</button><figcaption><b class="nm">${esc(p.bird)}${picKind(p)?` <small class="kind">${kindTag(picKind(p))}</small>`:""}</b><span class="n">${day?clock(p.ts*1000):feedWhen(p.ts)} · ${feedSure(p)}</span>${own?`${p.own?'<span class="n says">Your chosen photo</span>':""}<div class="choose"><button class="btn" type="button" data-${feedOn(p)?"private":"public"}="${p.id}">${feedOn(p)?"Make private":"Make public"}</button></div><span class="said" role="status"></span>`:""}</figcaption></figure>`;
 /* what a card's own action did, said on that card and kept there through redraws until the next thing she does */
 let feedSaid=null;
 const feedSay=()=>document.querySelectorAll(".shot .said").forEach(s=>{ const t=feedSaid&&s.closest(".shot").dataset.id===feedSaid.id?feedSaid.t:""; if(s.textContent!==t) tell(s,t,feedSaid&&feedSaid.bad); });
@@ -1525,21 +1542,21 @@ const feedSay=()=>document.querySelectorAll(".shot .said").forEach(s=>{ const t=
    to play or count, and a bird only heard has no photo from the feeder. A bird both heard and seen says so on its entry. */
 let lifeReady=false, LIFE_N=0;
 function seenOnly(){ const got=new Map(); if(!lifeReady) return [];
-  for(const p of FEED){ const k=String(p.sci||"").toLowerCase(); if(!k||!p.bird||!feedOn(p)||feedHaus(p)||got.has(k)) continue; got.set(k,p); }
+  for(const p of FEED){ const k=String(p.sci||"").toLowerCase(); if(!k||!p.bird||!isBirdPic(p)||!feedOn(p)||feedHaus(p)||got.has(k)) continue; got.set(k,p); }
   return [...got.values()]; }
 /* Seen counts the same as heard (the owner's ruling), so every count of "different birds" adds the birds seen but not heard:
    one per species in a PUBLIC feeder photo taken from Phoenix day `from` to day `to`, leaving out any species in `heard`
    (a list of {id, commonName, scientificName}; matched by scientific name, or by common name where a list carries no scientific one). */
 function seenExtra(from,to,heard){ const had=new Set(); for(const h of heard||[]){ if(!h) continue; const sc=h.scientificName||SCI[h.id]; if(sc) had.add(sc.toLowerCase()); if(h.commonName) had.add(h.commonName.toLowerCase()); }
-  const got=new Map(); for(const p of FEED){ const k=String(p.sci||"").toLowerCase(); if(!k||!p.bird||!feedOn(p)||got.has(k)||had.has(k)||had.has(String(p.bird).toLowerCase())) continue;
+  const got=new Map(); for(const p of FEED){ const k=String(p.sci||"").toLowerCase(); if(!k||!p.bird||!isBirdPic(p)||!feedOn(p)||got.has(k)||had.has(k)||had.has(String(p.bird).toLowerCase())) continue;
     const d=feedDay(p); if(d<from||d>to) continue; got.set(k,p); }
   return [...got.values()]; }
-const seenSci=(from="0000",to="9999")=>new Set(FEED.filter(p=>{ if(!feedOn(p)||!p.sci||!p.bird) return false; const d=feedDay(p); return d>=from&&d<=to; }).map(p=>p.sci.toLowerCase()));
+const seenSci=(from="0000",to="9999")=>new Set(FEED.filter(p=>{ if(!feedOn(p)||!isBirdPic(p)||!p.sci||!p.bird) return false; const d=feedDay(p); return d>=from&&d<=to; }).map(p=>p.sci.toLowerCase()));
 let TREE_SEEN=null;      /* the birds with a public photo in the stretch the tree is drawn for */
 /* For each of the given days that has a public feeder photo: how many birds were seen that day and not heard that day.
    The chart's daily totals carry no species, so the station is asked which birds were heard on just those days. */
 async function seenByDay(days){
-  const by={}; for(const p of FEED){ if(!feedOn(p)||!p.sci) continue; const d=feedDay(p); if(days.includes(d)) (by[d]??=[]).push(p); }
+  const by={}; for(const p of FEED){ if(!feedOn(p)||!isBirdPic(p)||!p.sci) continue; const d=feedDay(p); if(days.includes(d)) (by[d]??=[]).push(p); }
   const ask=Object.keys(by), add={}; if(!ask.length) return add;
   const st=await gql(ask.map((d,j)=>`d${j}:topSpecies(limit:300,${span(d)}){speciesId}`).join(" "));
   ask.forEach((d,j)=>{ const heard=new Set(((st&&st["d"+j])||[]).map(t=>String(t.speciesId))), got=new Set();
@@ -1552,29 +1569,69 @@ function drawSeen(order){
   for(const p of list){
     const b=document.createElement("div"); b.className="plate seen"; b.dataset.find=(p.bird+" "+p.sci+" feeder").toLowerCase(); b.dataset.sci=p.sci;
     b.innerHTML=`<button class="cover" type="button" data-pic="${esc(p.id)}" aria-label="Open the photo of the ${esc(p.bird)}"></button><div class="mini seenm"><span class="eye" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg></span><span><span class="nm">${esc(p.bird)}</span><span class="sc">${esc(p.sci)}</span><span class="n says">Seen at the feeder</span></span></div>`;
-    const mine=FEED.filter(x=>feedOn(x)&&String(x.sci||"").toLowerCase()===p.sci.toLowerCase()).map(x=>x.ts*1000);
+    const mine=FEED.filter(x=>feedOn(x)&&isBirdPic(x)&&String(x.sci||"").toLowerCase()===p.sci.toLowerCase()).map(x=>x.ts*1000);
     b.dataset.first=Math.min(...mine); b.dataset.last=Math.max(...mine); b.dataset.rank=1e6+lg.children.length;
     b.firstChild.style.backgroundImage=`url("${feedSrc(p)}")`; lg.appendChild(b);
   }
   /* a bird on the list by ear that she has also shown from the feeder says so, with a way to the newest photo */
   lg.querySelectorAll(".seenlink").forEach(x=>x.remove());
-  const both=new Map(); for(const p of [...FEED].sort((a,b)=>b.ts-a.ts)){ if(!feedOn(p)) continue; const sp=feedHaus(p); if(sp&&!both.has(String(sp.id))) both.set(String(sp.id),p); }
+  const both=new Map(); for(const p of [...FEED].sort((a,b)=>b.ts-a.ts)){ if(!feedOn(p)||!isBirdPic(p)) continue; const sp=feedHaus(p); if(sp&&!both.has(String(sp.id))) both.set(String(sp.id),p); }
   for(const [id,p] of both){ const pl=lg.querySelector(`.plate[data-sp="${id}"]`); if(!pl) continue;
     const a=document.createElement("button"); a.type="button"; a.className="seenlink"; a.dataset.pic=p.id; a.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>Also seen at the feeder`; pl.appendChild(a); }
   if(LIFE_N||list.length){ countTo($("sLife"),LIFE_N+list.length);
     $("lifeNote").textContent=`${LIFE_N+list.length} species found here so far${list.length?`, ${list.length} of them seen only at the feeder`:""}. Tap a photo for the bird’s own page, or its name to hear its songs.${list.length?" A bird seen only at the feeder has no songs to hear: its photo opens larger.":""}`; }
+  drawOthers();
   if(order){ orderLife(); applyFind(); }
 }
-document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("#life .plate.seen [data-pic],#life .seenlink,#sumTree .ps[data-pic],.fam a[data-pic]"); if(b) openPic(b.dataset.pic); });
+/* Other visitors, the second side of the Haus list: one plate for each kind of animal that is not a bird. Those in a feeder photo are
+   grouped by name; the picture is the newest photo everyone can see, and tapping it opens that photo's sheet. With her link her private
+   photos count too, and an animal only she can see says so on its plate. Those the microphone hears keep the plates load() draws for them.
+   An animal both seen and heard has one plate, the heard one, with a way to its photo. */
+let lifeSide="birds", CRIT_SP=[];
+const visKey=p=>String(p.bird).trim().toLowerCase();
+const kindPics=()=>{ const own=isOwner(); return FEED.filter(p=>!isBirdPic(p)&&(own||feedOn(p))).sort((a,b)=>b.ts-a.ts); };
+function visitors(){
+  const by=new Map(); for(const p of kindPics()){ const k=visKey(p); (by.get(k)||by.set(k,[]).get(k)).push(p); }
+  return [...by.entries()].map(([key,pics])=>{ const pub=pics.filter(feedOn), top=pub[0]||pics[0]; return {key,pics,top,priv:!pub.length,name:top.bird,sci:String(top.sci||(pics.find(p=>p.sci)||{}).sci||""),kind:picKind(top)}; });
+}
+function drawOthers(){
+  const cg=$("crit"); if(!cg||!lifeReady) return;
+  cg.querySelectorAll(".plate.seen,.seenlink").forEach(x=>x.remove());
+  const EYE='<svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>', heard=[...cg.querySelectorAll(".plate[data-sp]")], vis=visitors(), fresh=[]; let both=0, priv=0;
+  for(const v of vis){ if(v.priv) priv++;
+    const sp=CRIT_SP.find(o=>(v.sci&&String(o.scientificName||"").toLowerCase()===v.sci.toLowerCase())||String(o.commonName||"").toLowerCase()===v.key), pl=sp&&heard.find(x=>x.dataset.sp===String(sp.id));
+    if(pl){ both++; const a=document.createElement("button"); a.type="button"; a.className="seenlink"; a.dataset.pic=v.top.id; a.innerHTML=EYE.replace("<svg",'<svg aria-hidden="true"')+(v.priv?"Also seen at the feeder. Only you see the photo.":"Also seen at the feeder"); pl.appendChild(a); continue; }
+    const b=document.createElement("div"); b.className="plate seen"+(v.priv?" is-priv":""); b.dataset.find=(v.name+" "+v.sci+" "+v.kind+" feeder").toLowerCase();
+    b.innerHTML=`<button class="cover" type="button" data-pic="${esc(v.top.id)}" aria-label="Open the photo of the ${esc(v.name)}${v.priv?", only you see it":""}"></button><div class="mini seenm"><span class="eye" aria-hidden="true">${EYE}</span><span><span class="nm">${esc(v.name)}</span>${v.sci?`<span class="sc">${esc(v.sci)}</span>`:""}<span class="n">${kindTag(v.kind)} · seen at the feeder</span></span></div>`;
+    const cv=b.firstChild; feedUrl(v.top).then(u=>{ cv.style.backgroundImage=`url("${u}")`; }).catch(()=>{}); fresh.push(b); }
+  cg.prepend(...fresh);
+  const seen=vis.length, hn=heard.length, total=seen+hn-both, one=total===1; cg.hidden=!total;
+  $("othNote").textContent=!total?"No other visitors so far. The feeder camera and the microphone can also name animals that are not birds. They will be shown here, and not in the count above or in the family tree."
+    :`${plural(total,"other visitor")} so far${seen&&hn?`: ${seen} seen at the feeder, ${hn} heard by the microphone${both?`, ${both} of them both`:""}.`:`, ${one?"":"all "}${seen?"seen at the feeder":"heard by the microphone"}.`} ${one?"It is not a bird, so it is not":"They are not birds, so they are not"} in the count above or in the family tree. Tap ${one?"the":"a"} photo to open it.${priv?(one?" Only you see it.":` Only you see ${priv===1?"one":priv} of them.`):""}`;
+}
+function paintSide(){ const o=lifeSide==="others"; document.querySelectorAll("#lifeSide .pill").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.side===lifeSide))); $("lifeBirds").hidden=o; $("lifeOthers").hidden=!o; }
+function setSide(s){ if(s!=="others") s="birds"; if(s===lifeSide) return; lifeSide=s; closeTakes(); paintSide(); }
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("#lifeSide [data-side],a[data-side]"); if(b) setSide(b.dataset.side); });
+/* One line under a tab's feeder photos when animals that are not birds were photographed in that tab's time: who came, and where their photos are. */
+function feedAlso(el,pics,when){
+  const names=[...new Map(pics.map(p=>[visKey(p),p.bird])).values()], one=names.length===1, l=names.map(n=>art(n)+" "+esc(n));
+  if(!names.length){ el.hidden=true; el.textContent=""; return false; }
+  const who=names.length>6?`${names.length} visitors that are not birds`:(one?l[0]:l.slice(0,-1).join(", ")+" and "+l[l.length-1])+`. ${one?"It is not a bird":"They are not birds"}`;
+  el.innerHTML=`Also at the feeder${when}: ${who}. ${!one?"Their photos are":pics.length>1?"Its photos are":"Its photo is"} under <a href="#list" data-side="others">Other visitors</a> on the Haus list tab.`; el.hidden=false; return true;
+}
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("#life .plate.seen [data-pic],#life .seenlink,#crit .plate.seen [data-pic],#crit .seenlink,#sumTree .ps[data-pic],.fam a[data-pic]"); if(b) openPic(b.dataset.pic); });
 function drawFeeder(force){
   drawSeen(true);
   const own=isOwner(), all=(own?FEED:FEED.filter(feedOn)).slice().sort((a,b)=>b.ts-a.ts), first=own?FEED_FIRST_OWN:FEED_FIRST;
-  const key=JSON.stringify([own,phx(0),all.map(p=>p.id+(feedOn(p)?"y":"p")+(+p.v||"")+(p.own?"o":""))]); if(key===feedKey&&!force) return; feedKey=key;
+  const key=JSON.stringify([own,phx(0),all.map(p=>p.id+(feedOn(p)?"y":"p")+(+p.v||"")+(p.own?"o":"")+picKind(p))]); if(key===feedKey&&!force) return; feedKey=key;
   if(heroSp&&lastId) heroPics(heroSp,lastId);                  /* a photo made public, made private, deleted or changed for another changes whose picture leads */
   if(birdSp&&birdId()===String(birdSp.id)){ const id=birdId(); drawGallery($("bPic"),birdSp,id+oursKey(birdSp),()=>birdId()===id).catch(()=>{}); }   /* and the same on that bird's own page, if it is open */
   /* Each tab shows the feeder photos of its own time: Now has today's, A day has that day's, The tally has those of the chosen range. */
-  const now=all.filter(p=>feedDay(p)===phx(0));
-  $("feedSec").hidden=!now.length;
+  /* Visitors get bird photos only, and one line about who else came. Her link keeps every photo in the cards, where she decides who sees it;
+     one that is not a bird carries its kind beside the name. */
+  const cards=own?all:all.filter(isBirdPic), now=cards.filter(p=>feedDay(p)===phx(0));
+  const also=feedAlso($("feedAlso"),all.filter(p=>!isBirdPic(p)&&feedDay(p)===phx(0))," today");
+  $("feedSec").hidden=!now.length&&!also;
   $("feedShown").innerHTML=(feedAll?now:now.slice(0,first)).map(p=>shotCard(p,own,true)).join(""); $("feedShown").hidden=!now.length;
   $("feedMoreW").hidden=now.length<=first; $("feedMore").textContent=feedAll?"Show fewer":`Show all ${now.length} photos`; $("feedMore").setAttribute("aria-expanded",String(feedAll)); $("feedShownNote").hidden=!(own&&now.length);
   feedPrivate($("feedShown"),all); drawFeedViews();
@@ -1589,12 +1646,14 @@ function feedPrivate(box,all){ if(!isOwner()) return;
 let sumFeedAll=false, dayFeedAll=false;
 function drawFeedViews(){
   const own=isOwner(), all=(own?FEED:FEED.filter(feedOn)).slice().sort((a,b)=>b.ts-a.ts), first=own?FEED_FIRST_OWN:FEED_FIRST;
-  const D=phx(dayOff), day=all.filter(p=>feedDay(p)===D);
-  $("dayFeedSec").hidden=!day.length; $("dayFeedH").textContent=dayOff===0?"At the feeder today":"At the feeder on "+niceDay(D);
+  const cards=own?all:all.filter(isBirdPic), others=all.filter(p=>!isBirdPic(p));
+  const D=phx(dayOff), day=cards.filter(p=>feedDay(p)===D), dayAlso=feedAlso($("dayFeedAlso"),others.filter(p=>feedDay(p)===D),dayOff===0?" today":" that day");
+  $("dayFeedSec").hidden=!day.length&&!dayAlso; $("dayFeed").hidden=!day.length; $("dayFeedH").textContent=dayOff===0?"At the feeder today":"At the feeder on "+niceDay(D);
   $("dayFeed").innerHTML=(dayFeedAll?day:day.slice(0,first)).map(p=>shotCard(p,own,dayOff===0)).join(""); feedPrivate($("dayFeed"),all);
   $("dayFeedMoreW").hidden=day.length<=first; $("dayFeedMore").textContent=dayFeedAll?"Show fewer":`Show all ${day.length} photos`; $("dayFeedMore").setAttribute("aria-expanded",String(dayFeedAll));
-  const from=range==="all"?"":range==="today"?phx(0):phx(-(+range-1)), sum=all.filter(p=>feedDay(p)>=from);
-  $("sumFeedSec").hidden=!sum.length; $("sumFeedH").textContent="At the feeder"+(range==="all"?"":range==="today"?" today":`, last ${range} days`);
+  const from=range==="all"?"":range==="today"?phx(0):phx(-(+range-1)), sum=cards.filter(p=>feedDay(p)>=from);
+  const sumAlso=feedAlso($("sumFeedAlso"),others.filter(p=>feedDay(p)>=from),range==="all"?"":range==="today"?" today":` in the last ${range} days`);
+  $("sumFeedSec").hidden=!sum.length&&!sumAlso; $("sumFeed").hidden=!sum.length; $("sumFeedH").textContent="At the feeder"+(range==="all"?"":range==="today"?" today":`, last ${range} days`);
   $("sumFeed").innerHTML=(sumFeedAll?sum:sum.slice(0,first)).map(p=>shotCard(p,own,range==="today")).join(""); feedPrivate($("sumFeed"),all);
   $("sumFeedMoreW").hidden=sum.length<=first; $("sumFeedMore").textContent=sumFeedAll?"Show fewer":`Show all ${sum.length} photos`; $("sumFeedMore").setAttribute("aria-expanded",String(sumFeedAll)); feedSay();
 }
@@ -1605,7 +1664,7 @@ async function feedDecide(id,what){
   if(!RELAY||!isOwner()||!feedId(id)||!["public","private","delete"].includes(what)||feedBusy.has(id)||!FEED.some(x=>x.id===id)) return false;
   feedBusy.add(id);
   try{
-    const r=await fetch(`${RELAY}/feeder/${id}`,{method:"PUT",headers:relayHead(),body:JSON.stringify(what==="public"?{show:true}:what==="private"?{show:false,keep:true}:{show:false})}); if(!r.ok) throw 0;
+    const r=await fetch(`${RELAY}/feeder/${id}${FEED_Q}`,{method:"PUT",headers:relayHead(),body:JSON.stringify(what==="public"?{show:true}:what==="private"?{show:false,keep:true}:{show:false})}); if(!r.ok) throw 0;
     const j=await r.json(); if(!Array.isArray(j.photos)) throw 0; FEED=feedClean(j.photos);
   }catch(e){ return false; } finally{ feedBusy.delete(id); }
   if(what==="delete") feedDrop(id);
@@ -1616,7 +1675,7 @@ async function feedPhoto(id,jpeg){
   if(!RELAY||!isOwner()||!feedId(id)||feedBusy.has(id)) return false;
   feedBusy.add(id);
   try{
-    const r=await fetch(`${RELAY}/feeder/${id}/photo`,jpeg?{method:"PUT",headers:relayHead(),body:JSON.stringify({jpeg})}:{method:"DELETE",headers:relayHead()}), j=await r.json().catch(()=>({}));
+    const r=await fetch(`${RELAY}/feeder/${id}/photo${FEED_Q}`,jpeg?{method:"PUT",headers:relayHead(),body:JSON.stringify({jpeg})}:{method:"DELETE",headers:relayHead()}), j=await r.json().catch(()=>({}));
     if(!r.ok||!Array.isArray(j.photos)) throw 0; FEED=feedClean(j.photos);
   }catch(e){ return false; } finally{ feedBusy.delete(id); }
   feedDrop(id); drawFeeder(true); return true;
@@ -1635,7 +1694,7 @@ const picMode=m=>m===undefined?$("picBox").dataset.mode:($("picBox").dataset.mod
 function picButtons(said){
   const p=FEED.find(x=>x.id===picId), own=isOwner()&&!!p, on=own&&feedOn(p), h=p&&feedHaus(p), k=String((p&&p.sci)||"").toLowerCase();
   /* What the Haus list has of this bird. A heard bird is there by the microphone; a bird only seen is there once a photo of it is public. */
-  if(p) $("picSay").innerHTML=`Named from the photo, ${feedSure(p)}. `+(h?`<a href="#bird-${h.id}">${esc(h.commonName)} is on the Haus list</a>, put there by the microphone.`:!lifeReady?"":FEED.some(x=>feedOn(x)&&String(x.sci||"").toLowerCase()===k)?"On the Haus list as a bird seen at the feeder.":"Not on the Haus list so far: the microphone has not heard it, and no photo of it is public.");
+  if(p) $("picSay").innerHTML=`Named from the photo, ${feedSure(p)}. `+(picKind(p)?kindSays(picKind(p)):h?`<a href="#bird-${h.id}">${esc(h.commonName)} is on the Haus list</a>, put there by the microphone.`:!lifeReady?"":FEED.some(x=>feedOn(x)&&isBirdPic(x)&&String(x.sci||"").toLowerCase()===k)?"On the Haus list as a bird seen at the feeder.":"Not on the Haus list so far: the microphone has not heard it, and no photo of it is public.");
   $("picAsk").innerHTML=said||(!own?"":on?"Public. Everyone who opens the page sees this photo.":"Only your link shows this photo.");
   $("picBtns").innerHTML=(own?`<button class="btn" type="button" data-act="${on?"private":"public"}">${on?"Make private":"Make public"}</button>`:"")+`<button class="btn" type="button" data-act="close">Close</button>`;
   $("picOwn").hidden=!(own&&p.own); $("picOwn").querySelector("button").disabled=$("picDel").querySelector("button").disabled=false; $("picDel").hidden=!own||on;   /* only a private photo can be deleted, as before. Both are switched back on here: a sheet closed while "Make private" was on its way must not leave them off for the next photo */
@@ -1699,9 +1758,10 @@ async function picAnswer(yes,e){
 /* Making a visit public asks first, because the clip goes public with its photo and a bird only seen here joins the Haus list. */
 function picPublic(from){
   const p=FEED.find(x=>x.id===picId); if(!p||feedOn(p)) return;
-  const k=String(p.sci||"").toLowerCase(), joins=lifeReady&&k&&!feedHaus(p)&&!FEED.some(x=>x.id!==p.id&&feedOn(x)&&String(x.sci||"").toLowerCase()===k);
+  const k=String(p.sci||"").toLowerCase(), joins=lifeReady&&k&&isBirdPic(p)&&!feedHaus(p)&&!FEED.some(x=>x.id!==p.id&&feedOn(x)&&isBirdPic(x)&&String(x.sci||"").toLowerCase()===k);
+  const other=!isBirdPic(p)&&!FEED.some(x=>x.id!==p.id&&feedOn(x)&&!isBirdPic(x)&&visKey(x)===visKey(p));
   picQuestion({q:"Make this visit public?",pics:[{el:picStill(p)}],from,safe:"Keep private",go:"Make public",busy_:"Making public…",
-    say:"Anyone who opens the page will be able to see this photo"+(p.clip?" and play the video clip.":".")+(joins?` The ${p.bird} will join the Haus list as a bird seen at the feeder.`:""),
+    say:"Anyone who opens the page will be able to see this photo"+(p.clip?" and play the video clip.":".")+(joins?` The ${p.bird} will join the Haus list as a bird seen at the feeder.`:other?` The ${p.bird} will be shown under Other visitors on the Haus list tab. It does not count as a bird.`:""),
     run:()=>feedDecide(p.id,"public"),done:()=>picButtons("<b>Public now.</b> Anyone who opens the page can see this visit."),back:picButtons});
 }
 function picDelete(from){
@@ -1926,7 +1986,7 @@ async function drawDoubt(force){
     if(r.held) return head+`<span class="dlike">${r.held===2?(crit?"No longer in doubt.":"Now on the Haus list."):"Nothing left to judge here."} This row goes when you move on.</span></span></button></li>`;
     return head+`<span class="dmeta">${why}</span>${r.p!=null?`<span class="dlike">${likely(r.p)} · about ${pctLikely(r.p)} likely this week</span>`:""}${r.tw?`<span class="dlike dtwin">Or was it ${twinOr(r.tw)}?</span>`:""}<span class="dgo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg>${crit&&!r.tw?"Listen":"Listen and compare"}<small>${n}</small></span></span></button></li>`; }).join("");
   const nCrit=wait.filter(r=>isCrit(r.id)).length, one=wait.length===1&&wait[0].count===1;
-  $("doubtNote").textContent=wait.length?`${one?"This recording needs":"These recordings need"} a closer listen. ${one?"It stays":"They stay"} off ${!nCrit?"the Haus list":nCrit===wait.length?"the list of other critters":"the lists"} and out of the counts until ${one?"it is":"they are"} confirmed.`:"Nothing is in doubt right now. Birds the microphone is unsure about will wait here.";
+  $("doubtNote").textContent=wait.length?`${one?"This recording needs":"These recordings need"} a closer listen. ${one?"It stays":"They stay"} off ${!nCrit?"the Haus list":nCrit===wait.length?"the list of other visitors":"the lists"} and out of the counts until ${one?"it is":"they are"} confirmed.`:"Nothing is in doubt right now. Birds the microphone is unsure about will wait here.";
   $("tabN").textContent=wait.length||"";
   drawResolved(); reattachTakes(); paintVerdict();
   if(keep&&keep.isConnected&&document.activeElement!==keep){ try{ keep.focus({preventScroll:true}); }catch(e){} }
@@ -1954,7 +2014,7 @@ function verdictSaid(id){
 function verdictMeans(v,id){
   const sp=String(takes.id), nm=esc(takes.name), a=art(takes.name)+" "+nm, crit=isCrit(sp), asked=UNSURE.ids.has(sp), fresh=VSETTLE!==UNSURE, k=(UNSURE.often||{})[sp];
   if(v.v==="maybe") return "This recording is saved in Resolved.";
-  if(v.v!=="yes") return `This recording won’t count as ${a}.`+(fresh&&asked&&VWAS[id]===false?` ${nm} is off ${crit?"the list of other critters":"the Haus list"} for now.`:"");
+  if(v.v!=="yes") return `This recording won’t count as ${a}.`+(fresh&&asked&&VWAS[id]===false?` ${nm} is off ${crit?"the list of other visitors":"the Haus list"} for now.`:"");
   if(fresh&&asked&&k) return `${nm} stays in Not sure for now: it has been marked wrong ${k} times, and counts again once as many are confirmed.`;
   return fresh&&!asked&&VWAS[id]?`${nm} is now ${crit?"with the other critters":"on the Haus list"}.`:`This recording is confirmed as ${a}.`;
 }
@@ -1965,7 +2025,7 @@ function paintVerdict(){
   const picking=takes.aopen===d.id; if(picking&&bar._pick===d.id&&bar.querySelector(".alsoq")) return;                /* leave a name being typed alone */
   const asked=asking(d.id), quiet=!v&&!asked&&!picking&&takes.vopen!==d.id;      /* a bird in doubt waits for her; a listed bird only offers her the chance */
   const more=`<button type="button" class="linkish" data-v="also">Another voice in this recording?</button>`, crit=isCrit(takes.id);
-  const busy=UNDOING[d.id]?" disabled":"", why=VTOLD?"":`<p class="vwhy">Your answer helps decide what appears on ${crit?"the list of other critters":"the Haus list"}. ${RELAY?"Everyone who opens the page can see your verdict.":"For now it is kept on this device only."}</p>`;
+  const busy=UNDOING[d.id]?" disabled":"", why=VTOLD?"":`<p class="vwhy">Your answer helps decide what appears on ${crit?"the list of other visitors":"the Haus list"}. ${RELAY?"Everyone who opens the page can see your verdict.":"For now it is kept on this device only."}</p>`;
   const next=v&&asked&&!(v.v==="yes"&&VSETTLE===UNSURE)&&(takes.cursor||takes.nodes.some(n=>n.id!==d.id&&toJudge(n)));      /* after an answer, the way on to the next recording still to judge */
   const ob=(k,l,c)=>`<button type="button" class="btn ${c}" data-v="${k}"${busy}>${l}</button>`, nos=l=>(crit?l.slice(0,1):l).map((x,i,a)=>ob(x[0],x[1],a.length>1?"alt":"all alt")).join("");   /* a critter was never claimed to be a bird, so "Not a bird" is not offered for one */
   bar.classList.toggle("quiet",quiet); bar._pick=picking?d.id:null;
@@ -2689,15 +2749,14 @@ let findQ="";
 function applyFind(){
   const words=findQ.toLowerCase().split(/\s+/).filter(Boolean), note=$("findNote"); let n=0;
   document.querySelectorAll("#life .plate").forEach(p=>{ const hit=words.every(w=>(p.dataset.find||"").includes(w)); p.hidden=!hit; if(hit) n++; });
-  let nc=0; document.querySelectorAll("#crit .plate").forEach(p=>{ const hit=words.every(w=>(p.dataset.find||"").includes(w)); p.hidden=!hit; if(hit) nc++; });
-  $("critSec").hidden=words.length>0&&!nc;
+  let nc=0; if(words.length) document.querySelectorAll("#crit .plate").forEach(p=>{ if(words.every(w=>(p.dataset.find||"").includes(w))) nc++; });      /* the search belongs to the Birds side; a match on the other side is only pointed to */
   const slot=document.querySelector("#life .slot"); if(slot) slot.hidden=words.length>0;
   document.querySelectorAll("#life .lgroup").forEach(h=>{ const g=h.nextElementSibling; h.hidden=g.hidden=!g.querySelector(".plate:not([hidden])"); });   /* in family order, a family with no match goes with its heading */
   if(!words.length){ note.hidden=true; return; }
   const no=vetoCount(), match=id=>{ const nm=(UNSURE.nm||{})[id]; return nm&&words.every(w=>nm.toLowerCase().includes(w)); }, out=id=>no[id]>=((UNSURE.n||{})[id]||Infinity);
   const doubt=[...(UNSURE.ids||[])].filter(id=>match(id)&&!out(id)).map(id=>UNSURE.nm[id]).sort(), gone=[...(UNSURE.ids||[])].filter(id=>match(id)&&out(id)).map(id=>UNSURE.nm[id]).sort();
   note.hidden=false;
-  note.innerHTML=(n?`${plural(n,"bird")} on the Haus list.`:`Nothing on the Haus list has “${esc(findQ.trim())}” in its name.`)+(nc?` ${nc===1?"One":nc} among the other critters, below.`:"")+(doubt.length?` Not sure yet: <a href="#unsure">${doubt.map(esc).join(", ")}</a>.`:"")+(gone.length?` Disagreed with: <a href="#unsure">${gone.map(esc).join(", ")}</a>.`:"");
+  note.innerHTML=(n?`${plural(n,"bird")} on the Haus list.`:`Nothing on the Haus list has “${esc(findQ.trim())}” in its name.`)+(nc?` ${nc===1?"One":nc} under <a href="#list" data-side="others">Other visitors</a>.`:"")+(doubt.length?` Not sure yet: <a href="#unsure">${doubt.map(esc).join(", ")}</a>.`:"")+(gone.length?` Disagreed with: <a href="#unsure">${gone.map(esc).join(", ")}</a>.`:"");
 }
 $("find").addEventListener("input",e=>{ findQ=e.target.value; closeTakes(); applyFind(); });
 /* The order of the Haus list. "Most heard" is the station's own order. "Family order" follows the family tree (tree.json), earliest
@@ -2896,9 +2955,7 @@ async function load(){
     to.appendChild(b);
   };
   life.forEach(t=>plate(t,"life",lg));
-  const cg=$("crit"); cg.innerHTML=""; cg.hidden=!crit.length; crit.forEach(t=>plate(t,"crit",cg));
-  $("critNote").textContent=crit.length?`Not birds, so ${crit.length===1?"it stays":"they stay"} off the Haus list, out of every count and out of the family tree. Tap a photo for its own page, or its name to hear every recording.`
-    :"None yet. The microphone can also name some of the mammals, frogs, toads and insects around Prescott, such as the Cliff Chipmunk, the Rock Squirrel and the Coyote. They are not birds, so they will be kept here, off the Haus list and out of every count.";
+  const cg=$("crit"); cg.innerHTML=""; crit.forEach(t=>plate(t,"crit",cg)); CRIT_SP=crit.map(t=>t.species);      /* the sentence above them and the animals seen at the feeder are drawn by drawOthers */
   const slot=document.createElement("div"); slot.className="slot"; slot.textContent="saved for whoever turns up next"; lg.appendChild(slot);
   lifeReady=true; LIFE_N=life.length; drawSeen(false);
   orderLife();
@@ -3097,7 +3154,7 @@ async function showBird(){
   }
   await unsureReady; if(mine!==seq) return;
   if(UNSURE.ids.has(id)) return say("Not sure yet","The microphone has not heard this one clearly enough to list it.");
-  const crit=isCrit(id), kick=crit?"Other critters · "+kindOf(id):"On the Haus list"; if(crit&&!$("bKick").querySelector(".stamp")) $("bKick").textContent=kick;
+  const crit=isCrit(id), kick=crit?"Other visitors · "+kindOf(id):"On the Haus list"; if(crit&&!$("bKick").querySelector(".stamp")) $("bKick").textContent=kick;
   const D=phx(0); let d;
   try{ d=await root(`{species(id:"${id}"){id commonName scientificName imageUrl thumbnailUrl wikipediaSummary ebirdUrl wikipediaUrl mlUrl} station(id:"${STATION}"){earliestDetectionAt best:detections(first:1,speciesId:"${id}",sortBy:"score"){nodes{${DET}}} newest:detections(first:1,speciesId:"${id}"){totalCount nodes{${DET}}} t:timeOfDayDetectionCounts(${ever()},speciesId:"${id}"){count bins{key count}}}}`); }
   catch(e){ if(mine===seq&&!$("bName").textContent) say("One moment","Could not reach the station just now. It will try again shortly."); return; }
