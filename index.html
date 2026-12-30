@@ -1247,11 +1247,12 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-27.105";
+const VERSION="2026-12-29.106";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
    it stays off every list, the feed, and the wallpaper. BirdWeather allows three detection fields a request, so this uses two. */
+const EARFIRST=/\bowl\b/i;                  /* birds that wait in Not sure until one song is confirmed by ear: the owls */
 const OFTEN=5;                              /* a bird marked wrong this many times, and more often than confirmed, waits in Not sure */
 const LADDER=[[0.05,0.90],[0.20,0.80]];   /* under 5% likely here needs 90% confidence; 5 to 20% needs 80%; likelier birds, the station's own 70% */
 const DOUBT=()=>LADDER.map(([p,c],i)=>`u${i}:timeOfDayDetectionCounts(${ever()},${i?`probabilityGte:${LADDER[i-1][0]},`:""}probabilityLt:${p},confidenceLt:${c}){count species{id commonName}}`).join(" ");
@@ -1327,8 +1328,13 @@ function setUnsure(st,life){
   const yes={}; if(verdOn()) Object.values(VERD).forEach(v=>{ if(v.v==="yes"){ const k=String(v.sp); yes[k]=(yes[k]||0)+1; } });
   const often={};
   life.forEach(t=>{ const id=t.species.id, k=no[id]||0; if(k>=OFTEN&&k>(yes[id]||0)&&k*4>=t.count){ often[id]=k; if(!ids.has(id)){ ids.add(id); n[id]=Math.max(0,t.count-k); nm[id]=t.species.commonName; if(!(id in tier)) tier[id]=0; } } });
+  /* An owl has to be confirmed by ear before it counts at all, however sure the microphone was: every song of it waits in Not sure
+     until one is confirmed. (2026-12-29: 126 owl songs in five days, every one rated almost certain, none of them an owl to the ear.)
+     Once one is confirmed the owl counts, and the rule above takes over. The relay's birdCheck holds the same rule. */
+  const ear={};
+  life.forEach(t=>{ const id=t.species.id; if(EARFIRST.test(t.species.commonName||"")&&!yes[id]&&!isCrit(id)){ ear[id]=true; if(!ids.has(id)){ ids.add(id); n[id]=Math.max(0,t.count-(no[id]||0)); nm[id]=t.species.commonName; if(!(id in tier)) tier[id]=0; } } });
   life.forEach(t=>{ if(isCrit(t.species.id)&&nm[t.species.id]) nm[t.species.id]=t.species.commonName; });
-  UNSURE={ids,names:new Set([...ids].map(id=>nm[id])),n,nm,tier,often};
+  UNSURE={ids,names:new Set([...ids].map(id=>nm[id])),n,nm,tier,often,ear};
 }
 /* The birds that rule holds back get a list of their own on the Now tab: named, never counted, there to be listened to. */
 /* Her verdicts, one per song. Kept on the device for now; only a device opened with her link can give them. */
@@ -1908,14 +1914,14 @@ async function drawDoubt(force){
   DOUBTS.forEach(x=>{const b=by[x.species.id]||(by[x.species.id]={best:0,p:null,left:0,seen:0}); b.seen++; b.best=Math.max(b.best,x.confidence); if(b.p==null&&x.probability!=null) b.p=x.probability; if(!(on&&VERD[x.id])) b.left++;});
   /* The station hands over DMAX recordings at most, newest first, for all these birds together. Past that, a bird's older recordings may be
      missing here: its row then stays even with none left in sight, and never gives an exact number still to judge (r.whole says which). */
-  const all=ids.map(id=>({id,often:(UNSURE.often||{})[id]||0,tw:(TWIN.sp||{})[id],name:UNSURE.nm[id],count:UNSURE.n[id],need:LADDER[UNSURE.tier[id]][1],...(by[id]||{best:0,p:null,left:UNSURE.n[id],seen:0})}));
+  const all=ids.map(id=>({id,often:(UNSURE.often||{})[id]||0,ear:!!(UNSURE.ear||{})[id],tw:(TWIN.sp||{})[id],name:UNSURE.nm[id],count:UNSURE.n[id],need:LADDER[UNSURE.tier[id]][1],...(by[id]||{best:0,p:null,left:UNSURE.n[id],seen:0})}));
   all.forEach(r=>{ r.whole=!cut||r.seen>=r.count+r.often; }); const waits=r=>r.left>0||!r.whole;
   if(HELD){ const r=all.find(r=>String(r.id)===HELD.id); if(r){ HELD.row=r; if(!waits(r)) r.held=1; } else if(HELD.row) all.push({...HELD.row,left:0,held:2}); }      /* 1: every recording judged. 2: no longer in doubt at all */
   const rows=DROWS=all.filter(r=>waits(r)||r.held).sort((a,b)=>b.best-a.best||a.name.localeCompare(b.name)), wait=rows.filter(r=>!r.held);
   const keep=takes&&takes.el.contains(document.activeElement)?document.activeElement:null;      /* the open list is lifted out and put back below: the focus goes back with it */
   /* Each row leads with its own reason, so the opening above stays short. The scientific name stays right under the common name. */
   $("doubt").innerHTML=rows.map(r=>{ const crit=isCrit(r.id), all=plural(r.count,songWord(r.id)), n=!r.whole?all+(r.left&&r.left<r.seen?` · at least ${r.left} still to judge`:""):r.left<r.count?`${r.left} of ${r.count} still to judge`:all;
-    const why=`${r.best?Math.round(r.best*100)+"% sure"+(r.count>1?" at best":"")+" · ":""}${r.often?"Marked wrong "+r.often+" times · "+(mine?"Waits for your ear":"Waits to be confirmed by ear"):r.tw&&r.best>=r.need?"Held for its look-alike":"Needs "+Math.round(r.need*100)+"%"}`;
+    const why=`${r.best?Math.round(r.best*100)+"% sure"+(r.count>1?" at best":"")+" · ":""}${r.often?"Marked wrong "+r.often+" times · "+(mine?"Waits for your ear":"Waits to be confirmed by ear"):r.ear?(mine?"Owls wait for your ear":"Owls wait to be confirmed by ear"):r.tw&&r.best>=r.need?"Held for its look-alike":"Needs "+Math.round(r.need*100)+"%"}`;
     const head=`<li><button type="button" class="dbt" data-takes="${takesKey("doubt",{id:r.id,commonName:r.name},{words:"so far",multi:true})}" data-count="${r.count}" aria-expanded="false"><span class="dwho"><span class="dname">${esc(r.name)}</span>${SCI[r.id]?`<span class="dlike dsci">${esc(SCI[r.id])}</span>`:""}${crit?`<span class="dlike">${art(kindOf(r.id))==="an"?"An":"A"} ${kindOf(r.id)}, not a bird</span>`:""}`;
     if(r.held) return head+`<span class="dlike">${r.held===2?(crit?"No longer in doubt.":"Now on the Haus list."):"Nothing left to judge here."} This row goes when you move on.</span></span></button></li>`;
     return head+`<span class="dmeta">${why}</span>${r.p!=null?`<span class="dlike">${likely(r.p)} · about ${pctLikely(r.p)} likely this week</span>`:""}${r.tw?`<span class="dlike dtwin">Or was it ${twinOr(r.tw)}?</span>`:""}<span class="dgo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg>${crit&&!r.tw?"Listen":"Listen and compare"}<small>${n}</small></span></span></button></li>`; }).join("");
