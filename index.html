@@ -726,7 +726,7 @@ button.nm[aria-expanded="true"],.rowbtn[aria-expanded="true"]{color:var(--jay)}
 #othNote{color:var(--muted);font-size:15.5px;max-width:60ch;margin:16px 0 0}
 #othNote a,.also a{color:inherit}
 .feedview .also{margin-top:14px}
-.shot .kind{letter-spacing:0;white-space:nowrap}
+.shot .kind{display:block;margin:5px 0 0;letter-spacing:0;white-space:nowrap}      /* the kind always has its own line under the name, long name or short */
 .plate.is-priv .cover{position:relative;outline:2px dashed var(--muted);outline-offset:-2px}
 .plate.is-priv .cover::before{content:"Only you";position:absolute;left:8px;top:8px;padding:4px 7px;font:600 10.5px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;background:rgba(10,20,26,.72);color:#fff}
 .plate .seenlink{display:flex;align-items:center;gap:6px;width:100%;min-height:44px;margin:0;padding:8px 0;border:0;background:none;color:var(--muted);font:400 13px/1.3 var(--body);text-align:left;cursor:pointer}
@@ -989,7 +989,7 @@ footer a{color:inherit}
 <section class="sec" id="feedSec" hidden>
   <h3>At the feeder today</h3>
   <p class="note">The feeder camera names birds from their photos. A bird seen here counts on the Haus list beside the ones the microphone hears.</p>
-  <p class="note onpage" id="feedShownNote" hidden>Every photo starts out seen only on your link. Make one public and everyone who opens the page sees it, and its bird counts as seen. You can make it private again whenever you like.</p>
+  <p class="note onpage" id="feedShownNote" hidden>Every photo starts out seen only on your link. Make one public and everyone who opens the page sees it. A bird in a public photo counts as seen. Any other animal is shown under Other visitors on the Haus list tab. You can make it private again whenever you like.</p>
   <div class="shots" id="feedShown"></div>
   <p class="feedmore" id="feedMoreW" hidden><button class="btn wide" id="feedMore" type="button" aria-expanded="false"></button></p>
   <p class="note also" id="feedAlso" hidden></p>
@@ -1258,7 +1258,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-29.107";
+const VERSION="2026-12-29.108";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1579,7 +1579,7 @@ function drawSeen(order){
   for(const [id,p] of both){ const pl=lg.querySelector(`.plate[data-sp="${id}"]`); if(!pl) continue;
     const a=document.createElement("button"); a.type="button"; a.className="seenlink"; a.dataset.pic=p.id; a.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>Also seen at the feeder`; pl.appendChild(a); }
   if(LIFE_N||list.length){ countTo($("sLife"),LIFE_N+list.length);
-    $("lifeNote").textContent=`${LIFE_N+list.length} species found here so far${list.length?`, ${list.length} of them seen only at the feeder`:""}. Tap a photo for the bird’s own page, or its name to hear its songs.${list.length?" A bird seen only at the feeder has no songs to hear: its photo opens larger.":""}`; }
+    setLede(`${LIFE_N+list.length} species found here so far${list.length?`, ${list.length} of them seen only at the feeder`:""}. Tap a photo for the bird’s own page, or its name to hear its songs.${list.length?" A bird seen only at the feeder has no songs to hear: its photo opens larger.":""}`); }
   drawOthers();
   if(order){ orderLife(); applyFind(); }
 }
@@ -1609,7 +1609,10 @@ function drawOthers(){
   $("othNote").textContent=!total?"No other visitors so far. The feeder camera and the microphone can also name animals that are not birds. They will be shown here, and not in the count above or in the family tree."
     :`${plural(total,"other visitor")} so far${seen&&hn?`: ${seen} seen at the feeder, ${hn} heard by the microphone${both?`, ${both} of them both`:""}.`:`, ${one?"":"all "}${seen?"seen at the feeder":"heard by the microphone"}.`} ${one?"It is not a bird, so it is not":"They are not birds, so they are not"} in the count above or in the family tree. Tap ${one?"the":"a"} photo to open it.${priv?(one?" Only you see it.":` Only you see ${priv===1?"one":priv} of them.`):""}`;
 }
-function paintSide(){ const o=lifeSide==="others"; document.querySelectorAll("#lifeSide .pill").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.side===lifeSide))); $("lifeBirds").hidden=o; $("lifeOthers").hidden=!o; }
+/* the line above Birds | Other visitors: on the Other visitors side it keeps the bird count and drops the hints about tapping a bird */
+function setLede(t){ $("lifeNote").dataset.t=t; paintLede(); }
+function paintLede(){ const el=$("lifeNote"), t=el.dataset.t; if(!t) return; el.textContent=$("lifeOthers").hidden?t:t.split(". ")[0].replace(/\.?$/,".").replace(/ species found/," bird species found"); }
+function paintSide(){ const o=lifeSide==="others"; document.querySelectorAll("#lifeSide .pill").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.side===lifeSide))); $("lifeBirds").hidden=o; $("lifeOthers").hidden=!o; paintLede(); }
 function setSide(s){ if(s!=="others") s="birds"; if(s===lifeSide) return; lifeSide=s; closeTakes(); paintSide(); }
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("#lifeSide [data-side],a[data-side]"); if(b) setSide(b.dataset.side); });
 /* One line under a tab's feeder photos when animals that are not birds were photographed in that tab's time: who came, and where their photos are. */
@@ -2939,7 +2942,7 @@ async function load(){
   seenIds=new Set(heardAll.map(x=>x.id));
 
   const lg=$("life"); lg.innerHTML="";
-  $("lifeNote").textContent=life.length?`${life.length} species found here so far. Tap a photo for the bird’s own page, or its name to hear its songs.`:"Every species found here, heard by the microphone or seen at the feeder.";
+  setLede(life.length?`${life.length} species found here so far. Tap a photo for the bird’s own page, or its name to hear its songs.`:"Every species found here, heard by the microphone or seen at the feeder.");
   const plate=(t,prefix,to)=>{
     const w=songWord(t.species.id), b=document.createElement("div"); b.className="plate"; b.dataset.find=(t.species.commonName+" "+(t.species.scientificName||"")+" "+kindOf(t.species.id)).toLowerCase();
     b.dataset.sp=t.species.id; b.dataset.sci=t.species.scientificName||""; b.dataset.rank=to.children.length;      /* for the order of the Haus list */
