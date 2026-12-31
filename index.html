@@ -1024,6 +1024,7 @@ footer a{color:inherit}
   <div id="lifeOthers" hidden>
     <p id="othNote">Animals that are not birds, seen at the feeder or heard by the microphone.</p>
     <div class="album" id="crit" hidden></div>
+    <div class="chart feedview" id="othVisSec" hidden><h4 id="othVisH" tabindex="-1"></h4><p class="caption">Every visit the feeder camera caught, newest first. Tap one to open it.</p><div class="shots" id="othVis"></div></div>
   </div>
 </div>
 
@@ -1258,7 +1259,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-31.110";
+const VERSION="2026-12-31.112";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1594,6 +1595,15 @@ function visitors(){
   const by=new Map(); for(const p of kindPics()){ const k=visKey(p); (by.get(k)||by.set(k,[]).get(k)).push(p); }
   return [...by.entries()].map(([key,pics])=>{ const pub=pics.filter(feedOn), top=pub[0]||pics[0]; return {key,pics,top,priv:!pub.length,name:top.bird,sci:String(top.sci||(pics.find(p=>p.sci)||{}).sci||""),kind:picKind(top)}; });
 }
+/* Tap a critter with more than one visit and every one of its visits is laid out under the plates, as the photo cards used elsewhere. */
+let visOpen="";
+function drawVisits(move){
+  const sec=$("othVisSec"), v=visOpen&&visitors().find(x=>x.key===visOpen); if(!sec) return;
+  if(!v||v.pics.length<2){ visOpen=""; sec.hidden=true; $("othVis").innerHTML=""; return; }
+  $("othVisH").textContent=`${v.name} · ${v.pics.length} visits`; $("othVis").innerHTML=v.pics.map(p=>shotCard(p,isOwner(),false)).join(""); feedPrivate($("othVis"),v.pics); sec.hidden=false;
+  if(move){ sec.scrollIntoView({behavior:"smooth",block:"start"}); $("othVisH").focus({preventScroll:true}); }
+}
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("#crit [data-vis]"); if(!b) return; visOpen=visOpen===b.dataset.vis?"":b.dataset.vis; drawVisits(true); });
 function drawOthers(){
   const cg=$("crit"); if(!cg||!lifeReady) return;
   cg.querySelectorAll(".plate.seen,.seenlink").forEach(x=>x.remove());
@@ -1602,12 +1612,12 @@ function drawOthers(){
     const sp=CRIT_SP.find(o=>(v.sci&&String(o.scientificName||"").toLowerCase()===v.sci.toLowerCase())||String(o.commonName||"").toLowerCase()===v.key), pl=sp&&heard.find(x=>x.dataset.sp===String(sp.id));
     if(pl){ both++; const a=document.createElement("button"); a.type="button"; a.className="seenlink"; a.dataset.pic=v.top.id; a.innerHTML=EYE.replace("<svg",'<svg aria-hidden="true"')+(v.priv?"Also seen at the feeder. Only you see the photo.":"Also seen at the feeder"); pl.appendChild(a); continue; }
     const b=document.createElement("div"); b.className="plate seen"+(v.priv?" is-priv":""); b.dataset.find=(v.name+" "+v.sci+" "+v.kind+" feeder").toLowerCase();
-    b.innerHTML=`<button class="cover" type="button" data-pic="${esc(v.top.id)}" aria-label="Open the photo of the ${esc(v.name)}${v.priv?", only you see it":""}"></button><div class="mini seenm"><span class="eye" aria-hidden="true">${EYE}</span><span><span class="nm">${esc(v.name)}</span>${v.sci?`<span class="sc">${esc(v.sci)}</span>`:""}<span class="n">${kindTag(v.kind)} · seen at the feeder</span></span></div>`;
+    b.innerHTML=`<button class="cover" type="button" ${v.pics.length>1?`data-vis="${esc(v.key)}" aria-label="Show all ${v.pics.length} visits of the ${esc(v.name)}"`:`data-pic="${esc(v.top.id)}" aria-label="Open the photo of the ${esc(v.name)}${v.priv?", only you see it":""}"`}></button><div class="mini seenm"><span class="eye" aria-hidden="true">${EYE}</span><span><span class="nm">${esc(v.name)}</span>${v.sci?`<span class="sc">${esc(v.sci)}</span>`:""}<span class="n">${kindTag(v.kind)} · ${v.pics.length>1?v.pics.length+" visits":"seen at the feeder"}</span></span></div>`;
     const cv=b.firstChild; feedUrl(v.top).then(u=>{ cv.style.backgroundImage=`url("${u}")`; }).catch(()=>{}); fresh.push(b); }
-  cg.prepend(...fresh);
+  cg.prepend(...fresh); drawVisits();
   const seen=vis.length, hn=heard.length, total=seen+hn-both, one=total===1; cg.hidden=!total;
   $("othNote").textContent=!total?"No other visitors so far. The feeder camera and the microphone can also name animals that are not birds. They will be shown here, and not in the count above or in the family tree."
-    :`${plural(total,"other visitor")} so far${seen&&hn?`: ${seen} seen at the feeder, ${hn} heard by the microphone${both?`, ${both} of them both`:""}.`:`, ${one?"":"all "}${seen?"seen at the feeder":"heard by the microphone"}.`} ${one?"It is not a bird, so it is not":"They are not birds, so they are not"} in the count above or in the family tree. Tap ${one?"the":"a"} photo to open it.${priv?(one?" Only you see it.":` Only you see ${priv===1?"one":priv} of them.`):""}`;
+    :`${plural(total,"other visitor")} so far${seen&&hn?`: ${seen} seen at the feeder, ${hn} heard by the microphone${both?`, ${both} of them both`:""}.`:`, ${one?"":"all "}${seen?"seen at the feeder":"heard by the microphone"}.`} ${one?"It is not a bird, so it is not":"They are not birds, so they are not"} in the count above or in the family tree. Tap ${one?"the":"a"} photo to open it, or to see every visit when there is more than one.${priv?(one?" Only you see it.":` Only you see ${priv===1?"one":priv} of them.`):""}`;
 }
 /* the line above Birds | Other visitors: on the Other visitors side it keeps the bird count and drops the hints about tapping a bird */
 function setLede(t){ $("lifeNote").dataset.t=t; paintLede(); }
@@ -1816,7 +1826,22 @@ async function clipPlay(){
   const pp=el("button","ibtn tbtn"), back=el("button","btn vidstep","\u22120.1"), fwd=el("button","btn vidstep","+0.1"), time=el("span","vidtime"), snd=el("button","ibtn tbtn"), row=el("div","vidrow");
   back.setAttribute("aria-label","Back a tenth of a second"); fwd.setAttribute("aria-label","Forward a tenth of a second"); snd.setAttribute("aria-label","Sound");
   const use=el("button","btn wide vidchoose"), note=el("p","picnote said vidnote"), play=el("div","vidplay"); note.setAttribute("role","status");
-  row.append(pp,...(own?[back]:[]),time,...(own?[fwd]:[]),snd); play.append(bar,row,...(own?[use]:[]),note); pic.append(v); w.append(pic,play);
+  row.append(pp,...(own?[back]:[]),time,...(own?[fwd]:[]),snd); const keep=el("button","btn wide vidkeep","Save video"); keep.hidden=true;       /* anyone who can play the clip may keep a copy of it */
+  play.append(bar,row,...(own?[use]:[]),keep,note);
+  let kept=null;
+  keep.addEventListener("click",async()=>{
+    if(keep.disabled||!v.currentSrc) return;
+    const name=(String(p.bird||"feeder").replace(/[^A-Za-z0-9 ]+/g,"").trim()||"feeder")+" "+feedDay(p)+".mp4";
+    const hand=async()=>{ const f=new File([kept],name,{type:"video/mp4"});
+      if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f]}); return; }
+      const u=URL.createObjectURL(kept), a=document.createElement("a"); a.href=u; a.download=name; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),60000); };
+    try{
+      if(!kept){ keep.disabled=true; note.textContent="Getting the video…"; const r=await fetch(v.currentSrc); if(!r.ok) throw new Error("gone"); kept=await r.blob(); note.textContent=""; }
+      keep.disabled=false; await hand();
+    }catch(e){ keep.disabled=false;
+      if(e&&e.name==="AbortError"){ note.textContent=""; return; }                     /* the share sheet was closed */
+      note.textContent=kept?"The video is ready. Tap Save video once more.":"The video could not be saved just now."; }
+  }); pic.append(v); w.append(pic,play);
   let picking=false, drag=false, want=null, waiting=true, raf=0, shown="";      /* want: where a step or the bar has asked the clip to go; waiting: before its first start */
   const dur=()=>v.duration>0&&isFinite(v.duration)?v.duration:0, stopped=()=>v.paused&&!waiting;
   const paint=()=>{ const d=dur(), t=want!=null?want:v.currentTime, f=drag?bar.value/1000:d?t/d:0;
@@ -1930,7 +1955,7 @@ async function clipPlay(){
   }catch(e){}
   if(clip!==me) return;
   if(!src){ clipOff(); $("picClip").hidden=false; tell(say,"The clip is not available just now.",true); return; }
-  v.src=src;
+  v.src=src; keep.hidden=false;
   /* A page cannot see a phone's silent switch. So the sound follows what was last chosen on this device: silent until someone turns
      it on, then on for every clip until it is turned off. If the phone refuses sound that no tap started, the clip plays silent; if it
      refuses to start at all, the play button is there. A question already on the sheet is not played under. */
@@ -3784,7 +3809,7 @@ document.querySelectorAll("dialog").forEach(d=>{
   d.addEventListener("click",e=>{ if(down&&out(e)) d.close(); down=false; });
 });
 document.querySelectorAll(".sheethead").forEach(h=>{ const x=h.parentNode.querySelector(":scope>.dlgx"); if(x) h.append(x); });      /* in the two tabbed sheets the X sits in the header row, after the round arrow */
-["feedSec","dayFeedSec","sumFeedSec"].forEach(id=>$(id).addEventListener("click",e=>{
+["feedSec","dayFeedSec","sumFeedSec","othVisSec"].forEach(id=>$(id).addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b) return; const d=b.dataset;
   if(b.id==="feedMore"){ feedAll=!feedAll; drawFeeder(true); return; }
   if(b.id==="sumFeedMore"){ sumFeedAll=!sumFeedAll; drawFeedViews(); return; }
