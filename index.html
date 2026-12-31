@@ -1258,7 +1258,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-29.109";
+const VERSION="2026-12-31.110";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1863,7 +1863,7 @@ async function clipPlay(){
     /* Everything that shows the square is drawn from it in one place: the frame on the picture, the size control, and the small
        picture of exactly what Save will cut. Until there is a square, the size control and Save wait. */
     const show=()=>{
-      const on=picking&&!!sel&&v.videoWidth>0, g=on&&geo(), words=sel?"Drag the square to move it. Use Size to zoom in or out.":"Tap the bird to place the square.";
+      const on=picking&&!!sel&&v.videoWidth>0, g=on&&geo(), words=sel?"Drag the square to move it. Use Size to zoom in or out.":`Tap the ${isBirdPic(p)?"bird":"animal"} to place the square.`;
       frame.hidden=!on; if(on){ frame.style.left=(g.ox+sel.x*g.k)+"px"; frame.style.top=(g.oy+sel.y*g.k)+"px"; frame.style.width=frame.style.height=(sel.side*g.k)+"px"; }
       size.disabled=save.disabled=!sel||busy; cancel.disabled=chg.disabled=busy;
       if(sel&&v.videoWidth){ size.min=least(); size.max=big(); size.value=sel.side; size.style.setProperty("--at",(sel.side-least())/Math.max(1,big()-least())); }
