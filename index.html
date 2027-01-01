@@ -699,6 +699,13 @@ button.nm[aria-expanded="true"],.rowbtn[aria-expanded="true"]{color:var(--jay)}
 .album{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 10px;margin-top:14px}
 .find{margin:14px 0 0}
 .find input{display:block;width:100%;max-width:420px;box-sizing:border-box;font:400 16px/1.3 var(--body);color:var(--ink);background:var(--paper);border:1px solid var(--control);border-radius:6px;padding:11px 12px;-webkit-appearance:none;appearance:none}
+.find .findrow{position:relative;display:block;max-width:420px}
+.find input{padding-right:46px}
+.find input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+#findX{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;background:none;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:50%}
+#findX[hidden]{display:none}
+#findX svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#findX:focus-visible{outline:2px solid var(--jay)}
 .find input:focus-visible{outline:2px solid var(--jay);outline-offset:1px}
 .find .note a{color:inherit}
 .album .plate[hidden],.album .slot[hidden]{display:none}
@@ -1019,7 +1026,7 @@ footer a{color:inherit}
   <p class="lede" id="lifeNote">Every species found here, heard by the microphone or seen at the feeder.</p>
   <div class="controls" id="lifeSide" role="group" aria-label="Birds or other visitors"><button class="pill" type="button" data-side="birds" aria-pressed="true">Birds</button><button class="pill" type="button" data-side="others" aria-pressed="false">Other visitors</button></div>
   <div id="lifeBirds">
-  <div class="find"><input type="search" id="find" placeholder="Search" aria-label="Search the Haus list by name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><p class="note" id="findNote" aria-live="polite" hidden></p></div>
+  <div class="find"><span class="findrow"><input type="search" id="find" placeholder="Search" aria-label="Search the Haus list by name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" id="findX" aria-label="Clear the search" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span><p class="note" id="findNote" aria-live="polite" hidden></p></div>
   <div class="controls" id="lifeSort" role="group" aria-label="Order of the Haus list"><button class="pill" type="button" data-k="count" aria-pressed="true">Most heard</button><button class="pill" type="button" data-k="new" aria-pressed="false">Newest</button><button class="pill" type="button" data-k="last" aria-pressed="false">Last heard</button><button class="pill" type="button" data-k="family" aria-pressed="false">Family order</button></div>
   <p id="sortNote" aria-live="polite" hidden></p>
   <div class="album" id="life"></div>
@@ -1264,7 +1271,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2027-01-01.117";
+const VERSION="2027-01-01.118";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -2815,7 +2822,8 @@ function applyFind(){
   note.hidden=false;
   note.innerHTML=(n?`${plural(n,"bird")} on the Haus list.`:`Nothing on the Haus list has “${esc(findQ.trim())}” in its name.`)+(nc?` ${nc===1?"One":nc} under <a href="#list" data-side="others">Other visitors</a>.`:"")+(doubt.length?` Not sure yet: <a href="#unsure">${doubt.map(esc).join(", ")}</a>.`:"")+(gone.length?` Disagreed with: <a href="#unsure">${gone.map(esc).join(", ")}</a>.`:"");
 }
-$("find").addEventListener("input",e=>{ findQ=e.target.value; closeTakes(); applyFind(); });
+$("find").addEventListener("input",e=>{ findQ=e.target.value; $("findX").hidden=!findQ; closeTakes(); applyFind(); });
+$("findX").onclick=()=>{ const f=$("find"); f.value=""; findQ=""; $("findX").hidden=true; closeTakes(); applyFind(); f.focus(); };
 /* The order of the Haus list. "Most heard" is the station's own order. "Family order" follows the family tree (tree.json), earliest
    branches first, as a field guide does. "Newest" and "Last heard" need the day each bird was first and last heard. The station has
    no field for that, so the page asks which birds sang on each day (topSpecies, one for each day, sixty days a request), keeps the
@@ -3348,7 +3356,7 @@ const SIGN_SAY={canceled:"Face ID was canceled or did not finish. Nothing was se
 const apprOf=r=>{ const p=r.proposal; return PASS.approver&&p&&!p.declined&&p.lane!=="hers"&&!(r.sigs&&r.sigs.approver&&r.sigs.approver.draft===p.draft)?p:null; };
 /* the final look at a draft, seen from a device with full access: the relay would take its yes, but the turn is the owner's. The card says so,
    sits under In progress, and keeps its answer folded behind "Answer for the owner", so nothing is published by a stray tap. */
-const theirs=r=>{ const a=askOf(r); return !!(a&&(lookOf(r)?!lookMine(r):PASS.approver&&a.q.draft&&a.q.opts&&a.q.opts.length===2)); };
+const theirs=r=>{ const a=askOf(r); return !!(a&&(lookOf(r)?!lookMine(r):a.q.draft?PASS.approver&&a.q.opts&&a.q.opts.length===2:!r.kind&&(PASS.approver?r.by!=="approver":r.by==="approver"))); };      /* a plain question about a request is for whoever made the request: the other tier sees it folded, not as waiting for them */
 /* A look first: a question whose choices are draft pages, asked before the real draft is built. It is answered by whoever typed the
    request: a full-access device for its own (by "approver"), the owner's devices for every other. On the other kind of device it sits
    under In progress; a full-access device may still answer for the owner. The relay holds to the same rule. */
@@ -3404,7 +3412,7 @@ const apprCard=r=>{ const p=apprOf(r), n=(p.flags||[]).length, id=esc("w"+r.id+"
    for the labels it is short for (they begin "Yes" and "Not quite"); any other two choices are shown in the relay's own words. */
 const askCard=r=>{ if(lookOf(r)) return lookCard(r); const {q,qi}=askOf(r), fin=!!(q.draft&&q.opts&&q.opts.length===2), id=esc("w"+r.id+qi), lab=fin?q.opts.map(o=>String((o&&o.label)||"")):[], pair=fin&&/^yes/i.test(lab[0])&&/^not quite/i.test(lab[1]);
   const far=theirs(r), g=far&&r.sigs&&r.sigs.approver, by=g&&g.name&&g.at&&g.draft===q.draft?`<p class="apnote">This draft was already approved by ${esc(g.name)}, ${dayOf(g.at)}.</p>`:"";
-  return [`q|${r.id}|${qi}`,`<section class="ask1 ${fin?"fin":"que"}" data-id="${esc(r.id)}"${far?" data-far":""}><h5>${far?"Waiting for the owner’s final look":fin?"Ready for your approval":q.draft?"Your change is ready":r.kind?"A question for you":"A question about your request"}</h5>`+
+  return [`q|${r.id}|${qi}`,`<section class="ask1 ${fin?"fin":"que"}" data-id="${esc(r.id)}"${far?" data-far":""}><h5>${far?(q.draft?"Waiting for the owner’s final look":r.by==="approver"?"A question is with another device":"A question is with the owner"):fin?"Ready for your approval":q.draft?"Your change is ready":r.kind?"A question for you":"A question about your request"}</h5>`+
   (fin?(r.text?`<p class="askt">${esc(r.text)}</p>`:"")+by+draftBtn(r,q.draft,"answer")+(far?`<button class="linkish" type="button" data-ans>Answer for the owner</button>`:"")+`<p class="askq">${esc(q.text)}</p><div class="askopts" role="group" aria-label="Your answer"><button type="button" data-pick="0" aria-pressed="false">${pair?"Yes":esc(lab[0])}</button><button type="button" data-pick="1" aria-pressed="false">${pair?"Not quite":esc(lab[1])}</button></div>`+
       `<div class="apwhy" hidden><label class="asklab" for="${id}">What should change?</label><textarea id="${id}" rows="3" maxlength="500"></textarea><p class="cardpic"><button class="btn" type="button" data-cardshot>Add a screenshot</button><span class="cardpicor">or paste one</span></p></div><p class="apnote" data-aside hidden>${pair?"What you wrote under Not quite is kept here. It is not sent with a yes.":"What you wrote is kept here. It is not sent with this answer."}</p>`
     :(r.text?`<p class="askwas">You asked: “${esc(r.text)}”</p>`:"")+`<p class="askq">${esc(q.text)}</p>`+(q.draft?draftBtn(r,q.draft,"answer"):"")+
