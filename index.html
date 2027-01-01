@@ -1262,7 +1262,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-31.114";
+const VERSION="2026-12-31.115";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1347,7 +1347,7 @@ function setUnsure(st,life){
      until one is confirmed. (2026-12-29: 126 owl songs in five days, every one rated almost certain, none of them an owl to the ear.)
      Once one is confirmed the owl counts, and the rule above takes over. The relay's birdCheck holds the same rule. */
   const ear={};
-  life.forEach(t=>{ const id=t.species.id; if(EARFIRST.test(t.species.commonName||"")&&!yes[id]&&!isCrit(id)){ ear[id]=true; if(!ids.has(id)){ ids.add(id); n[id]=Math.max(0,t.count-(no[id]||0)); nm[id]=t.species.commonName; if(!(id in tier)) tier[id]=0; } } });
+  life.forEach(t=>{ const id=t.species.id; if(EARFIRST.test(t.species.commonName||"")&&(yes[id]||0)<=(no[id]||0)&&!isCrit(id)){ ear[id]=true;      /* 2026-12-31: one real owl confirmed on one morning let every night noise after it count. An owl now counts only while more of its songs are confirmed by ear than marked wrong. */ if(!ids.has(id)){ ids.add(id); n[id]=Math.max(0,t.count-(no[id]||0)); nm[id]=t.species.commonName; if(!(id in tier)) tier[id]=0; } } });
   life.forEach(t=>{ if(isCrit(t.species.id)&&nm[t.species.id]) nm[t.species.id]=t.species.commonName; });
   UNSURE={ids,names:new Set([...ids].map(id=>nm[id])),n,nm,tier,often,ear};
 }
