@@ -1262,7 +1262,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-31.115";
+const VERSION="2027-01-01.116";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -2219,6 +2219,10 @@ const Q=()=>`query($id:ID!){station(id:$id){latestDetectionAt earliestDetectionA
  detections(first:40){nodes{id timestamp confidence species{id commonName scientificName imageUrl thumbnailUrl wikipediaSummary ebirdUrl wikipediaUrl} soundscape{url startTime endTime}}}
  today:topSpecies(limit:100,${span(phx(0))}){count species{id commonName scientificName imageUrl thumbnailUrl ebirdUrl wikipediaUrl}}
  life:topSpecies(limit:300,${ever()}){count species{id commonName scientificName imageUrl thumbnailUrl ebirdUrl wikipediaUrl}} ${DOUBT()}}}`;
+/* asked apart from Q: the station answers only three such counts in one request */
+const Q_ALL=()=>`query($id:ID!){station(id:$id){
+ lifeAll:timeOfDayDetectionCounts(${ever()}){count species{id commonName scientificName imageUrl thumbnailUrl ebirdUrl wikipediaUrl}}
+ todayAll:timeOfDayDetectionCounts(${span(phx(0))}){count species{id commonName scientificName imageUrl thumbnailUrl ebirdUrl wikipediaUrl}}}}`;
 const $=id=>document.getElementById(id), player=$("player");
 /* A status line (.said) is written in one place: the words, and whether they report something that did not work, which is shown in full ink. */
 const tell=(el,t,bad)=>{ if(lookHit&&bad&&t){ t=LOOK_SAY; bad=false; lookHit=0; }      /* in a look, the line that would report a failed write says what a look is instead */
@@ -2889,12 +2893,18 @@ async function load(){
   try{
     const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:Q(),variables:{id:STATION}})});
     st=(await r.json()).data.station; if(!st) throw new Error("no station");
+    try{ const r2=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:Q_ALL(),variables:{id:STATION}})}), s2=(await r2.json()).data.station; st.lifeAll=s2.lifeAll||[]; st.todayAll=s2.todayAll||[]; }
+    catch(e){ try{ const old=JSON.parse(localStorage.getItem(CACHE))||{}; st.lifeAll=old.lifeAll||[]; st.todayAll=old.todayAll||[]; }catch(_){} }      /* without it the page is as before, less the animals that are not birds */
     try{localStorage.setItem(CACHE,JSON.stringify(st))}catch(e){}
   }catch(e){
     stale=true; retry=setTimeout(load,8000);
     try{st=JSON.parse(localStorage.getItem(CACHE))}catch(_){}
     if(!st){unsureDone(); $("status").classList.remove("on"); statusSay("Checking in with the station. One moment."); return;}
   }
+  /* The station's list of its species leaves out animals that are not birds (a coyote, say), though it keeps their recordings.
+     The counts by hour name them, so those it left out are added here, to the list for all time and to today's. */
+  [["life","lifeAll"],["today","todayAll"]].forEach(([k,a])=>{ const have=new Set((st[k]||[]).map(t=>String(t.species.id)));
+    (st[a]||[]).forEach(t=>{ if(t&&t.species&&t.count>0&&!have.has(String(t.species.id))&&CRITTERS[(t.species.scientificName||"").toLowerCase()]){ (st[k]=st[k]||[]).push({count:t.count,species:t.species}); have.add(String(t.species.id)); } }); });
   CRIT={}; [...(st.life||[]),...(st.today||[]),...st.detections.nodes].forEach(t=>noteCrit(t.species));
   SCI=Object.fromEntries((st.life||[]).map(t=>[t.species.id,t.species.scientificName||""]));
   try{ await findTwins(st.life||[]); }catch(e){}                                /* on a failed look, the last answer stands */
