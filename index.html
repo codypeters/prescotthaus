@@ -658,6 +658,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
 .reqlist small.rq-n,.reqlist small.rq-t,.reqlist small.rq-g{margin:6px 0 0;font:400 14px/1.4 var(--body);overflow-wrap:anywhere}
 #reqBox .reqlist details{margin:6px 0 -14px;border:0}
 .reqlist details small.rq-t:last-child{margin-bottom:14px}
+.ask1 .cardpic{margin:8px 0 0}
 .reqlist img.rq-shot{cursor:zoom-in;display:block;width:96px;max-height:150px;object-fit:cover;object-position:top;margin:0 0 4px;border:1px solid var(--rule);border-radius:8px;background:var(--rule)}
 .ref{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin:0 0 14px}
 .ref .refplay{justify-content:flex-start;gap:10px;position:relative;overflow:hidden}
@@ -1502,7 +1503,7 @@ const feedHaus=p=>{ const s=isBirdPic(p)?String(p.sci||"").toLowerCase():""; ret
 let heroSp=null;
 const OURS_MOST=12;   /* how many of our own photos lead a bird's gallery, newest first, so the usual photos still get a turn */
 const feedOursAll=sp=>{ const s=String((sp&&(sp.scientificName||SCI[sp.id]))||"").toLowerCase(), own=isOwner(); return s?FEED.filter(p=>(own||feedOn(p))&&isBirdPic(p)!==isCrit(sp.id)&&String(p.sci||"").toLowerCase()===s).sort((a,b)=>b.ts-a.ts):[]; };
-const feedOurs=sp=>feedOursAll(sp)[0]||null;
+const feedOurs=sp=>{ const l=feedOursAll(sp); return l.find(p=>p.feat&&feedOn(p))||l[0]||null; };      /* the one chosen to stand for its kind leads */
 /* Which of our photos lead a bird's gallery, as one word: who they are, who sees them, and which picture each has now. A gallery
    drawn under another word is drawn again, so a photo she saved, restored, hid, showed or deleted is never left standing in one. */
 const oursKey=sp=>{ const l=feedOursAll(sp).slice(0,OURS_MOST); return l.length?":"+l.map(p=>p.id+(feedOn(p)?"y":"p")+(+p.v||"")).join(","):""; };
@@ -1595,7 +1596,7 @@ const visKey=p=>String(p.bird).trim().toLowerCase();
 const kindPics=()=>{ const own=isOwner(); return FEED.filter(p=>!isBirdPic(p)&&(own||feedOn(p))).sort((a,b)=>b.ts-a.ts); };
 function visitors(){
   const by=new Map(); for(const p of kindPics()){ const k=visKey(p); (by.get(k)||by.set(k,[]).get(k)).push(p); }
-  return [...by.entries()].map(([key,pics])=>{ const pub=pics.filter(feedOn), top=pub[0]||pics[0]; return {key,pics,top,priv:!pub.length,name:top.bird,sci:String(top.sci||(pics.find(p=>p.sci)||{}).sci||""),kind:picKind(top)}; });
+  return [...by.entries()].map(([key,pics])=>{ const pub=pics.filter(feedOn), top=pub.find(p=>p.feat)||pub[0]||pics.find(p=>p.feat)||pics[0]; return {key,pics,top,priv:!pub.length,name:top.bird,sci:String(top.sci||(pics.find(p=>p.sci)||{}).sci||""),kind:picKind(top)}; });
 }
 /* Tap a critter with more than one visit and every one of its visits is laid out under the plates, as the photo cards used elsewhere. */
 let visOpen="";
@@ -1644,7 +1645,7 @@ function drawBirdVisits(sp){
 function drawFeeder(force){
   drawSeen(true);
   const own=isOwner(), all=(own?FEED:FEED.filter(feedOn)).slice().sort((a,b)=>b.ts-a.ts), first=own?FEED_FIRST_OWN:FEED_FIRST;
-  const key=JSON.stringify([own,phx(0),all.map(p=>p.id+(feedOn(p)?"y":"p")+(+p.v||"")+(p.own?"o":"")+picKind(p))]); if(key===feedKey&&!force) return; feedKey=key;
+  const key=JSON.stringify([own,phx(0),all.map(p=>p.id+(feedOn(p)?"y":"p")+(+p.v||"")+(p.own?"o":"")+(p.feat?"f":"")+picKind(p))]); if(key===feedKey&&!force) return; feedKey=key;
   if(birdSp&&$("v-bird").dataset.id===String(birdSp.id)) drawBirdVisits(birdSp);
   if(heroSp&&lastId) heroPics(heroSp,lastId);                  /* a photo made public, made private, deleted or changed for another changes whose picture leads */
   if(birdSp&&birdId()===String(birdSp.id)){ const id=birdId(); drawGallery($("bPic"),birdSp,id+oursKey(birdSp),()=>birdId()===id).catch(()=>{}); }   /* and the same on that bird's own page, if it is open */
@@ -1682,6 +1683,13 @@ function drawFeedViews(){
 /* what: "public" shows it to everyone, "private" takes it back to her link alone and keeps it, "delete" removes it for good (on the
    relay the photo, the first photo kept behind one she chose, and the clip all go). True when the relay said yes; the caller says so on the page. */
 const feedBusy=new Set();
+/* the photo that stands for its kind on the Haus list: one at a time for each name, and everyone's page shows it */
+async function feedFeature(id,on){
+  if(!RELAY||!isOwner()||!feedId(id)||feedBusy.has(id)) return false; feedBusy.add(id);
+  try{ const r=await fetch(`${RELAY}/feeder/${id}${FEED_Q}`,{method:"PUT",headers:relayHead(),body:JSON.stringify({feature:!!on})}); if(!r.ok) throw 0;
+    const j=await r.json(); if(!Array.isArray(j.photos)) throw 0; FEED=feedClean(j.photos); }catch(e){ return false; } finally{ feedBusy.delete(id); }
+  drawFeeder(true); return true;
+}
 async function feedDecide(id,what){
   if(!RELAY||!isOwner()||!feedId(id)||!["public","private","delete"].includes(what)||feedBusy.has(id)||!FEED.some(x=>x.id===id)) return false;
   feedBusy.add(id);
@@ -1718,7 +1726,7 @@ function picButtons(said){
   /* What the Haus list has of this bird. A heard bird is there by the microphone; a bird only seen is there once a photo of it is public. */
   if(p) $("picSay").innerHTML=`Named from the photo, ${feedSure(p)}. `+(picKind(p)?kindSays(picKind(p)):h?`<a href="#bird-${h.id}">${esc(h.commonName)} is on the Haus list</a>, put there by the microphone.`:!lifeReady?"":FEED.some(x=>feedOn(x)&&isBirdPic(x)&&String(x.sci||"").toLowerCase()===k)?"On the Haus list as a bird seen at the feeder.":"Not on the Haus list so far: the microphone has not heard it, and no photo of it is public.");
   $("picAsk").innerHTML=said||(!own?"":on?"Public. Everyone who opens the page sees this photo.":"Only your link shows this photo.");
-  $("picBtns").innerHTML=(own?`<button class="btn" type="button" data-act="${on?"private":"public"}">${on?"Make private":"Make public"}</button>`:"")+`<button class="btn" type="button" data-act="close">Close</button>`;
+  $("picBtns").innerHTML=(own?`<button class="btn" type="button" data-act="${on?"private":"public"}">${on?"Make private":"Make public"}</button>`:"")+(on?`<button class="btn" type="button" data-act="feature" aria-pressed="${p.feat?"true":"false"}">${p.feat?"Featured on the Haus list · undo":"Feature on the Haus list"}</button>`:"")+`<button class="btn" type="button" data-act="close">Close</button>`;
   $("picOwn").hidden=!(own&&p.own); $("picOwn").querySelector("button").disabled=$("picDel").querySelector("button").disabled=false; $("picDel").hidden=!own||on;   /* only a private photo can be deleted, as before. Both are switched back on here: a sheet closed while "Make private" was on its way must not leave them off for the next photo */
   const vis=$("picWhen").querySelector("b"); if(vis) vis.textContent=!own?"":on?"Public":"Only you";
 }
@@ -3346,7 +3354,7 @@ const lookCard=r=>{ const {q,qi}=askOf(r), id=esc("w"+r.id+qi), far=!lookMine(r)
   return [`q|${r.id}|${qi}`,`<section class="ask1 que look" data-id="${esc(r.id)}"${far?" data-far":""}><h5>${far?(call?"A question is with "+(r.by==="approver"?"another device":"the owner"):"A look is with the one who asked"):call?"A question for you":"A look before it is built"}</h5>`+
     (r.text?(far||call?`<p class="askt">${esc(r.text)}</p>`:`<p class="askwas">You asked: “${esc(r.text)}”</p>`):"")+`<p class="askq">${esc(q.text)}</p>`+
     (can?(far?`<button class="linkish" type="button" data-ans>Answer for the owner</button>`:"")+`<div class="lookbody"><p class="apnote">${hint}</p>${gal}`+
-      `<div class="lookopts" role="group" aria-label="Choices">${rows}</div><label class="asklab" for="${id}"></label><textarea id="${id}" rows="2" maxlength="500"></textarea></div><p class="cardsay said" role="status"></p><button class="btn go wide askgo" type="button">Send answer</button>`:"")+`</section>`]; };
+      `<div class="lookopts" role="group" aria-label="Choices">${rows}</div><label class="asklab" for="${id}"></label><textarea id="${id}" rows="2" maxlength="500"></textarea><p class="cardpic"><button class="btn" type="button" data-cardshot>Add a screenshot</button></p></div><p class="cardsay said" role="status"></p><button class="btn go wide askgo" type="button">Send answer</button>`:"")+`</section>`]; };
 const cardEls=()=>[...$("reqAsks").children,...$("reqTheirs").children];
 const IC_TICK='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', IC_CHEV='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 const dayOf=t=>new Date(t).toLocaleDateString([], {month:"short",day:"numeric"});
@@ -3369,7 +3377,7 @@ const apprCard=r=>{ const p=apprOf(r), n=(p.flags||[]).length, id=esc("w"+r.id+"
   return ["a|"+r.id+"|"+p.draft,`<section class="ask1 appr" data-appr="${esc(r.id)}" data-d="${esc(p.draft)}"><h5>Draft to review</h5>${r.text?`<p class="askt">${esc(r.text)}</p>`:""}<p class="asks">${esc(p.summary||"A change is ready.")}</p>`+(p.nolook?`<p class="apnote">No draft to open: it would look the same as today. ${esc(p.nolook)}</p>`:draftBtn(r,p.draft,"decide"))+
   `<details${p.warn||n||p.second?" open":""}><summary>${p.warn?plural(n||1,"thing")+" to check":"Review details"}<small>${p.warn?"":n?plural(n,"flag"):"no flags"}</small>${IC_CHEV}</summary>`+
   (n?`<ul class="apflags">${p.flags.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>`:`<p class="apnote">The script check raised no flags.</p>`)+(p.second?`<p class="apnote">${esc(p.second)}</p>`:"")+`</details>`+
-  `<div class="apwhy" hidden><label class="asklab" for="${id}">Why send it back?</label><textarea id="${id}" rows="3" maxlength="400"></textarea></div><p class="cardsay said" role="status"></p>`+
+  `<div class="apwhy" hidden><label class="asklab" for="${id}">Why send it back?</label><textarea id="${id}" rows="3" maxlength="400"></textarea><p class="cardpic"><button class="btn" type="button" data-cardshot>Add a screenshot</button></p></div><p class="cardsay said" role="status"></p>`+
   `<div class="acts"><button class="btn" type="button" data-ap="no">Send back</button><button class="btn" type="button" data-ap="yes">Approve draft</button></div>`+
   `<div class="acts" hidden><button class="btn" type="button" data-ap="cancel">Cancel</button><button class="btn go" type="button" data-ap="send">Send back</button></div><p class="apcons"></p></section>`]; };
 /* A question. One that carries a draft and two choices is the final yes or no: the relay takes the first choice, sent without words, as the
@@ -3379,14 +3387,36 @@ const askCard=r=>{ if(lookOf(r)) return lookCard(r); const {q,qi}=askOf(r), fin=
   const far=theirs(r), g=far&&r.sigs&&r.sigs.approver, by=g&&g.name&&g.at&&g.draft===q.draft?`<p class="apnote">This draft was already approved by ${esc(g.name)}, ${dayOf(g.at)}.</p>`:"";
   return [`q|${r.id}|${qi}`,`<section class="ask1 ${fin?"fin":"que"}" data-id="${esc(r.id)}"${far?" data-far":""}><h5>${far?"Waiting for the owner’s final look":fin?"Ready for your approval":q.draft?"Your change is ready":r.kind?"A question for you":"A question about your request"}</h5>`+
   (fin?(r.text?`<p class="askt">${esc(r.text)}</p>`:"")+by+draftBtn(r,q.draft,"answer")+(far?`<button class="linkish" type="button" data-ans>Answer for the owner</button>`:"")+`<p class="askq">${esc(q.text)}</p><div class="askopts" role="group" aria-label="Your answer"><button type="button" data-pick="0" aria-pressed="false">${pair?"Yes":esc(lab[0])}</button><button type="button" data-pick="1" aria-pressed="false">${pair?"Not quite":esc(lab[1])}</button></div>`+
-      `<div class="apwhy" hidden><label class="asklab" for="${id}">What should change?</label><textarea id="${id}" rows="3" maxlength="500"></textarea></div><p class="apnote" data-aside hidden>${pair?"What you wrote under Not quite is kept here. It is not sent with a yes.":"What you wrote is kept here. It is not sent with this answer."}</p>`
+      `<div class="apwhy" hidden><label class="asklab" for="${id}">What should change?</label><textarea id="${id}" rows="3" maxlength="500"></textarea><p class="cardpic"><button class="btn" type="button" data-cardshot>Add a screenshot</button></p></div><p class="apnote" data-aside hidden>${pair?"What you wrote under Not quite is kept here. It is not sent with a yes.":"What you wrote is kept here. It is not sent with this answer."}</p>`
     :(r.text?`<p class="askwas">You asked: “${esc(r.text)}”</p>`:"")+`<p class="askq">${esc(q.text)}</p>`+(q.draft?draftBtn(r,q.draft,"answer"):"")+
       (q.opts?`<div class="askopts" role="group" aria-label="Choices">${q.opts.map((o,i)=>`<button type="button" data-pick="${i}" aria-pressed="false">${o.img?`<img alt="" data-mock="${esc(r.id)}/mock/${qi}-${i}.jpg">`:""}<span>${esc(o.label)}</span></button>`).join("")}</div>`:"")+
-      `<label class="asklab" for="${id}"></label><textarea id="${id}" rows="2" maxlength="500"></textarea>`)+
+      `<label class="asklab" for="${id}"></label><textarea id="${id}" rows="2" maxlength="500"></textarea><p class="cardpic"><button class="btn" type="button" data-cardshot>Add a screenshot</button></p>`)+
   `<p class="cardsay said" role="status"></p><button class="btn go wide askgo" type="button">Send answer</button></section>`]; };
 const receiptCard=(r,x)=>["r|"+r.id+"|"+x.slot,`<section class="receipt" role="status" tabindex="-1"><b>${x.plain?"":IC_TICK}${esc(x.head)}</b>${x.lines.filter(Boolean).map(l=>`<p>${esc(l)}</p>`).join("")}</section>`];
 /* A card shows what she has begun on it: the choice, the words, which button leads. Called after every draw and every tap. */
+/* one screenshot may go with an answer or with "Send back": kept in memory for that card until it is sent */
+const CARDSHOT={}, shotOf=c=>CARDSHOT[c._k]?{jpeg:CARDSHOT[c._k]}:{};
+async function shrinkPic(file){
+  const url=URL.createObjectURL(file), im=new Image(); await new Promise((ok,no)=>{ im.onload=ok; im.onerror=no; im.src=url; }); URL.revokeObjectURL(url);
+  let side=1400, q=.75, out="";
+  for(let i=0;i<5;i++){
+    const k=Math.min(1,side/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement("canvas"); c.width=Math.max(1,Math.round(im.naturalWidth*k)); c.height=Math.max(1,Math.round(im.naturalHeight*k));
+    const g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height);
+    out=c.toDataURL("image/jpeg",q).split(",")[1]; if(out.length*.75<380*1024) break; side*=.75; q-=.08;
+  }
+  if(out.length*.75>=380*1024) throw 0; return out;
+}
+function cardShotPick(c){
+  const k=c._k, say=c.querySelector(".cardsay");
+  if(CARDSHOT[k]){ delete CARDSHOT[k]; cardPaint(c); return; }
+  const inp=document.createElement("input"); inp.type="file"; inp.accept="image/*";
+  inp.onchange=async()=>{ const f=inp.files[0]; if(!f||!/^image\//.test(f.type)) return; tell(say,"Preparing screenshot…");
+    try{ CARDSHOT[k]=await shrinkPic(f); tell(say,""); }catch(e){ tell(say,"That picture could not be used. Try a screenshot.",true); }
+    const now=cardEls().find(x=>x._k===k); if(now) cardPaint(now); };
+  inp.click();
+}
 function cardPaint(c){
+  { const sb=c.querySelector("[data-cardshot]"); if(sb) sb.textContent=CARDSHOT[c._k]?"Screenshot attached · tap to remove":"Add a screenshot"; }
   const d=DRAFTS[c._k]||{}, text=(d.text||"").trim(), ta=c.querySelector("textarea"), dr=c.querySelector("[data-draft]"), seen=!!c.querySelector(".viewed");
   if(ta&&ta!==document.activeElement&&ta.value!==(d.text||"")) ta.value=d.text||"";
   if(c.dataset.appr){
@@ -3423,7 +3453,7 @@ function cardPaint(c){
 }
 function cardBusy(c,on){ on?BUSY.add(c._k):BUSY.delete(c._k); c.querySelectorAll("button,textarea").forEach(x=>{ x.disabled=on; }); if(!on) cardPaint(c); }      /* both ways out of a decision wait while one is on its way */
 function cardDone(c,slot,head,lines,list){
-  const id=c.dataset.appr||c.dataset.id; RECEIPT[id]={slot,head,lines}; delete DRAFTS[c._k]; saveDrafts(); BUSY.delete(c._k); reqLast=JSON.stringify(list); drawRequests(list);
+  const id=c.dataset.appr||c.dataset.id; RECEIPT[id]={slot,head,lines}; delete CARDSHOT[c._k]; delete DRAFTS[c._k]; saveDrafts(); BUSY.delete(c._k); reqLast=JSON.stringify(list); drawRequests(list);
   const n=cardEls().find(x=>x._k==="r|"+id+"|"+slot); if(n){ n.focus({preventScroll:true}); n.scrollIntoView({block:"nearest"}); }
 }
 /* After a draft turned out to be replaced or gone: fetch the list again, and say what happened on the card that is there now. */
@@ -3492,7 +3522,7 @@ $("reqPicAdd").onclick=$("reqPicSwap").onclick=()=>$("reqPicFile").click();
 $("reqPicFile").onchange=e=>{ takeShot(e.target.files[0]); e.target.value=""; };
 $("reqPicDrop").onclick=()=>{ shotN++; shotBusy=false; sendPaint(); setShot(null); tell($("reqPicSay"),""); $("reqPicAdd").focus(); };
 $("reqPicBig").onclick=()=>{ $("reqPicBig").setAttribute("aria-expanded",String($("reqPic").classList.toggle("big"))); };
-const threadLine=x=>x.from==="w"?`<small class="rq-t">Asked back: ${esc(x.text)}</small>`:`<small class="rq-t">You answered: ${esc([x.label,x.text].filter(Boolean).join(" · "))}</small>`;
+const threadLine=(x,rid)=>x.from==="w"?`<small class="rq-t">Asked back: ${esc(x.text)}</small>`:`<small class="rq-t">You answered: ${esc([x.label,x.text].filter(Boolean).join(" · "))}</small>`+(x.img&&typeof rid==="string"?`<img class="rq-shot" alt="The picture you sent with your answer" role="button" tabindex="0" title="Tap to see it larger" data-mock="${esc(rid)}/shot-${+x.img}.jpg">`:"");
 /* who approved: the names of the enrolled devices that signed this request's draft, with the day. Only requests approved by passkey have one. */
 const sigLine=r=>{ const g=r.sigs||{}, who=[g.approver,g.owner].filter(x=>x&&x.name); if(!who.length) return "";
   return "Approved by "+who.map(x=>x.name).join(" and ")+", "+new Date(Math.max(...who.map(x=>x.at||0))).toLocaleDateString([], {month:"short",day:"numeric"}); };
@@ -3508,7 +3538,7 @@ const newsRow=r=>[r.id,`<section class="news"><h5>${reqState(r)}<span>${dayOf(r.
 const reqRow=r=>{ const call=r.kind==="call", all=r.thread||[], lead=r.kind&&!call&&!r.note&&all[0]?all[0].text:"", th=lead?all.slice(1):all, n=th.length, sig=sigLine(r);      /* a question put to the owner (kind "call") is listed by its title */
   return [r.id,`<li><p>${esc(r.kind&&!call?r.note||lead:r.text)}</p><small class="rq-s">${reqState(r)}</small><small>${r.kind?dayOf(r.at):`Asked ${dayOf(r.at)}, ${clock(r.at)}`}</small>`+
     (!r.kind&&r.note?`<small class="rq-n">${esc(r.note)}</small>`:"")+(sig?`<small class="rq-g">${esc(sig)}</small>`:"")+goBtn(r)+
-    (n||r.img?`<details><summary>${n?"Conversation":"Your screenshot"}<small>${n?plural(n,"message")+(r.img?" and a screenshot":""):""}</small>${IC_CHEV}</summary>${r.img?`<img class="rq-shot" alt="The picture you sent" role="button" tabindex="0" title="Tap to see it larger" data-mock="${esc(r.id)}/shot.jpg">`:""}${th.map(threadLine).join("")}</details>`:"")+`</li>`]; };
+    (n||r.img?`<details><summary>${n?"Conversation":"Your screenshot"}<small>${n?plural(n,"message")+(r.img?" and a screenshot":""):""}</small>${IC_CHEV}</summary>${r.img?`<img class="rq-shot" alt="The picture you sent" role="button" tabindex="0" title="Tap to see it larger" data-mock="${esc(r.id)}/shot.jpg">`:""}${th.map(x=>threadLine(x,r.id)).join("")}</details>`:"")+`</li>`]; };
 /* Redraw a group without throwing away what has not changed: a card she is writing in, an opened conversation. Each piece has a key
    and its markup; a piece whose markup is what it was keeps its element, and so does a card with a request on its way. */
 function keepRows(box,items){
@@ -3543,6 +3573,7 @@ function drawRequests(list){
 const cardType=e=>{ const c=e.target.closest(".ask1"); if(!c||e.target.tagName!=="TEXTAREA") return; draftOf(c._k).text=e.target.value; saveDrafts(); cardPaint(c); };
 const cardTap=async e=>{
   const c=e.target.closest(".ask1"), lk=e.target.closest(".lk"), b=e.target.closest("button")||(lk&&lk.parentNode.querySelector("[data-pick]")); if(!c||!b||b.disabled||BUSY.has(c._k)) return;      /* a look's words choose it too */
+  if("cardshot" in b.dataset){ cardShotPick(c); return; }
   if("ans" in b.dataset){ c._open=true; cardPaint(c); c.querySelector("[data-pick]").focus(); return; }
   const d=draftOf(c._k), say=c.querySelector(".cardsay"), id=c.dataset.appr||c.dataset.id, slot=c.dataset.appr?"appr":"ask", draft=(c.querySelector("[data-draft]")||{dataset:{draft:c.dataset.d}}).dataset.draft;      /* a card with no draft to open still names the draft it approves */
   if(b.dataset.draft){ b.disabled=true; tell(say,""); if(!(await openDraft(draft,id))){ tell(say,"Could not open the draft. Try again.",true); b.disabled=false; } return; }
@@ -3563,7 +3594,7 @@ const cardTap=async e=>{
     return;
   }
   if(ap==="send"){
-    const why=(d.text||"").trim(); if(!why||slipTap(c._q,e)) return; cardBusy(c,true); tell(say,"Sending."); const x=await relayPost("/approve/decline",{request:id,text:why});
+    const why=(d.text||"").trim(); if(!why||slipTap(c._q,e)) return; cardBusy(c,true); tell(say,"Sending."); const x=await relayPost("/approve/decline",{request:id,text:why,...shotOf(c)});
     if(x.ok&&Array.isArray(x.j.requests)) return cardDone(c,slot,"Sent back",[`You wrote: “${why}”`,"This draft is stopped."],x.j.requests);
     cardBusy(c,false); if(x.status===404) return cardStale(id,slot,"This draft is no longer waiting, so nothing was sent back.");
     tell(say,x.status===0?"Could not reach the Haus. Try again.":"That did not go through. Nothing was sent back. Try again in a moment.",true); return;
@@ -3572,7 +3603,7 @@ const cardTap=async e=>{
   const fin=c.classList.contains("fin"), pick=d.pick, text=fin&&pick===0?"":(d.text||"").trim(), on=c.querySelector('[data-pick][aria-pressed="true"]'), label=on?on.dataset.say||on.textContent.trim():"", look=c.classList.contains("look"), leave=!!(look&&on&&"leave" in on.dataset);      /* a yes goes without the words she wrote under Not quite: the two would contradict each other */
   if(pick==null&&!text) return;
   /* a look's answer says which device gives it, and whether it is given for the owner; "Leave it as it is" goes as words, with hers after it */
-  const post=()=>relayPost(`/requests/${id}/reply`,look?{text:leave?LEAVE+(text?". "+text:""):text,...(pick!=null&&!leave?{pick}:{}),pass:passMine(),...("far" in c.dataset?{for:true}:{})}:pick==null?{text}:{text,pick}), r0=REQS.find(r=>r.id===id)||{};
+  const post=()=>relayPost(`/requests/${id}/reply`,look?{text:leave?LEAVE+(text?". "+text:""):text,...(pick!=null&&!leave?{pick}:{}),pass:passMine(),...("far" in c.dataset?{for:true}:{}),...shotOf(c)}:pick==null?{text,...shotOf(c)}:{text,pick,...shotOf(c)}), r0=REQS.find(r=>r.id===id)||{};
   cardBusy(c,true); tell(say,"Sending."); let r=await post(), signed=false;
   if(r.status===428){                                                            /* a yes that publishes needs this device's signature first */
     if(!PASS.owner&&!PASS.approver){ cardBusy(c,false); tell(say,"This device is not set up for approvals yet, so it cannot approve. Ask for a one-time code. Nothing was sent.",true); return; }
@@ -3836,6 +3867,7 @@ $("picBox").addEventListener("click",async e=>{
   const b=e.target.closest("button"); if(!b) return; const act=b.dataset.act, from=b.getBoundingClientRect();
   if(b.id==="picPlay"){ clipPlay(); return; }
   if(b.dataset.q){ picAnswer(b.dataset.q==="yes",e); return; }
+  if(act==="feature"){ const id=picId, was=(FEED.find(x=>x.id===id)||{}).feat; picBusy(true); const ok=await feedFeature(id,!was); picBusy(false); if(picId===id) picButtons(ok?(was?"No longer the featured photo.":"This is now the featured photo on the Haus list."):"That did not go through. Try again."); return; }
   if(act==="close") $("picBox").close(); else if(act==="public") picPublic(from); else if(act==="del") picDelete(from); else if(act==="restore") picRestore(from);
   else if(act==="private"){                                           /* one tap: it only takes away, and "Make public" is right there afterward */
     const id=picId; picBusy(true); b.textContent="Making private…"; $("picAsk").textContent="";
