@@ -326,6 +326,7 @@ table.grid{margin-left:-22px;border-collapse:separate;border-spacing:2px;font:40
 #picBox input[type=range]:disabled{opacity:.45;cursor:default}
 /* Playing and paused: play or pause, the time, the sound, all under the picture and nothing on it. Paused with her link, two steps of a tenth of a second. */
 #picBox .vidrow{display:flex;align-items:center;gap:8px}
+#picBox .vidkeep{margin-top:10px}
 #picBox .tbtn svg{width:22px;height:22px;fill:currentColor;stroke:none}      /* these marks are solid shapes, with a line here and there */
 #picBox .tbtn svg .ln{fill:none;stroke:currentColor;stroke-width:1.9}
 #picBox .vidstep{flex:none;min-width:56px;padding:0 8px;font:600 13px/1 var(--mono)}
@@ -657,7 +658,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
 .reqlist small.rq-n,.reqlist small.rq-t,.reqlist small.rq-g{margin:6px 0 0;font:400 14px/1.4 var(--body);overflow-wrap:anywhere}
 #reqBox .reqlist details{margin:6px 0 -14px;border:0}
 .reqlist details small.rq-t:last-child{margin-bottom:14px}
-.reqlist img.rq-shot{display:block;width:96px;max-height:150px;object-fit:cover;object-position:top;margin:0 0 4px;border:1px solid var(--rule);border-radius:8px;background:var(--rule)}
+.reqlist img.rq-shot{cursor:zoom-in;display:block;width:96px;max-height:150px;object-fit:cover;object-position:top;margin:0 0 4px;border:1px solid var(--rule);border-radius:8px;background:var(--rule)}
 .ref{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin:0 0 14px}
 .ref .refplay{justify-content:flex-start;gap:10px;position:relative;overflow:hidden}
 .ref .refplay svg{width:11px;height:11px;fill:currentColor;flex:none}
@@ -1259,7 +1260,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-31.112";
+const VERSION="2026-12-31.113";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1612,7 +1613,7 @@ function drawOthers(){
     const sp=CRIT_SP.find(o=>(v.sci&&String(o.scientificName||"").toLowerCase()===v.sci.toLowerCase())||String(o.commonName||"").toLowerCase()===v.key), pl=sp&&heard.find(x=>x.dataset.sp===String(sp.id));
     if(pl){ both++; const a=document.createElement("button"); a.type="button"; a.className="seenlink"; a.dataset.pic=v.top.id; a.innerHTML=EYE.replace("<svg",'<svg aria-hidden="true"')+(v.priv?"Also seen at the feeder. Only you see the photo.":"Also seen at the feeder"); pl.appendChild(a); continue; }
     const b=document.createElement("div"); b.className="plate seen"+(v.priv?" is-priv":""); b.dataset.find=(v.name+" "+v.sci+" "+v.kind+" feeder").toLowerCase();
-    b.innerHTML=`<button class="cover" type="button" ${v.pics.length>1?`data-vis="${esc(v.key)}" aria-label="Show all ${v.pics.length} visits of the ${esc(v.name)}"`:`data-pic="${esc(v.top.id)}" aria-label="Open the photo of the ${esc(v.name)}${v.priv?", only you see it":""}"`}></button><div class="mini seenm"><span class="eye" aria-hidden="true">${EYE}</span><span><span class="nm">${esc(v.name)}</span>${v.sci?`<span class="sc">${esc(v.sci)}</span>`:""}<span class="n">${kindTag(v.kind)} · ${v.pics.length>1?v.pics.length+" visits":"seen at the feeder"}</span></span></div>`;
+    b.innerHTML=`<button class="cover" type="button" ${v.pics.length>1?`data-vis="${esc(v.key)}" aria-label="Show all ${v.pics.length} visits of the ${esc(v.name)}${v.priv?", only you see them":""}"`:`data-pic="${esc(v.top.id)}" aria-label="Open the photo of the ${esc(v.name)}${v.priv?", only you see it":""}"`}></button><div class="mini seenm"><span class="eye" aria-hidden="true">${EYE}</span><span><span class="nm">${esc(v.name)}</span>${v.sci?`<span class="sc">${esc(v.sci)}</span>`:""}<span class="n">${kindTag(v.kind)} · ${v.pics.length>1?v.pics.length+" visits":"seen at the feeder"}</span></span></div>`;
     const cv=b.firstChild; feedUrl(v.top).then(u=>{ cv.style.backgroundImage=`url("${u}")`; }).catch(()=>{}); fresh.push(b); }
   cg.prepend(...fresh); drawVisits();
   const seen=vis.length, hn=heard.length, total=seen+hn-both, one=total===1; cg.hidden=!total;
@@ -3499,7 +3500,7 @@ const newsRow=r=>[r.id,`<section class="news"><h5>${reqState(r)}<span>${dayOf(r.
 const reqRow=r=>{ const call=r.kind==="call", all=r.thread||[], lead=r.kind&&!call&&!r.note&&all[0]?all[0].text:"", th=lead?all.slice(1):all, n=th.length, sig=sigLine(r);      /* a question put to the owner (kind "call") is listed by its title */
   return [r.id,`<li><p>${esc(r.kind&&!call?r.note||lead:r.text)}</p><small class="rq-s">${reqState(r)}</small><small>${r.kind?dayOf(r.at):`Asked ${dayOf(r.at)}, ${clock(r.at)}`}</small>`+
     (!r.kind&&r.note?`<small class="rq-n">${esc(r.note)}</small>`:"")+(sig?`<small class="rq-g">${esc(sig)}</small>`:"")+goBtn(r)+
-    (n||r.img?`<details><summary>${n?"Conversation":"Your screenshot"}<small>${n?plural(n,"message")+(r.img?" and a screenshot":""):""}</small>${IC_CHEV}</summary>${r.img?`<img class="rq-shot" alt="The picture you sent" data-mock="${esc(r.id)}/shot.jpg">`:""}${th.map(threadLine).join("")}</details>`:"")+`</li>`]; };
+    (n||r.img?`<details><summary>${n?"Conversation":"Your screenshot"}<small>${n?plural(n,"message")+(r.img?" and a screenshot":""):""}</small>${IC_CHEV}</summary>${r.img?`<img class="rq-shot" alt="The picture you sent" role="button" tabindex="0" title="Tap to see it larger" data-mock="${esc(r.id)}/shot.jpg">`:""}${th.map(threadLine).join("")}</details>`:"")+`</li>`]; };
 /* Redraw a group without throwing away what has not changed: a card she is writing in, an opened conversation. Each piece has a key
    and its markup; a piece whose markup is what it was keeps its element, and so does a card with a request on its way. */
 function keepRows(box,items){
@@ -3607,6 +3608,10 @@ $("reqNew").onclick=()=>{ reqShut=false; reqFormShow(true); $("reqText").focus()
    open, when she comes back to the page, and every 20 seconds while it stays open. It is redrawn only when something changed, never
    while she is typing in it or a decision is on its way, and a redraw keeps every card that has not changed, with what she began on it. */
 let reqLast="", reqTick=0;
+/* a screenshot on a request opens larger when tapped */
+const shotBig=im=>{ if(!im||!im.src) return; $("lookBigImg").src=im.src; $("lookBigImg").alt=im.alt; $("lookBigT").textContent="Your screenshot"; $("lookBig").showModal(); $("lookBig").scrollTop=0; };
+document.addEventListener("click",e=>{ const im=e.target.closest&&e.target.closest("img.rq-shot"); if(im) shotBig(im); });
+document.addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches("img.rq-shot")){ e.preventDefault(); shotBig(e.target); } });
 async function reqFresh(){
   if(!RELAY||!ownerKey) return;
   try{ const r=await fetch(`${RELAY}/requests`,{headers:relayHead(),cache:"no-store"}); if(!r.ok) return; const list=(await r.json()).requests||[], k=JSON.stringify(list);
@@ -3618,7 +3623,7 @@ async function openRequests(again){
   if($("reqBox").open){ reqFresh(); return; }
   scrollTo(0,0);      /* the sheet opens under the masthead, so the page behind goes to its top: the name and the version are always in view */
   if(!again) freshSheet("req");
-  clearInterval(reqTick); reqTick=setInterval(()=>{ if($("reqBox").open&&!document.hidden) reqFresh(); },20000);
+  clearInterval(reqTick); reqTick=setInterval(()=>{ if($("reqBox").open&&!document.hidden) reqFresh(); },6000);      /* left open, Messages shows a new reply within a few seconds */
   tell($("reqSay"),""); tell($("reqFootSay"),""); reqAll=newsAll=false; reqFormShow(!reqShut&&!!($("reqText").value.trim()||reqShot)); if(REQS.length) drawRequests(REQS); pushPaint(); $("reqBox").showModal(); $("reqBox").scrollTop=0;
   reqLast=""; await reqFresh(); draftBack();
 }
