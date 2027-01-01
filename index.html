@@ -418,6 +418,9 @@ button.nm,.rowbtn{background:none;border:0;padding:0;margin:0;color:inherit;text
 .rowbtn{font:inherit;display:block;width:100%;min-height:26px}
 .doubt{list-style:none;margin:16px 0 0;padding:0;border-top:1px solid var(--rule)}
 .doubt li{border-bottom:1px solid var(--rule)}
+.doubt .dsep{padding:26px 0 12px} .doubt .dsep b{display:block;font:500 12px/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)} .doubt .dsep span{display:block;margin-top:6px;color:var(--muted);font-size:15px;line-height:1.45}
+.vpref{display:flex;align-items:center;gap:10px;margin:14px 0 4px;font-size:16px;line-height:1.3;cursor:pointer} .vpref input{width:22px;height:22px;flex:none;accent-color:var(--jay)} .vpref small{display:block;margin-top:3px;color:var(--muted);font-size:14px;line-height:1.35}
+#prefBox .find{margin:10px 0 6px} #prefList{margin-top:8px}
 .doubt .dbt{display:flex;justify-content:space-between;align-items:baseline;gap:6px 16px;flex-wrap:wrap;width:100%;background:none;border:0;padding:14px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .doubt .dname{font:700 18px/1.2 var(--display);letter-spacing:-.01em}
 .doubt .dmeta{font:400 14px/1.4 var(--body);color:var(--ink)}
@@ -480,7 +483,7 @@ dialog{width:calc(100vw - 24px);max-width:520px;max-height:calc(100vh - 24px);ma
 dialog::backdrop{background:rgba(10,20,26,.48)}
 .dlgx{position:sticky;top:-8px;float:right;z-index:3;margin:-8px 0 4px 10px;background:var(--sheet)}      /* the X of a sheet with no header row: 8 px down and 16 px in, where the header row of the two tabbed sheets puts theirs */
 .dlgx+h3{min-height:36px}      /* the title's row is as tall as the X beside it, so the first line under it runs the full width */
-#reqBox h3,#micBox h3,#setBox h3{font:800 24px/1 var(--display);letter-spacing:-.02em;margin:0 0 8px}
+#reqBox h3,#micBox h3,#prefBox h3,#setBox h3{font:800 24px/1 var(--display);letter-spacing:-.02em;margin:0 0 8px}
 #reqBox h4,#micBox h4,#setBox h4{font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:20px 0 0}
 #reqBox p,#micBox p,#setBox p{margin:0 0 12px;font-size:15px;color:var(--muted)}
 .micsteps{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:14px 0}
@@ -1137,6 +1140,7 @@ footer a{color:inherit}
   <div class="setrows" id="setList">
     <button class="setrow" id="micBtn" type="button" hidden><span class="rw"><b>Microphone sensitivity</b><small>How much the microphone turns up what it sends</small></span><span class="end"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
   </div>
+  <div class="setrows"><button class="setrow" id="prefBtn" type="button" hidden><span class="rw"><b>Critter preferences</b><small>Choose which ones always wait in Not sure</small></span><span class="end"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button></div>
   <h4>About PrescottHaus</h4>
   <div class="setrows" id="setAbout">
     <button class="setrow" id="iAgain" type="button" hidden><span class="rw"><b>Play the Christmas introduction</b></span><span class="end"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
@@ -1179,6 +1183,13 @@ footer a{color:inherit}
   </div>
 </dialog>
 <dialog id="lookBig" aria-labelledby="lookBigT"><h3 id="lookBigT"></h3><img id="lookBigImg" alt=""></dialog>
+<dialog id="prefBox" aria-labelledby="prefTitle">
+  <h3 id="prefTitle">Critter preferences</h3>
+  <p>Turn one on and it always waits in Not sure, off the lists and out of the counts, until more of its recordings have been confirmed by ear than marked wrong. Owls always wait.</p>
+  <div class="find"><input type="search" id="prefFind" placeholder="Search" aria-label="Search by name" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+  <p class="said" id="prefSay" role="status"></p>
+  <div class="setrows" id="prefList"></div>
+</dialog>
 <dialog id="micBox" aria-labelledby="micTitle">
   <h3 id="micTitle">Microphone sensitivity</h3>
   <p>How much the microphone turns up what it sends. Higher makes the recordings louder. It does not make the microphone hear farther, and close, loud birds can distort.</p>
@@ -1271,11 +1282,13 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2027-01-01.118";
+const VERSION="2027-01-01.119";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
    it stays off every list, the feed, and the wallpaper. BirdWeather allows three detection fields a request, so this uses two. */
+const PKEY="haus-prefs"; let PREFS={}; try{PREFS=JSON.parse(localStorage.getItem(PKEY)||"{}")||{}}catch(e){}      /* per-critter preferences, shared through the relay: {ear:1} = it always waits in Not sure until confirmed by ear */
+const prefEar=id=>!!(PREFS[id]&&PREFS[id].ear), savePrefs=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PREFS))}catch(e){}}; let SPALL=[], PREFBUSY=0;
 const EARFIRST=/\bowl\b/i;                  /* birds that wait in Not sure until one song is confirmed by ear: the owls */
 const OFTEN=5;                              /* a bird marked wrong this many times, and more often than confirmed, waits in Not sure */
 const LADDER=[[0.05,0.90],[0.20,0.80]];   /* under 5% likely here needs 90% confidence; 5 to 20% needs 80%; likelier birds, the station's own 70% */
@@ -1335,7 +1348,7 @@ async function findTwins(life){
   TWIN=next; try{localStorage.setItem(TWIN_KEY,JSON.stringify(TWIN))}catch(e){}
 }
 function setUnsure(st,life){
-  const n={},nm={};
+  const n={},nm={}; SPALL=life.map(t=>({id:String(t.species.id),name:t.species.commonName||""}));
   LADDER.forEach((_,i)=>(st["u"+i]||[]).forEach(x=>{n[x.species.id]=(n[x.species.id]||0)+x.count; nm[x.species.id]=x.species.commonName;}));
   Object.entries(TWIN.extra||{}).forEach(([id,k])=>{ n[id]=(n[id]||0)+k; nm[id]=nm[id]||TWIN.sp[id].name0; });     /* songs held back for a look-alike */
   const total=Object.fromEntries(life.map(t=>[t.species.id,t.count]));
@@ -1356,7 +1369,7 @@ function setUnsure(st,life){
      until one is confirmed. (2026-12-29: 126 owl songs in five days, every one rated almost certain, none of them an owl to the ear.)
      Once one is confirmed the owl counts, and the rule above takes over. The relay's birdCheck holds the same rule. */
   const ear={};
-  life.forEach(t=>{ const id=t.species.id; if(EARFIRST.test(t.species.commonName||"")&&(yes[id]||0)<=(no[id]||0)&&!isCrit(id)){ ear[id]=true;      /* 2026-12-31: one real owl confirmed on one morning let every night noise after it count. An owl now counts only while more of its songs are confirmed by ear than marked wrong. */ if(!ids.has(id)){ ids.add(id); n[id]=Math.max(0,t.count-(no[id]||0)); nm[id]=t.species.commonName; if(!(id in tier)) tier[id]=0; } } });
+  life.forEach(t=>{ const id=t.species.id; const owl=EARFIRST.test(t.species.commonName||"")&&!isCrit(id); if((owl||prefEar(id))&&(yes[id]||0)<=(no[id]||0)){ ear[id]=owl?true:"pref";      /* 2027-01-01: any critter can be set to wait the same way, from the answer under a recording or from Settings */      /* 2026-12-31: one real owl confirmed on one morning let every night noise after it count. An owl now counts only while more of its songs are confirmed by ear than marked wrong. */ if(!ids.has(id)){ ids.add(id); n[id]=Math.max(0,t.count-(no[id]||0)); nm[id]=t.species.commonName; if(!(id in tier)) tier[id]=0; } } });
   life.forEach(t=>{ if(isCrit(t.species.id)&&nm[t.species.id]) nm[t.species.id]=t.species.commonName; });
   UNSURE={ids,names:new Set([...ids].map(id=>nm[id])),n,nm,tier,often,ear};
 }
@@ -1469,6 +1482,17 @@ async function pushVerdict1(id){
   try{ const r=await fetch(`${RELAY}/verdicts/${id}`,{method:"PUT",headers:relayHead(),body:JSON.stringify({v:v.v,as:v.as,asName:v.asName,nb:v.nb,sp:v.sp,name:v.name,ts:v.ts,c:v.c,s:v.s})});
        if(r.ok&&VERD[id]){ VERD[id].ok=1; saveVerd(); } return r.ok; }catch(e){ return false; }
 }
+/* One critter's preference, set with the owner's link: kept here at once, sent to the relay, and taken back if the relay refuses it. */
+async function setPref(id,name,on){ id=String(id); if(!RELAY||!ownerKey) return false; const was=PREFS[id]; if(on) PREFS[id]={ear:1,name:String(name||"")}; else delete PREFS[id];
+  PREFBUSY++; savePrefs(); doubtKey=null; load(); let ok=false;
+  try{ ok=(await fetch(`${RELAY}/prefs/${id}`,{method:"PUT",headers:relayHead(),body:JSON.stringify({ear:!!on,name:String(name||"")})})).ok; }catch(e){}
+  PREFBUSY--; if(!ok){ if(was) PREFS[id]=was; else delete PREFS[id]; savePrefs(); doubtKey=null; load(); } return ok; }
+function drawPrefs(){ const q=$("prefFind").value.trim().toLowerCase(), seen=new Set(), rows=[];
+  SPALL.forEach(s=>{ if(!seen.has(s.id)){ seen.add(s.id); rows.push(s); } }); Object.entries(PREFS).forEach(([id,p])=>{ if(!seen.has(id)) rows.push({id,name:p.name||"Species "+id}); });
+  const list=rows.filter(s=>!q||s.name.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name)), yn={};
+  if(verdOn()) Object.values(VERD).forEach(v=>{ const k=String(v.sp), c=yn[k]||(yn[k]=[0,0]); if(v.v==="yes") c[0]++; else if(v.v==="no") c[1]++; });
+  const freed=id=>{ const c=yn[id]||[0,0]; return c[0]>c[1]; };      /* more confirmed by ear than marked wrong: it counts, whatever is set here */
+  $("prefList").innerHTML=list.map(s=>{ const owl=EARFIRST.test(s.name)&&!isCrit(s.id), on=owl||prefEar(s.id); return `<button class="setrow" type="button" role="switch" aria-checked="${on}" data-prefrow="${esc(s.id)}" data-name="${esc(s.name)}"${owl?" disabled":""}><span class="rw"><b>${esc(s.name)}</b><small>${freed(s.id)&&on?"Counting now: more confirmed by ear than marked wrong":owl?"Owls always wait":on?"Waits in Not sure":"Follows the usual rules"}</small></span><span class="end" aria-hidden="true"><i class="sw"></i></span></button>`; }).join("")||`<p class="setnote">${rows.length?"Nothing by that name.":"The list has not loaded yet."}</p>`; }
 async function dropVerdict(id){
   if(!RELAY) return true; if(!ownerKey) return false;
   try{ return (await fetch(`${RELAY}/verdicts/${id}`,{method:"DELETE",headers:relayHead()})).ok; }catch(e){ return false; }
@@ -1484,6 +1508,7 @@ async function relaySync(){
     for(const [id,v] of Object.entries(j.verdicts||{})) next[id]={...v,ok:1};
     if(ownerKey) for(const [id,v] of Object.entries(VERD)) if(!v.ok&&!next[id]) next[id]=v;          /* not sent yet: keep it and try again */
     VERD=next; VSHARED=true; if(JSON.stringify(VERD)!==was) verdictChanged(before);
+    if(j.prefs&&!PREFBUSY){ const np={}; for(const [id,p] of Object.entries(j.prefs)) if(p&&p.ear) np[id]={ear:1,name:String(p.name||"")}; if(JSON.stringify(np)!==JSON.stringify(PREFS)){ PREFS=np; savePrefs(); doubtKey=null; load(); if($("prefBox").open) drawPrefs(); } }
     fetch(`${RELAY}/models`).then(r=>r.ok?r.json():null).then(j=>{ if(j&&j.models) MODELS=j.models; }).catch(()=>{});
     { const na={}, wasA=JSON.stringify(ALSO); for(const [id,l] of Object.entries(j.also||{})) if(Array.isArray(l)) na[id]={sp:l,ok:1};
       if(ownerKey) for(const [id,a] of Object.entries(ALSO)) if(!a.ok&&!na[id]) na[id]=a;
@@ -2031,18 +2056,22 @@ async function drawDoubt(force){
     DOUBTS=nodes; doubtKey=key;
   }
   const by={}, mine=isOwner(), on=verdOn(), cut=DOUBTS.length>=DMAX;
-  DOUBTS.forEach(x=>{const b=by[x.species.id]||(by[x.species.id]={best:0,p:null,left:0,seen:0}); b.seen++; b.best=Math.max(b.best,x.confidence); if(b.p==null&&x.probability!=null) b.p=x.probability; if(!(on&&VERD[x.id])) b.left++;});
+  /* 2027-01-01, the owner's call: a bird she keeps marking wrong only comes back to her when a new recording is surer than
+     any of its recordings she has marked wrong. Until then it is set aside at the foot of the list: still off the lists, still there to open. */
+  const noBar={}; if(on) Object.values(VERD).forEach(v=>{ if(v.v==="no"){ const k=String(v.sp); noBar[k]=Math.max(noBar[k]||0,v.c||0); } });
+  DOUBTS.forEach(x=>{const b=by[x.species.id]||(by[x.species.id]={best:0,p:null,left:0,seen:0,surer:0}); b.seen++; b.best=Math.max(b.best,x.confidence); if(b.p==null&&x.probability!=null) b.p=x.probability; if(!(on&&VERD[x.id])){ b.left++; if(x.confidence>(noBar[x.species.id]||0)) b.surer++; }});
   /* The station hands over DMAX recordings at most, newest first, for all these birds together. Past that, a bird's older recordings may be
      missing here: its row then stays even with none left in sight, and never gives an exact number still to judge (r.whole says which). */
-  const all=ids.map(id=>({id,often:(UNSURE.often||{})[id]||0,ear:!!(UNSURE.ear||{})[id],tw:(TWIN.sp||{})[id],name:UNSURE.nm[id],count:UNSURE.n[id],need:LADDER[UNSURE.tier[id]][1],...(by[id]||{best:0,p:null,left:UNSURE.n[id],seen:0})}));
-  all.forEach(r=>{ r.whole=!cut||r.seen>=r.count+r.often; }); const waits=r=>r.left>0||!r.whole;
-  if(HELD){ const r=all.find(r=>String(r.id)===HELD.id); if(r){ HELD.row=r; if(!waits(r)) r.held=1; } else if(HELD.row) all.push({...HELD.row,left:0,held:2}); }      /* 1: every recording judged. 2: no longer in doubt at all */
-  const rows=DROWS=all.filter(r=>waits(r)||r.held).sort((a,b)=>b.best-a.best||a.name.localeCompare(b.name)), wait=rows.filter(r=>!r.held);
+  const all=ids.map(id=>({id,often:(UNSURE.often||{})[id]||0,ear:(UNSURE.ear||{})[id]||false,tw:(TWIN.sp||{})[id],name:UNSURE.nm[id],count:UNSURE.n[id],need:LADDER[UNSURE.tier[id]][1],...(by[id]||{best:0,p:null,left:UNSURE.n[id],seen:0,surer:0})}));
+  all.forEach(r=>{ r.whole=!cut||r.seen>=r.count+r.often; r.aside=!!(r.often&&!r.surer&&(r.left>0||!r.whole)); }); const waits=r=>!r.aside&&(r.left>0||!r.whole);
+  if(HELD){ const r=all.find(r=>String(r.id)===HELD.id); if(r){ HELD.row=r; if(!waits(r)&&!r.aside) r.held=1; } else if(HELD.row) all.push({...HELD.row,left:0,held:2}); }      /* 1: every recording judged. 2: no longer in doubt at all */
+  const rows=DROWS=all.filter(r=>waits(r)||r.held||r.aside).sort((a,b)=>(!!a.aside&&!a.held)-(!!b.aside&&!b.held)||b.best-a.best||a.name.localeCompare(b.name)), wait=rows.filter(r=>!r.held&&!r.aside), aside0=rows.find(r=>r.aside&&!r.held);
   const keep=takes&&takes.el.contains(document.activeElement)?document.activeElement:null;      /* the open list is lifted out and put back below: the focus goes back with it */
   /* Each row leads with its own reason, so the opening above stays short. The scientific name stays right under the common name. */
   $("doubt").innerHTML=rows.map(r=>{ const crit=isCrit(r.id), all=plural(r.count,songWord(r.id)), n=!r.whole?all+(r.left&&r.left<r.seen?` · at least ${r.left} still to judge`:""):r.left<r.count?`${r.left} of ${r.count} still to judge`:all;
-    const why=`${r.best?Math.round(r.best*100)+"% sure"+(r.count>1?" at best":"")+" · ":""}${r.often?"Marked wrong "+r.often+" times · "+(mine?"Waits for your ear":"Waits to be confirmed by ear"):r.ear?(mine?"Owls wait for your ear":"Owls wait to be confirmed by ear"):r.tw&&r.best>=r.need?"Held for its look-alike":"Needs "+Math.round(r.need*100)+"%"}`;
-    const head=`<li><button type="button" class="dbt" data-takes="${takesKey("doubt",{id:r.id,commonName:r.name},{words:"so far",multi:true})}" data-count="${r.count}" aria-expanded="false"><span class="dwho"><span class="dname">${esc(r.name)}</span>${SCI[r.id]?`<span class="dlike dsci">${esc(SCI[r.id])}</span>`:""}${crit?`<span class="dlike">${art(kindOf(r.id))==="an"?"An":"A"} ${kindOf(r.id)}, not a bird</span>`:""}`;
+    const why=`${r.best?Math.round(r.best*100)+"% sure"+(r.count>1?" at best":"")+" · ":""}${r.often?"Marked wrong "+r.often+" times · "+(r.aside?"Set aside until a surer recording":mine?"Waits for your ear":"Waits to be confirmed by ear"):r.ear==="pref"?(mine?"Set to always wait for your ear":"Set to wait until confirmed by ear"):r.ear?(mine?"Owls wait for your ear":"Owls wait to be confirmed by ear"):r.tw&&r.best>=r.need?"Held for its look-alike":"Needs "+Math.round(r.need*100)+"%"}`;
+    const sep=r===aside0?`<li class="dsep"><b>Set aside</b><span>Marked wrong many times. ${mine?"These come back to you only when a new recording is surer than any you have marked wrong.":"These come back only when a new recording is surer than any already marked wrong."} You can still open one and listen.</span></li>`:"";
+    const head=sep+`<li><button type="button" class="dbt" data-takes="${takesKey("doubt",{id:r.id,commonName:r.name},{words:"so far",multi:true})}" data-count="${r.count}" aria-expanded="false"><span class="dwho"><span class="dname">${esc(r.name)}</span>${SCI[r.id]?`<span class="dlike dsci">${esc(SCI[r.id])}</span>`:""}${crit?`<span class="dlike">${art(kindOf(r.id))==="an"?"An":"A"} ${kindOf(r.id)}, not a bird</span>`:""}`;
     if(r.held) return head+`<span class="dlike">${r.held===2?(crit?"No longer in doubt.":"Now on the Haus list."):"Nothing left to judge here."} This row goes when you move on.</span></span></button></li>`;
     return head+`<span class="dmeta">${why}</span>${r.p!=null?`<span class="dlike">${likely(r.p)} · about ${pctLikely(r.p)} likely this week</span>`:""}${r.tw?`<span class="dlike dtwin">Or was it ${twinOr(r.tw)}?</span>`:""}<span class="dgo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg>${crit&&!r.tw?"Listen":"Listen and compare"}<small>${n}</small></span></span></button></li>`; }).join("");
   const nCrit=wait.filter(r=>isCrit(r.id)).length, one=wait.length===1&&wait[0].count===1;
@@ -2085,6 +2114,7 @@ function paintVerdict(){
   const picking=takes.aopen===d.id; if(picking&&bar._pick===d.id&&bar.querySelector(".alsoq")) return;                /* leave a name being typed alone */
   const asked=asking(d.id), quiet=!v&&!asked&&!picking&&takes.vopen!==d.id;      /* a bird in doubt waits for her; a listed bird only offers her the chance */
   const more=`<button type="button" class="linkish" data-v="also">Another voice in this recording?</button>`, crit=isCrit(takes.id);
+  const pref=v&&v.v==="no"&&isOwner()&&RELAY&&!(EARFIRST.test(takes.name)&&!crit)?`<label class="vpref"><input type="checkbox" data-pref="${esc(String(takes.id))}" data-name="${esc(takes.name)}"${prefEar(String(takes.id))?" checked":""}><span>Always send ${esc(takes.name)} to Not sure<small>It counts again only while more of its recordings are confirmed by ear than marked wrong.</small></span></label>`:"";
   const busy=UNDOING[d.id]?" disabled":"", why=VTOLD?"":`<p class="vwhy">Your answer helps decide what appears on ${crit?"the list of other visitors":"the Haus list"}. ${RELAY?"Everyone who opens the page can see your verdict.":"For now it is kept on this device only."}</p>`;
   const next=v&&asked&&!(v.v==="yes"&&VSETTLE===UNSURE)&&(takes.cursor||takes.nodes.some(n=>n.id!==d.id&&toJudge(n)));      /* after an answer, the way on to the next recording still to judge */
   const ob=(k,l,c)=>`<button type="button" class="btn ${c}" data-v="${k}"${busy}>${l}</button>`, nos=l=>(crit?l.slice(0,1):l).map((x,i,a)=>ob(x[0],x[1],a.length>1?"alt":"all alt")).join("");   /* a critter was never claimed to be a bird, so "Not a bird" is not offered for one */
@@ -2100,7 +2130,7 @@ function paintVerdict(){
     :UNDOING[d.id]?"Undoing your answer.":VNOTE[d.id]==="undone"?"Answer undone.":"";
   if(bar._det!==d.id){ if(VNOTE[bar._det]==="undone") delete VNOTE[bar._det]; bar._det=d.id; }
   const bot=picking?`<input class="alsoq" type="search" placeholder="Type a bird’s name" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Name of the other bird"><span class="alsores"></span><div class="vacts"><button type="button" class="btn" data-v="aclose">Done</button></div>`
-    :v?`<div class="vacts"><button type="button" class="btn" data-v="undo">Undo</button>${next?`<button type="button" class="btn" data-v="next"${takes.going?" disabled":""}>Next recording</button>`:""}</div>${more}`
+    :v?`<div class="vacts"><button type="button" class="btn" data-v="undo">Undo</button>${next?`<button type="button" class="btn" data-v="next"${takes.going?" disabled":""}>Next recording</button>`:""}</div>${pref}${more}`
     :quiet?`<button type="button" class="linkish" data-v="open">Doesn’t sound like ${who}?</button>${more}`
     :!asked?`<div class="vopts">${nos([["no",crit?"Not this one":"Not this bird"],["nb","Not a bird"]])}${ob("close","Never mind","all")}</div>`
     :`<div class="vopts">${tw?ob("yes",esc(takes.name),"all")+ob("as",esc(tw.name),"all"):ob("yes",crit?"Yes, that’s it":"Yes, that’s the bird","all")}${nos([["no",tw?(crit?"Neither one":"Neither bird"):crit?"Something else":"Another bird"],["nb","Not a bird"]])}${ob("maybe","I can’t tell","all")}</div>${more}`;
@@ -3736,6 +3766,12 @@ $("micSteps").addEventListener("click",async e=>{
   }catch(err){ drawMic(); tell($("micSay"),"Could not send that just now.",true); }
 });
 $("micBtn").onclick=openMic;
+$("prefBtn").onclick=()=>{ $("prefFind").value=""; tell($("prefSay"),""); drawPrefs(); $("prefBox").showModal(); $("prefBox").scrollTop=0; };
+$("prefFind").addEventListener("input",drawPrefs);
+$("prefList").addEventListener("click",async e=>{ const b=e.target.closest("[data-prefrow]"); if(!b||b.disabled) return; const on=b.getAttribute("aria-checked")!=="true"; tell($("prefSay"),"");
+  const ok=await setPref(b.dataset.prefrow,b.dataset.name,on); drawPrefs(); tell($("prefSay"),ok?`${b.dataset.name}: ${on?"waits in Not sure until confirmed by ear.":"follows the usual rules again."}`:"Couldn’t save that. Try again.",!ok); });
+document.addEventListener("change",async e=>{ const c=e.target.closest&&e.target.closest("input[data-pref]"); if(!c) return; c.disabled=true;
+  const ok=await setPref(c.dataset.pref,c.dataset.name,c.checked); const bar=takes&&takes.vbar; if(bar){ bar._b=null; paintVerdict(); if(!ok){ const s0=bar.children[1]; if(s0) tell(s0,"Couldn’t save that. Try again.",true); } } });
 let reqSwitching=false;
 $("reqBox").addEventListener("close",()=>{ clearInterval(reqTick); if(!reqSwitching){ reqLooked(); for(const k in RECEIPT) delete RECEIPT[k]; $("reqDone").hidden=true; } reqSwitching=false; reqViaGear=false; });
 $("reqBtn").onclick=()=>{ $("setBox").close(); openRequests(); }; $("reqToSet").onclick=()=>{ reqSwitching=true; $("reqBox").close(); openSettings(); };
@@ -4169,7 +4205,7 @@ const OWNER={h:"45f14210ac0b680a8a0da9a4d116de3e2409aa256a77dcf027772fe42499614b
     if((await sha("haus|"+k)).map(b=>b.toString(16).padStart(2,"0")).join("")!==OWNER.h) throw 0;
     const pad=await sha("name|"+k); owner={name:new TextDecoder().decode(Uint8Array.from(atob(OWNER.c),(ch,i)=>ch.charCodeAt(0)^pad[i]))};
     if(!INTRO.preview) try{localStorage.setItem("haus-owner",k)}catch(e){}
-    $("iFor").textContent="A Christmas present for "+owner.name+"."; $("iMerry").textContent="Merry Christmas, "+owner.name+"."; $("iAgain").hidden=false; $("verTag").textContent="v "+VERSION.slice(5); $("verTag").hidden=false; passPaint(); $("gear").hidden=false; ownerOn=true; ownerKey=k; { const dm=location.hash.match(/^#draft-([a-f0-9]{32})$/); if(dm){ history.replaceState(null,"",location.pathname+location.search); openDraft(dm[1]); } } if(location.hash==="#requests") toRequests(); pushSync(); $("reqBtn").hidden=!RELAY; $("micBtn").hidden=!RELAY; if(agreedSp().size){doubtKey=null; load();} else drawDoubt(true);
+    $("iFor").textContent="A Christmas present for "+owner.name+"."; $("iMerry").textContent="Merry Christmas, "+owner.name+"."; $("iAgain").hidden=false; $("verTag").textContent="v "+VERSION.slice(5); $("verTag").hidden=false; passPaint(); $("gear").hidden=false; ownerOn=true; ownerKey=k; { const dm=location.hash.match(/^#draft-([a-f0-9]{32})$/); if(dm){ history.replaceState(null,"",location.pathname+location.search); openDraft(dm[1]); } } if(location.hash==="#requests") toRequests(); pushSync(); $("reqBtn").hidden=!RELAY; $("micBtn").hidden=!RELAY; $("prefBtn").hidden=!RELAY; if(agreedSp().size){doubtKey=null; load();} else drawDoubt(true);
     box.classList.remove("wait"); if(!seen) openIntro();
   }catch(e){ box.classList.remove("wait"); box.hidden=true; }
 })().finally(()=>{ if(!ownerOn&&/^#draft-[a-f0-9]{32}$/.test(location.hash)){ history.replaceState(null,"",location.pathname+location.search); toast("Open the owner's link first."); }
