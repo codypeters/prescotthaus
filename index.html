@@ -1061,6 +1061,7 @@ footer a{color:inherit}
   <ul class="facts" id="bFacts"></ul>
   <div class="chart"><h4>When it sings</h4><div id="bHours"></div><p class="caption" id="bHoursNote"></p></div>
   <div class="chart"><h4>Songs each day, last two weeks</h4><div id="bDays"></div></div>
+  <div class="chart feedview" id="bFeedSec" hidden><h4 id="bFeedH"></h4><p class="caption">Every visit the feeder camera caught, newest first. Tap one to open its photo and video.</p><div class="shots" id="bFeed"></div></div>
   <div class="chart" id="bSongs" data-takes-root hidden><h4>Every song</h4><div id="bSongsBtn"></div><div class="takes-slot"></div></div>
   <p class="about" id="bAbout"></p>
   <p class="more" id="bLinks"></p>
@@ -1260,7 +1261,7 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2026-12-31.113";
+const VERSION="2026-12-31.114";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
@@ -1634,10 +1635,17 @@ function feedAlso(el,pics,when){
   el.innerHTML=`Also at the feeder${when}: ${who}. ${!one?"Their photos are":pics.length>1?"Its photos are":"Its photo is"} under <a href="#list" data-side="others">Other visitors</a> on the Haus list tab.`; el.hidden=false; return true;
 }
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("#life .plate.seen [data-pic],#life .seenlink,#crit .plate.seen [data-pic],#crit .seenlink,#sumTree .ps[data-pic],.fam a[data-pic]"); if(b) openPic(b.dataset.pic); });
+/* a bird's own page lays out every visit the feeder camera caught of it, as the photo cards used elsewhere */
+function drawBirdVisits(sp){
+  const sec=$("bFeedSec"), l=sp?feedOursAll(sp):[]; if(!sec) return;
+  if(!l.length){ sec.hidden=true; $("bFeed").innerHTML=""; return; }
+  $("bFeedH").textContent=`At the feeder · ${plural(l.length,"visit")}`; $("bFeed").innerHTML=l.map(p=>shotCard(p,isOwner(),false)).join(""); feedPrivate($("bFeed"),l); sec.hidden=false;
+}
 function drawFeeder(force){
   drawSeen(true);
   const own=isOwner(), all=(own?FEED:FEED.filter(feedOn)).slice().sort((a,b)=>b.ts-a.ts), first=own?FEED_FIRST_OWN:FEED_FIRST;
   const key=JSON.stringify([own,phx(0),all.map(p=>p.id+(feedOn(p)?"y":"p")+(+p.v||"")+(p.own?"o":"")+picKind(p))]); if(key===feedKey&&!force) return; feedKey=key;
+  if(birdSp&&$("v-bird").dataset.id===String(birdSp.id)) drawBirdVisits(birdSp);
   if(heroSp&&lastId) heroPics(heroSp,lastId);                  /* a photo made public, made private, deleted or changed for another changes whose picture leads */
   if(birdSp&&birdId()===String(birdSp.id)){ const id=birdId(); drawGallery($("bPic"),birdSp,id+oursKey(birdSp),()=>birdId()===id).catch(()=>{}); }   /* and the same on that bird's own page, if it is open */
   /* Each tab shows the feeder photos of its own time: Now has today's, A day has that day's, The tally has those of the chosen range. */
@@ -3179,7 +3187,7 @@ async function showBird(){
   const say=(name,msg)=>{$("bName").textContent=name; $("bWhen").textContent=msg; $("bWhen").classList.add("says");};
   if(box.dataset.id!==id){
     box.dataset.id=id; $("bSciNote").hidden=true; ["bName","bSci","bWhen","bAbout","bLinks","bFacts","bHours","bDays","bHoursNote","bSongsBtn"].forEach(k=>$(k).innerHTML="");
-    $("bPic").style.backgroundImage=""; $("bPic").innerHTML=""; delete $("bPic").dataset.gal; $("bPic").setAttribute("role","img"); $("bSpec").hidden=true; $("bSpec")._det=null; $("bPlay").hidden=true; $("bSongs").hidden=true; $("bKick").textContent="On the Haus list";
+    $("bFeedSec").hidden=true; $("bPic").style.backgroundImage=""; $("bPic").innerHTML=""; delete $("bPic").dataset.gal; $("bPic").setAttribute("role","img"); $("bSpec").hidden=true; $("bSpec")._det=null; $("bPlay").hidden=true; $("bSongs").hidden=true; $("bKick").textContent="On the Haus list";
   }
   await unsureReady; if(mine!==seq) return;
   if(UNSURE.ids.has(id)) return say("Not sure yet","The microphone has not heard this one clearly enough to list it.");
@@ -3195,7 +3203,7 @@ async function showBird(){
   if(!$("bPic").style.backgroundImage) $("bPic").style.backgroundImage=`url("${sp.imageUrl||sp.thumbnailUrl}")`;
   $("bPic").setAttribute("aria-label",sp.commonName);
   heroPhoto(sp).then(u=>{if(u&&birdId()===id) $("bPic").style.backgroundImage=`url("${u}")`;});
-  birdSp=sp; drawGallery($("bPic"),sp,id+oursKey(sp),()=>birdId()===id);
+  birdSp=sp; drawGallery($("bPic"),sp,id+oursKey(sp),()=>birdId()===id); drawBirdVisits(sp);
   const bp=$("bPlay"); bp.hidden=!best; bp._spec=$("bSpec"); $("bSpec")._owner=bp;
   const br=$("bRef"); if(br.dataset.id!==id){ br.dataset.id=id; br.innerHTML=""; const sr=refStrip(sp); sr.insertBefore(soundPill(),sr.firstChild); br.appendChild(sr); }
   if(best){ $("bPlaySub").textContent=`${whenLong(best.timestamp)} · ${Math.round(best.confidence*100)}% sure`; bp.onclick=()=>play(best,bp); if(playingEl!==bp&&!(playingEl&&playingEl.id==="bFirst")) showSpec($("bSpec"),best,specCap(best,true)); }
@@ -3814,7 +3822,7 @@ document.querySelectorAll("dialog").forEach(d=>{
   d.addEventListener("click",e=>{ if(down&&out(e)) d.close(); down=false; });
 });
 document.querySelectorAll(".sheethead").forEach(h=>{ const x=h.parentNode.querySelector(":scope>.dlgx"); if(x) h.append(x); });      /* in the two tabbed sheets the X sits in the header row, after the round arrow */
-["feedSec","dayFeedSec","sumFeedSec","othVisSec"].forEach(id=>$(id).addEventListener("click",e=>{
+["feedSec","dayFeedSec","sumFeedSec","othVisSec","bFeedSec"].forEach(id=>$(id).addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b) return; const d=b.dataset;
   if(b.id==="feedMore"){ feedAll=!feedAll; drawFeeder(true); return; }
   if(b.id==="sumFeedMore"){ sumFeedAll=!sumFeedAll; drawFeedViews(); return; }
