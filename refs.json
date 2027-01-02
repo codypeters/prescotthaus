@@ -1,5 +1,5 @@
 {
- "built": "2027-01-01T18:56:34Z",
+ "built": "2027-01-02T17:29:51Z",
  "source": "xeno-canto",
  "species": {
   "1": {
@@ -6344,6 +6344,76 @@
     ]
    }
   },
+  "565": {
+   "name": "Black-billed Magpie",
+   "sci": "Pica hudsonia",
+   "types": {
+    "song": [
+     {
+      "id": "XC15509",
+      "url": "https://xeno-canto.org/15509/download",
+      "len": 18,
+      "q": "A",
+      "type": "song",
+      "rec": "Andrew Spencer",
+      "loc": "Lake City, Hinsdale Co., Colorado, United States",
+      "lic": "CC BY-NC-ND 2.5",
+      "page": "https://xeno-canto.org/15509",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/CDTGHVBGZP/15509/grey-medium.png"
+     },
+     {
+      "id": "XC442868",
+      "url": "https://xeno-canto.org/442868/download",
+      "len": 9,
+      "q": "B",
+      "type": "call, song",
+      "rec": "Jerry Friedman",
+      "loc": "Ohkay Owingeh, Rio Arriba County, New Mexico, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/442868",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/GBHSJOKKBW/442868/grey-medium.png"
+     }
+    ],
+    "call": [
+     {
+      "id": "XC291048",
+      "url": "https://xeno-canto.org/291048/download",
+      "len": 15,
+      "q": "A",
+      "type": "alarm call, call",
+      "rec": "Eric Hough",
+      "loc": "Teec Nos Pos Wash, Navajo Indian Reservation, Apache County, Arizona, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/291048",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/BCFUZDOSJZ/291048/grey-medium.png"
+     },
+     {
+      "id": "XC291049",
+      "url": "https://xeno-canto.org/291049/download",
+      "len": 14,
+      "q": "A",
+      "type": "alarm call, call",
+      "rec": "Eric Hough",
+      "loc": "Teec Nos Pos Wash, Navajo Indian Reservation, Apache County, Arizona, United States",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/291049",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/BCFUZDOSJZ/291049/grey-medium.png"
+     },
+     {
+      "id": "XC493267",
+      "url": "https://xeno-canto.org/493267/download",
+      "len": 21,
+      "q": "A",
+      "type": "call",
+      "rec": "Sunny",
+      "loc": "Emerald Lake, Canada",
+      "lic": "CC BY-NC-SA 4.0",
+      "page": "https://xeno-canto.org/493267",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/SPMWIWZKKC/493267/grey-medium.png"
+     }
+    ]
+   }
+  },
   "583": {
    "name": "Hermit Thrush",
    "sci": "Catharus guttatus",
@@ -7682,6 +7752,88 @@
       "lic": "CC BY-NC-SA 3.0",
       "page": "https://xeno-canto.org/143583",
       "sono": "https://xeno-canto.org/sounds/spectrograms/MDZVOPUOXU/143583/grey-medium.png"
+     }
+    ]
+   }
+  },
+  "954": {
+   "name": "Hepatic Tanager",
+   "sci": "Piranga flava",
+   "types": {
+    "song": [
+     {
+      "id": "XC52105",
+      "url": "https://xeno-canto.org/52105/download",
+      "len": 7,
+      "q": "B",
+      "type": "song",
+      "rec": "Bernabe Lopez-Lanus",
+      "loc": "Acambuco, Tartagal, Salta, Argentina",
+      "lic": "CC BY-NC-SA 3.0",
+      "page": "https://xeno-canto.org/52105",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/BYLLSJRVDZ/52105/grey-medium.png"
+     },
+     {
+      "id": "XC87391",
+      "url": "https://xeno-canto.org/87391/download",
+      "len": 7,
+      "q": "B",
+      "type": "song",
+      "rec": "Leandro Corrêa",
+      "loc": "Rio Charqueada, Nova Laranjeiras, Paraná, Brazil",
+      "lic": "CC BY-NC-ND 2.5",
+      "page": "https://xeno-canto.org/87391",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/JKPSXRCMIJ/87391/grey-medium.png"
+     },
+     {
+      "id": "XC95504",
+      "url": "https://xeno-canto.org/95504/download",
+      "len": 27,
+      "q": "B",
+      "type": "song",
+      "rec": "Bernabe Lopez-Lanus",
+      "loc": "Estancia La Aurora del Palmar, Ubajay, Entre Rios, Argentina",
+      "lic": "CC BY-NC-ND 2.5",
+      "page": "https://xeno-canto.org/95504",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/BYLLSJRVDZ/95504/grey-medium.png"
+     }
+    ],
+    "call": [
+     {
+      "id": "XC47064",
+      "url": "https://xeno-canto.org/47064/download",
+      "len": 20,
+      "q": "A",
+      "type": "call",
+      "rec": "Bernabe Lopez-Lanus",
+      "loc": "Estancia El Potrero (alrededores Puerto Unzue), Gualeguaychu, Entre Rios, Argentina",
+      "lic": "CC BY-NC-SA 3.0",
+      "page": "https://xeno-canto.org/47064",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/BYLLSJRVDZ/47064/grey-medium.png"
+     },
+     {
+      "id": "XC49947",
+      "url": "https://xeno-canto.org/49947/download",
+      "len": 17,
+      "q": "A",
+      "type": "call",
+      "rec": "Rosendo Fraga",
+      "loc": "Quebrada Las Higueritas, San Luis, Argentina",
+      "lic": "CC BY-NC-ND 2.5",
+      "page": "https://xeno-canto.org/49947",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/JQSYKZHEMB/49947/grey-medium.png"
+     },
+     {
+      "id": "XC272879",
+      "url": "https://xeno-canto.org/272879/download",
+      "len": 22,
+      "q": "A",
+      "type": "call",
+      "rec": "Peter Boesman",
+      "loc": "Calilegua NP, Jujuy, Argentina",
+      "lic": "CC BY-NC-ND 4.0",
+      "page": "https://xeno-canto.org/272879",
+      "sono": "https://xeno-canto.org/sounds/spectrograms/OOECIWCSWV/272879/grey-medium.png"
      }
     ]
    }
