@@ -662,6 +662,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
 .reqlist small.rq-n,.reqlist small.rq-t,.reqlist small.rq-g{margin:6px 0 0;font:400 14px/1.4 var(--body);overflow-wrap:anywhere}
 #reqBox .reqlist details{margin:6px 0 -14px;border:0}
 .reqlist details small.rq-t:last-child{margin-bottom:14px}
+.rq-undo{display:block;margin-top:8px}
 .ask1 .cardpic{margin:8px 0 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap} .ask1 .cardpicor{color:var(--muted);font-size:14px}
 .reqlist img.rq-shot{cursor:zoom-in;display:block;width:96px;max-height:150px;object-fit:cover;object-position:top;margin:0 0 4px;border:1px solid var(--rule);border-radius:8px;background:var(--rule)}
 .ref{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin:0 0 14px}
@@ -934,6 +935,7 @@ footer a{color:inherit}
 .gal::-webkit-scrollbar{display:none}
 .gal figure{flex:0 0 100%;margin:0;scroll-snap-align:center;scroll-snap-stop:always;background:var(--rule)}
 .gal img{display:block;width:100%;height:100%;object-fit:cover}
+.galuse{position:absolute;right:10px;bottom:34px;z-index:3;font:500 13px/1 var(--body);color:#fff;background:rgba(10,20,26,.74);border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:9px 13px;cursor:pointer} .galuse[hidden]{display:none} .galuse:disabled{opacity:.6}
 .galdots{position:absolute;left:0;right:0;bottom:12px;z-index:2;display:flex;justify-content:center;gap:7px;pointer-events:none}
 .galdots i{width:7px;height:7px;border-radius:50%;background:#fff;opacity:.5;box-shadow:0 0 0 1px rgba(10,20,26,.35);transition:opacity .2s,transform .2s}
 .galdots i.on{opacity:1;transform:scale(1.25)}
@@ -1282,13 +1284,19 @@ footer a{color:inherit}
 <audio id="player" preload="none"></audio>
 
 <script>
-const VERSION="2027-01-01.119";
+const VERSION="2027-01-02.123";
 const STATION="33206", API="https://app.birdweather.com/graphql";
 /* Unsure birds: confidence and likelihood are judged together. The less likely a bird is here (BirdWeather's range data),
    the surer the microphone must be before it counts. Until a species has one detection that clears its bar,
    it stays off every list, the feed, and the wallpaper. BirdWeather allows three detection fields a request, so this uses two. */
 const PKEY="haus-prefs"; let PREFS={}; try{PREFS=JSON.parse(localStorage.getItem(PKEY)||"{}")||{}}catch(e){}      /* per-critter preferences, shared through the relay: {ear:1} = it always waits in Not sure until confirmed by ear */
-const prefEar=id=>!!(PREFS[id]&&PREFS[id].ear), savePrefs=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PREFS))}catch(e){}}; let SPALL=[], PREFBUSY=0;
+const prefEar=id=>!!(PREFS[id]&&PREFS[id].ear), savePrefs=()=>{ if(LOOK) return; try{localStorage.setItem(PKEY,JSON.stringify(PREFS))}catch(e){}};      /* in an owner look nothing is kept or sent: a choice made there lasts until the draft is closed */ let SPALL=[], PREFBUSY=0, PREFLOOK=false;
+/* Pictures chosen for her where the station's own shows the bird too small (by the station's species id). One she chooses herself on the bird's page comes first.
+   639 Lesser Goldfinch, 2027-01-01: she asked for a closer cover picture. */
+const PICDEF={"639":{src:"https://inaturalist-open-data.s3.amazonaws.com/photos/113951191/large.jpeg",small:"https://inaturalist-open-data.s3.amazonaws.com/photos/113951191/medium.jpeg",cred:"Photo: David J Barton · CC BY-NC · iNaturalist"}};
+/* A picture the owner chose for a species, out of the photos on its own page. Only a link to one of the photo sources the page already uses is ever kept. */
+const PICHOST=/^https:\/\/(inaturalist-open-data\.s3\.amazonaws\.com|static\.inaturalist\.org|upload\.wikimedia\.org|thumb\.wikimedia\.org)\/[^\s"'<>\\]{1,300}$/;
+const cleanPic=p=>p&&PICHOST.test(p.src||"")&&PICHOST.test(p.small||p.src)?{src:p.src,small:p.small||p.src,cred:String(p.cred||"").slice(0,160)}:null, prefPic=id=>(PREFS[id]&&cleanPic(PREFS[id].pic))||PICDEF[id]||null;
 const EARFIRST=/\bowl\b/i;                  /* birds that wait in Not sure until one song is confirmed by ear: the owls */
 const OFTEN=5;                              /* a bird marked wrong this many times, and more often than confirmed, waits in Not sure */
 const LADDER=[[0.05,0.90],[0.20,0.80]];   /* under 5% likely here needs 90% confidence; 5 to 20% needs 80%; likelier birds, the station's own 70% */
@@ -1348,7 +1356,7 @@ async function findTwins(life){
   TWIN=next; try{localStorage.setItem(TWIN_KEY,JSON.stringify(TWIN))}catch(e){}
 }
 function setUnsure(st,life){
-  const n={},nm={}; SPALL=life.map(t=>({id:String(t.species.id),name:t.species.commonName||""}));
+  const n={},nm={}; SPALL=life.map(t=>({id:String(t.species.id),name:t.species.commonName||"",count:t.count}));
   LADDER.forEach((_,i)=>(st["u"+i]||[]).forEach(x=>{n[x.species.id]=(n[x.species.id]||0)+x.count; nm[x.species.id]=x.species.commonName;}));
   Object.entries(TWIN.extra||{}).forEach(([id,k])=>{ n[id]=(n[id]||0)+k; nm[id]=nm[id]||TWIN.sp[id].name0; });     /* songs held back for a look-alike */
   const total=Object.fromEntries(life.map(t=>[t.species.id,t.count]));
@@ -1483,10 +1491,14 @@ async function pushVerdict1(id){
        if(r.ok&&VERD[id]){ VERD[id].ok=1; saveVerd(); } return r.ok; }catch(e){ return false; }
 }
 /* One critter's preference, set with the owner's link: kept here at once, sent to the relay, and taken back if the relay refuses it. */
-async function setPref(id,name,on){ id=String(id); if(!RELAY||!ownerKey) return false; const was=PREFS[id]; if(on) PREFS[id]={ear:1,name:String(name||"")}; else delete PREFS[id];
-  PREFBUSY++; savePrefs(); doubtKey=null; load(); let ok=false;
+async function setPref(id,name,on){ id=String(id); if(!RELAY||!ownerKey) return false; const was=PREFS[id], p={...(PREFS[id]||{}),name:String(name||"")}; if(on) p.ear=1; else delete p.ear; if(p.ear||p.pic) PREFS[id]=p; else delete PREFS[id];
+  PREFBUSY++; savePrefs(); doubtKey=null; load(); let ok=false; if(LOOK){ PREFBUSY--; return true; }
   try{ ok=(await fetch(`${RELAY}/prefs/${id}`,{method:"PUT",headers:relayHead(),body:JSON.stringify({ear:!!on,name:String(name||"")})})).ok; }catch(e){}
   PREFBUSY--; if(!ok){ if(was) PREFS[id]=was; else delete PREFS[id]; savePrefs(); doubtKey=null; load(); } return ok; }
+async function setPic(id,name,pic){ id=String(id); if(!RELAY||!ownerKey) return false; const was=PREFS[id], p={...(PREFS[id]||{}),name:String(name||"")}; if(pic) p.pic=pic; else delete p.pic;
+  if(p.ear||p.pic) PREFS[id]=p; else delete PREFS[id]; if(LOOK){ load(); return true; } PREFBUSY++; savePrefs(); let ok=false;
+  try{ ok=(await fetch(`${RELAY}/prefs/${id}`,{method:"PUT",headers:relayHead(),body:JSON.stringify({pic:pic||null,name:String(name||"")})})).ok; }catch(e){}
+  PREFBUSY--; if(!ok){ if(was) PREFS[id]=was; else delete PREFS[id]; savePrefs(); } load(); return ok; }
 function drawPrefs(){ const q=$("prefFind").value.trim().toLowerCase(), seen=new Set(), rows=[];
   SPALL.forEach(s=>{ if(!seen.has(s.id)){ seen.add(s.id); rows.push(s); } }); Object.entries(PREFS).forEach(([id,p])=>{ if(!seen.has(id)) rows.push({id,name:p.name||"Species "+id}); });
   const list=rows.filter(s=>!q||s.name.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name)), yn={};
@@ -1508,7 +1520,7 @@ async function relaySync(){
     for(const [id,v] of Object.entries(j.verdicts||{})) next[id]={...v,ok:1};
     if(ownerKey) for(const [id,v] of Object.entries(VERD)) if(!v.ok&&!next[id]) next[id]=v;          /* not sent yet: keep it and try again */
     VERD=next; VSHARED=true; if(JSON.stringify(VERD)!==was) verdictChanged(before);
-    if(j.prefs&&!PREFBUSY){ const np={}; for(const [id,p] of Object.entries(j.prefs)) if(p&&p.ear) np[id]={ear:1,name:String(p.name||"")}; if(JSON.stringify(np)!==JSON.stringify(PREFS)){ PREFS=np; savePrefs(); doubtKey=null; load(); if($("prefBox").open) drawPrefs(); } }
+    if(j.prefs&&!PREFBUSY&&!(LOOK&&PREFLOOK)){ PREFLOOK=true;      /* an owner look reads the real preferences once, then keeps what is tried in it */ const np={}; for(const [id,p] of Object.entries(j.prefs)){ const pc=p&&cleanPic(p.pic); if(p&&(p.ear||pc)) np[id]={...(p.ear?{ear:1}:{}),...(pc?{pic:pc}:{}),name:String(p.name||"")}; } if(JSON.stringify(np)!==JSON.stringify(PREFS)){ PREFS=np; savePrefs(); doubtKey=null; load(); if($("prefBox").open) drawPrefs(); } }
     fetch(`${RELAY}/models`).then(r=>r.ok?r.json():null).then(j=>{ if(j&&j.models) MODELS=j.models; }).catch(()=>{});
     { const na={}, wasA=JSON.stringify(ALSO); for(const [id,l] of Object.entries(j.also||{})) if(Array.isArray(l)) na[id]={sp:l,ok:1};
       if(ownerKey) for(const [id,a] of Object.entries(ALSO)) if(!a.ok&&!na[id]) na[id]=a;
@@ -2063,7 +2075,10 @@ async function drawDoubt(force){
   /* The station hands over DMAX recordings at most, newest first, for all these birds together. Past that, a bird's older recordings may be
      missing here: its row then stays even with none left in sight, and never gives an exact number still to judge (r.whole says which). */
   const all=ids.map(id=>({id,often:(UNSURE.often||{})[id]||0,ear:(UNSURE.ear||{})[id]||false,tw:(TWIN.sp||{})[id],name:UNSURE.nm[id],count:UNSURE.n[id],need:LADDER[UNSURE.tier[id]][1],...(by[id]||{best:0,p:null,left:UNSURE.n[id],seen:0,surer:0})}));
-  all.forEach(r=>{ r.whole=!cut||r.seen>=r.count+r.often; r.aside=!!(r.often&&!r.surer&&(r.left>0||!r.whole)); }); const waits=r=>!r.aside&&(r.left>0||!r.whole);
+  /* 2027-01-01: a bird stayed in Not sure with every recording judged, because its recordings were older than the newest DMAX the
+     station hands over and so could not be seen here. Her verdicts are counted instead: as many verdicts as the bird has recordings means none is left. */
+  const judged={}; if(on) Object.values(VERD).forEach(v=>{ const k=String(v.sp); judged[k]=(judged[k]||0)+1; }); const tot=Object.fromEntries(SPALL.map(x=>[x.id,x.count]));
+  all.forEach(r=>{ if(tot[r.id]&&(judged[r.id]||0)>=tot[r.id]){ r.left=0; r.whole=true; return; } r.whole=!cut||r.seen>=r.count+r.often; r.aside=!!(r.often&&!r.surer&&(r.left>0||!r.whole)); }); const waits=r=>!r.aside&&(r.left>0||!r.whole);
   if(HELD){ const r=all.find(r=>String(r.id)===HELD.id); if(r){ HELD.row=r; if(!waits(r)&&!r.aside) r.held=1; } else if(HELD.row) all.push({...HELD.row,left:0,held:2}); }      /* 1: every recording judged. 2: no longer in doubt at all */
   const rows=DROWS=all.filter(r=>waits(r)||r.held||r.aside).sort((a,b)=>(!!a.aside&&!a.held)-(!!b.aside&&!b.held)||b.best-a.best||a.name.localeCompare(b.name)), wait=rows.filter(r=>!r.held&&!r.aside), aside0=rows.find(r=>r.aside&&!r.held);
   const keep=takes&&takes.el.contains(document.activeElement)?document.activeElement:null;      /* the open list is lifted out and put back below: the focus goes back with it */
@@ -2345,11 +2360,12 @@ function gallery(sp){
     return out;
   })());
 }
-const clearGallery=box=>{ box.querySelectorAll(".gal,.galdots,.galcred,.galnav").forEach(e=>e.remove()); delete box.dataset.gal; box._gal=null; };
+const clearGallery=box=>{ box.querySelectorAll(".gal,.galdots,.galcred,.galnav,.galuse").forEach(e=>e.remove()); delete box.dataset.gal; box._gal=null; };
 async function drawGallery(box,sp,id,still){
   if(box.dataset.gal===id) return box._gal||null; box._want=id;
   let list=[]; try{ list=await gallery(sp); }catch(e){}
-  { const ours=(await Promise.all(feedOursAll(sp).slice(0,OURS_MOST).map(p=>feedUrl(p).then(u=>({src:u,small:u,cred:oursCred(p)})).catch(()=>null)))).filter(Boolean);
+  { const ours=(await Promise.all(feedOursAll(sp).slice(0,OURS_MOST).map(p=>feedUrl(p).then(u=>({src:u,small:u,cred:oursCred(p),ours:1})).catch(()=>null)))).filter(Boolean);
+    const pp=prefPic(sp.id); if(pp) list=[pp,...list.filter(x=>x.src!==pp.src)];      /* the picture she chose leads the others */
     if(ours.length) list=[...ours,...list]; }          /* ours lead; a private one is fetched with her key, and one that will not load is left out */
   if(!still()||box._want!==id) return null; if(box.dataset.gal===id) return box._gal||null;      /* a newer drawing of this box was asked for meanwhile: that one stands */
   clearGallery(box); box.dataset.gal=id;
@@ -2357,16 +2373,22 @@ async function drawGallery(box,sp,id,still){
   const gal=document.createElement("div"), dots=document.createElement("div"), cred=document.createElement("span"); gal.className="gal"; dots.className="galdots"; cred.className="galcred"; gal.tabIndex=0;
   gal.setAttribute("aria-label",`${list.length} photos of the ${sp.commonName}. Swipe sideways to see them.`);
   list.forEach((x,k)=>{ const f=document.createElement("figure"), im=document.createElement("img"), d=document.createElement("i");
-    im.alt=`${sp.commonName}, photo ${k+1} of ${list.length}`; im.decoding="async"; if(k) im.loading="lazy"; im.src=x.src; f._cred=x.cred;
+    im.alt=`${sp.commonName}, photo ${k+1} of ${list.length}`; im.decoding="async"; if(k) im.loading="lazy"; im.src=x.src; f._cred=x.cred; f._x=x;
     im.onerror=()=>{ f.remove(); d.remove(); paint(); }; f.appendChild(im); gal.appendChild(f); dots.appendChild(d); });
   const at=()=>Math.round(gal.scrollLeft/Math.max(1,gal.clientWidth));
-  const paint=()=>{ const k=Math.min(gal.children.length-1,at()), f=gal.children[k]; [...dots.children].forEach((d,n)=>d.classList.toggle("on",n===k)); cred.textContent=(f&&f._cred)||""; cred.hidden=!cred.textContent; dots.hidden=gal.children.length<2; nav.forEach(b=>b.hidden=gal.children.length<2); };
+  const paint=()=>{ const k=Math.min(gal.children.length-1,at()), f=gal.children[k]; [...dots.children].forEach((d,n)=>d.classList.toggle("on",n===k)); cred.textContent=(f&&f._cred)||""; cred.hidden=!cred.textContent; dots.hidden=gal.children.length<2; nav.forEach(b=>b.hidden=gal.children.length<2);
+    if(use){ const x=f&&f._x, pp=prefPic(sp.id); use.hidden=!x||!!x.ours||!cleanPic(x); const mine=PREFS[sp.id]&&cleanPic(PREFS[sp.id].pic), on=pp&&x&&pp.src===x.src; if(on&&!mine) use.hidden=true; use.textContent=on?"On the Haus list · undo":"Use on the Haus list"; } };      /* the picture chosen for her has nothing to undo: she changes it by choosing another */
+  /* On a bird's own page the owner can choose which of its photos stands for it on the lists. Our own feeder photos are featured from their own sheet instead. */
+  const use=isOwner()&&RELAY&&box.id==="bPic"?document.createElement("button"):null;
+  if(use){ use.type="button"; use.className="galuse"; use.hidden=true;
+    use.onclick=async e=>{ e.preventDefault(); e.stopPropagation(); const f=gal.children[Math.min(gal.children.length-1,at())], x=f&&f._x, pic=x&&cleanPic(x); if(!pic) return; const pp=prefPic(sp.id), on=!(pp&&pp.src===pic.src);
+      use.disabled=true; const ok=await setPic(sp.id,sp.commonName,on?pic:null); use.disabled=false; paint(); if(!ok) use.textContent="Couldn’t save. Try again."; }; }
   const go=step=>gal.scrollTo({left:(at()+step)*gal.clientWidth,behavior:calm.matches?"auto":"smooth"});
   const nav=[[-1,"Previous photo","M15 5l-7 7 7 7"],[1,"Next photo","M9 5l7 7-7 7"]].map(([step,label,path])=>{ const b=document.createElement("button"); b.type="button"; b.className="galnav "+(step<0?"prev":"next"); b.setAttribute("aria-label",label);
     b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`; b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); go(step); }; return b; });
   let tick=0; gal.addEventListener("scroll",()=>{ cancelAnimationFrame(tick); tick=requestAnimationFrame(paint); },{passive:true});
   gal.addEventListener("keydown",e=>{ if(e.key==="ArrowRight"){go(1); e.preventDefault();} else if(e.key==="ArrowLeft"){go(-1); e.preventDefault();} });
-  box.append(gal,dots,cred,...nav); if(box.tagName!=="A") box.setAttribute("role","group"); paint();
+  box.append(gal,dots,cred,...nav); if(use) box.append(use); if(box.tagName!=="A") box.setAttribute("role","group"); paint();
   return box._gal={box,el:gal,count:()=>gal.children.length,to:k=>gal.scrollTo({left:k*gal.clientWidth,behavior:"smooth"})};
 }
 /* When a bird is detected its other photos pass by once, a few seconds each, then the first comes back. Any touch stops it. */
@@ -2992,7 +3014,7 @@ async function load(){
     $("waiting").hidden=true; const box=$("latest"); box.hidden=false;
     if(d.id!==lastId){
       if(lastId){box.classList.remove("arrive"); void box.offsetWidth; box.classList.add("arrive");}
-      $("hPic").style.backgroundImage=`url("${d.species.imageUrl||d.species.thumbnailUrl}")`;
+      $("hPic").style.backgroundImage=`url("${(prefPic(d.species.id)||{}).src||d.species.imageUrl||d.species.thumbnailUrl}")`;
       heroSp=d.species; heroPics(d.species,d.id);
       $("hPic").setAttribute("aria-label","Open the "+d.species.commonName+" page");
       $("hPic").href="#bird-"+d.species.id; $("hMore").href=learn(d.species);
@@ -3016,7 +3038,7 @@ async function load(){
     b.className="entry"; b.type="button";
     const a=document.createElement("a"); a.className="thumb"; a.href="#bird-"+t.species.id;
     a.setAttribute("aria-label","Open the "+t.species.commonName+" page");
-    SP[t.species.id]=t.species; a.innerHTML=`<img loading="lazy" src="${esc(t.species.thumbnailUrl||t.species.imageUrl)}" alt="" onerror="fixThumb(this,'${esc(t.species.id)}')">`;
+    SP[t.species.id]=t.species; a.innerHTML=`<img loading="lazy" src="${esc((prefPic(t.species.id)||{}).small||t.species.thumbnailUrl||t.species.imageUrl)}" alt="" onerror="fixThumb(this,'${esc(t.species.id)}')">`;
     b.innerHTML=`<span><span class="nm">${esc(t.species.commonName)} ${isLifer(t)?'<span class="stamp">NEW HERE</span>':''}</span>
       <span class="sub" style="display:block"><i>${esc(t.species.scientificName||"")}</i>${last?" · last at "+clock(last.timestamp):""}</span></span>
       <span class="right">${marks(t.count)}<span class="cnt">${t.count} ${t.count===1?"song":"songs"}</span></span>`;
@@ -3033,7 +3055,7 @@ async function load(){
     b.innerHTML=`<time>${clock(x.timestamp)}</time><span class="who">${esc(x.species.commonName)}${bird(x)?"":` <small class="kind">${kindOf(x.species.id)}</small>`}</span><span class="pct">${Math.round(x.confidence*100)}%</span>`;
     if(seenIds&&!seenIds.has(x.id)) li.classList.add("arrive");
     const a=document.createElement("a"); a.className="thumb"; a.href="#bird-"+x.species.id; a.setAttribute("aria-label","Open the "+x.species.commonName+" page");
-    SP[x.species.id]=x.species; a.innerHTML=`<img loading="lazy" src="${esc(x.species.thumbnailUrl||x.species.imageUrl)}" alt="" onerror="fixThumb(this,'${esc(x.species.id)}')">`;
+    SP[x.species.id]=x.species; a.innerHTML=`<img loading="lazy" src="${esc((prefPic(x.species.id)||{}).small||x.species.thumbnailUrl||x.species.imageUrl)}" alt="" onerror="fixThumb(this,'${esc(x.species.id)}')">`;
     b.dataset.takes=takesKey("heard"+x.id,x.species,{words:"at "+clock(x.timestamp),autoplay:true,single:x}); b.setAttribute("aria-expanded","false");   /* opens this one song, not every song of the bird */
     li.appendChild(a); li.appendChild(b); fd.appendChild(li);
   });
@@ -3047,8 +3069,9 @@ async function load(){
     b.dataset.sp=t.species.id; b.dataset.sci=t.species.scientificName||""; b.dataset.rank=to.children.length;      /* for the order of the Haus list */
     b.innerHTML=`<a class="cover" href="#bird-${esc(t.species.id)}" aria-label="Open the ${esc(t.species.commonName)} page"></a>`;
     /* The album shows the larger photo (400 wide, sharp on a phone); the small one only if the larger will not load. */
-    { const big=t.species.imageUrl, small=t.species.thumbnailUrl, cv=b.firstChild; cv.style.backgroundImage=`url("${big||small}")`;
-      if(big&&small){ const im=new Image(); im.onerror=()=>{ cv.style.backgroundImage=`url("${small}")`; }; im.src=big; } }
+    { const pp=prefPic(t.species.id), big=t.species.imageUrl, small=t.species.thumbnailUrl, cv=b.firstChild; cv.style.backgroundImage=`url("${pp?pp.small:big||small}")`;
+      if(pp){ const im=new Image(); im.onerror=()=>{ cv.style.backgroundImage=`url("${big||small}")`; }; im.src=pp.small; }      /* the picture she chose; the station's own if hers will not load */
+      else if(big&&small){ const im=new Image(); im.onerror=()=>{ cv.style.backgroundImage=`url("${small}")`; }; im.src=big; } }
     const pb=document.createElement("button"); pb.className="mini"; pb.type="button"; pb.setAttribute("aria-label","Hear every "+t.species.commonName+" "+w+", "+plural(t.count,w));
     pb.innerHTML=`<span class="disc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg><span class="bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span></span>
       <span><span class="nm">${esc(t.species.commonName)}${newHere(t.species.id)?STAMP:""}</span><span class="sc">${esc(t.species.scientificName||"")}</span><span class="n">${isCrit(t.species.id)?kindOf(t.species.id)+" · ":""}${plural(t.count,w)}</span></span>`;
@@ -3179,7 +3202,7 @@ async function showSummary(){
     <li><span>Earliest riser</span><b>${esc(early.name)}, about ${hourName(Math.floor(early.first))}</b></li>`:"";
   const max=Math.max(1,...st.top.map(t=>t.count));
   $("sumRank").classList.toggle("grow",grow);
-  $("sumRank").innerHTML=st.top.length?st.top.map((t,n)=>`<li style="--i:${n}"><a class="ph" href="#bird-${esc(t.species.id)}" aria-label="Open the ${esc(t.species.commonName)} page"><img loading="lazy" src="${esc(t.species.thumbnailUrl||t.species.imageUrl)}" alt=""></a>
+  $("sumRank").innerHTML=st.top.length?st.top.map((t,n)=>`<li style="--i:${n}"><a class="ph" href="#bird-${esc(t.species.id)}" aria-label="Open the ${esc(t.species.commonName)} page"><img loading="lazy" src="${esc((prefPic(t.species.id)||{}).small||t.species.thumbnailUrl||t.species.imageUrl)}" alt=""></a>
     <button type="button" class="nm" data-takes="${takesKey("sum",t.species,{period:p,words:rangeWords(),multi:range!=="today"})}" data-count="${t.count}" aria-expanded="false">${esc(t.species.commonName)}${newHere(t.species.id)?STAMP:""}</button><span class="v">${t.count}</span><span class="track"><i style="width:${100*t.count/max}%"></i></span></li>`).join(""):'<li class="empty" style="display:block">No songs in this stretch yet.</li>';
   drawTree([...st.top,...seenIn.map(p=>({seen:p,species:{id:"seen-"+p.id,commonName:p.bird,scientificName:p.sci}}))],mine).catch(()=>{ $("sumTreeBox").hidden=true; });
   const tick=(d,i)=>i%2===1?"":new Date(d+"T12:00:00").toLocaleDateString([], {month:"numeric",day:"numeric"});
@@ -3267,7 +3290,7 @@ async function showBird(){
   $("bWhen").classList.remove("says"); $("bWhen").textContent=`Last heard ${whenLong(newest.timestamp)} · ${ago(newest.timestamp)}`;
   if(!$("bPic").style.backgroundImage) $("bPic").style.backgroundImage=`url("${sp.imageUrl||sp.thumbnailUrl}")`;
   $("bPic").setAttribute("aria-label",sp.commonName);
-  heroPhoto(sp).then(u=>{if(u&&birdId()===id) $("bPic").style.backgroundImage=`url("${u}")`;});
+  heroPhoto(sp).then(u=>{ u=(prefPic(sp.id)||{}).src||u; if(u&&birdId()===id) $("bPic").style.backgroundImage=`url("${u}")`;});
   birdSp=sp; drawGallery($("bPic"),sp,id+oursKey(sp),()=>birdId()===id); drawBirdVisits(sp);
   const bp=$("bPlay"); bp.hidden=!best; bp._spec=$("bSpec"); $("bSpec")._owner=bp;
   const br=$("bRef"); if(br.dataset.id!==id){ br.dataset.id=id; br.innerHTML=""; const sr=refStrip(sp); sr.insertBefore(soundPill(),sr.firstChild); br.appendChild(sr); }
@@ -3604,9 +3627,13 @@ const goOf=r=>{ const m=/^([a-z]+)(?::(\w{1,24}))?$/.exec(typeof r.go==="string"
 const goBtn=r=>{ const m=goOf(r); return m?`<button class="btn gobtn" type="button" data-go="${m[0]}">${GO[m[1]][0]}${IC_CHEV}</button>`:""; };
 const reqOver=r=>r.status==="live"||r.status==="declined";
 const newsRow=r=>[r.id,`<section class="news"><h5>${reqState(r)}<span>${dayOf(r.updated)}</span></h5><p>${esc(r.note||(r.status==="live"?"It is on the page now.":"This one could not be done."))}</p>${r.text?`<p class="askwas">You asked: “${esc(r.text)}”</p>`:""}${sigLine(r)?`<p class="rq-g">${esc(sigLine(r))}</p>`:""}${goBtn(r)}</section>`];
+/* A change that went live on one approval alone can be asked back. Asking files an ordinary request: the page as it was before that
+   change is then prepared as a draft, and it only goes live with an approval, like any other change. */
+const UNDO={}; const undoBtn=r=>{ const g=r.sigs||{}; if(!(PASS.approver&&!r.kind&&r.status==="live"&&g.approver&&!g.owner&&r.updated>Date.now()-14*864e5)) return "";
+  const u=UNDO[r.id]; return `<span class="rq-undo"><button class="linkish" type="button" data-undo="${esc(r.id)}"${u==="busy"||u==="sent"?" disabled":""}>${u==="arm"?"Tap again to ask for the undo":u==="busy"?"Asking…":u==="sent"?"Undo asked for. A draft will come for your approval.":u==="fail"?"Couldn’t ask just now. Try again.":"Undo this change"}</button></span>`; };
 const reqRow=r=>{ const call=r.kind==="call", all=r.thread||[], lead=r.kind&&!call&&!r.note&&all[0]?all[0].text:"", th=lead?all.slice(1):all, n=th.length, sig=sigLine(r);      /* a question put to the owner (kind "call") is listed by its title */
   return [r.id,`<li><p>${esc(r.kind&&!call?r.note||lead:r.text)}</p><small class="rq-s">${reqState(r)}</small><small>${r.kind?dayOf(r.at):`Asked ${dayOf(r.at)}, ${clock(r.at)}`}</small>`+
-    (!r.kind&&r.note?`<small class="rq-n">${esc(r.note)}</small>`:"")+(sig?`<small class="rq-g">${esc(sig)}</small>`:"")+goBtn(r)+
+    (!r.kind&&r.note?`<small class="rq-n">${esc(r.note)}</small>`:"")+(sig?`<small class="rq-g">${esc(sig)}</small>`:"")+goBtn(r)+undoBtn(r)+
     (n||r.img?`<details><summary>${n?"Conversation":"Your screenshot"}<small>${n?plural(n,"message")+(r.img?" and a screenshot":""):""}</small>${IC_CHEV}</summary>${r.img?`<img class="rq-shot" alt="The picture you sent" role="button" tabindex="0" title="Tap to see it larger" data-mock="${esc(r.id)}/shot.jpg">`:""}${r.img2?`<img class="rq-shot" alt="The second picture you sent" role="button" tabindex="0" title="Tap to see it larger" data-mock="${esc(r.id)}/shot-${+r.img2}.jpg">`:""}${th.map(x=>threadLine(x,r.id)).join("")}</details>`:"")+`</li>`]; };
 /* Redraw a group without throwing away what has not changed: a card she is writing in, an opened conversation. Each piece has a key
    and its markup; a piece whose markup is what it was keeps its element, and so does a card with a request on its way. */
@@ -3701,6 +3728,11 @@ async function signFailed(c,why,role,draft){
   return false;
 }
 /* everything else a tap can do in the sheet: follow an update to where it leads, unfold or fold a list, load a screenshot when its row opens */
+$("reqBox").addEventListener("click",async e=>{ const b=e.target.closest("[data-undo]"); if(!b) return; const id=b.dataset.undo, r=REQS.find(x=>x.id===id); if(!r) return;
+  if(UNDO[id]!=="arm"){ UNDO[id]="arm"; drawRequests(REQS); return; }
+  UNDO[id]="busy"; drawRequests(REQS);
+  const x=await relayPost("/requests",{text:`Undo this change (request ${id}): “${String(r.text||r.note||"").slice(0,300)}”`,pass:passMine()});
+  UNDO[id]=x.ok?"sent":"fail"; drawRequests(REQS); if(x.ok) reqFresh(); });
 $("reqBox").addEventListener("click",e=>{
   const g=e.target.closest("[data-go]"), m=g&&/^([a-z]+)(?::(\w+))?$/.exec(g.dataset.go); if(!m||!GO.hasOwnProperty(m[1])) return;
   reqSwitching=m[1]==="settings"; $("reqBox").close(); GO[m[1]][1](m[2]);      /* the sheet steps aside for what it opens */
@@ -4195,7 +4227,7 @@ const OWNER={h:"45f14210ac0b680a8a0da9a4d116de3e2409aa256a77dcf027772fe42499614b
      no owner controls and nothing private fetched. The bar under the masthead brings the owner's view back. */
   try{ if(sessionStorage.getItem("haus-as-visitor")&&(LOOK||k||localStorage.getItem("haus-owner"))){ $("asBar").hidden=false; return; } }catch(e){}      /* in an owner look too, so the visitor view can itself be looked at */
   if(LOOK){      /* the owner look: the owner's screens with a made-up key, and none of what follows (no real key is read, checked or kept, and no introduction plays) */
-    $("verTag").textContent="v "+VERSION.slice(5); $("verTag").hidden=false; ownerOn=true; ownerKey="look"; passPaint(); $("gear").hidden=false; if(location.hash==="#requests") toRequests(); $("reqBtn").hidden=false; $("micBtn").hidden=false; drawDoubt(true); return; }
+    $("verTag").textContent="v "+VERSION.slice(5); $("verTag").hidden=false; ownerOn=true; ownerKey="look"; passPaint(); $("gear").hidden=false; if(location.hash==="#requests") toRequests(); $("reqBtn").hidden=false; $("micBtn").hidden=false; $("prefBtn").hidden=false; drawDoubt(true); return; }
   if(INTRO.preview) seen=false;
   else try{k=k||localStorage.getItem("haus-owner"); seen=!!localStorage.getItem("haus-intro")}catch(e){}
   if(!k||!(window.crypto&&crypto.subtle)) return;
